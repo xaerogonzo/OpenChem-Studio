@@ -1,0 +1,522 @@
+{
+ "verdicts": {
+  "hirshfeld:gasteiger": {
+   "verdict": "INCONCLUSIVE",
+   "E_stars": null,
+   "E_controls": 0.36378582255475655,
+   "refused_stars": []
+  },
+  "hirshfeld:eem_bultinck2002_part1": {
+   "verdict": "INCONCLUSIVE",
+   "E_stars": null,
+   "E_controls": 0.4617837392656054,
+   "refused_stars": [
+    "SF6",
+    "PF5",
+    "XeF4",
+    "XeF2",
+    "SF4",
+    "IF5",
+    "PCl5"
+   ]
+  },
+  "hirshfeld:qeq_rg1991_lambda_half_h_experimental": {
+   "verdict": "FAIL",
+   "E_stars": 0.9500896929355782,
+   "E_controls": 0.6114257042153859,
+   "refused_stars": [
+    "XeF4",
+    "XeF2"
+   ]
+  },
+  "hirshfeld:eem_ionescu2013_e_mpa_631gs_gas": {
+   "verdict": "INCONCLUSIVE",
+   "E_stars": null,
+   "E_controls": 0.6402777890930997,
+   "refused_stars": [
+    "SF6",
+    "PF5",
+    "XeF4",
+    "XeF2",
+    "SF4",
+    "IF5",
+    "PCl5"
+   ]
+  },
+  "hirshfeld:eem_ionescu2013_e_mpa_631gss_gas": {
+   "verdict": "INCONCLUSIVE",
+   "E_stars": null,
+   "E_controls": 0.5010576165180455,
+   "refused_stars": [
+    "SF6",
+    "PF5",
+    "XeF4",
+    "XeF2",
+    "SF4",
+    "IF5",
+    "PCl5"
+   ]
+  },
+  "loewdin:gasteiger": {
+   "verdict": "INCONCLUSIVE",
+   "E_stars": null,
+   "E_controls": 1.0169938225547566,
+   "refused_stars": []
+  },
+  "loewdin:eem_bultinck2002_part1": {
+   "verdict": "INCONCLUSIVE",
+   "E_stars": null,
+   "E_controls": 0.482088202866531,
+   "refused_stars": [
+    "SF6",
+    "PF5",
+    "XeF4",
+    "XeF2",
+    "SF4",
+    "IF5",
+    "PCl5"
+   ]
+  },
+  "loewdin:qeq_rg1991_lambda_half_h_experimental": {
+   "verdict": "PASS",
+   "E_stars": 0.7404523059843051,
+   "E_controls": 1.264633704215386,
+   "refused_stars": [
+    "XeF4",
+    "XeF2"
+   ]
+  },
+  "loewdin:eem_ionescu2013_e_mpa_631gs_gas": {
+   "verdict": "INCONCLUSIVE",
+   "E_stars": null,
+   "E_controls": 0.7454889442209212,
+   "refused_stars": [
+    "SF6",
+    "PF5",
+    "XeF4",
+    "XeF2",
+    "SF4",
+    "IF5",
+    "PCl5"
+   ]
+  },
+  "loewdin:eem_ionescu2013_e_mpa_631gss_gas": {
+   "verdict": "INCONCLUSIVE",
+   "E_stars": null,
+   "E_controls": 0.6021856165180455,
+   "refused_stars": [
+    "SF6",
+    "PF5",
+    "XeF4",
+    "XeF2",
+    "SF4",
+    "IF5",
+    "PCl5"
+   ]
+  }
+ },
+ "orca": {
+  "SF6": {
+   "key": "SF6",
+   "input_sha1": "e9db3affb734",
+   "hftyp": "RHF",
+   "s_squared": null,
+   "charge_sum": -0.00011299999999998811,
+   "problems": [],
+   "hirshfeld": [
+    -0.115491,
+    0.692496,
+    -0.115491,
+    -0.115381,
+    -0.115381,
+    -0.115433,
+    -0.115432
+   ],
+   "loewdin": [
+    -0.218837,
+    1.31315,
+    -0.218837,
+    -0.218855,
+    -0.218855,
+    -0.218883,
+    -0.218883
+   ]
+  },
+  "PF5": {
+   "key": "PF5",
+   "input_sha1": "d9db8c6fac9c",
+   "hftyp": "RHF",
+   "s_squared": null,
+   "charge_sum": -0.00010400000000003462,
+   "problems": [],
+   "hirshfeld": [
+    -0.181835,
+    0.686734,
+    -0.181775,
+    -0.107782,
+    -0.107694,
+    -0.107752
+   ],
+   "loewdin": [
+    -0.22405,
+    0.901525,
+    -0.224002,
+    -0.151149,
+    -0.15115,
+    -0.151174
+   ]
+  },
+  "XeF4": {
+   "key": "XeF4",
+   "input_sha1": "ea1e4423ec94",
+   "hftyp": "RHF",
+   "s_squared": null,
+   "charge_sum": 0.000172000000000061,
+   "problems": [],
+   "hirshfeld": [
+    -0.22177,
+    0.887514,
+    -0.22177,
+    -0.221901,
+    -0.221901
+   ],
+   "loewdin": [
+    -0.191074,
+    0.764316,
+    -0.191074,
+    -0.191084,
+    -0.191084
+   ]
+  },
+  "XeF2": {
+   "key": "XeF2",
+   "input_sha1": "7a8a4e1c414f",
+   "hftyp": "RHF",
+   "s_squared": null,
+   "charge_sum": -4.700000000001925e-05,
+   "problems": [],
+   "hirshfeld": [
+    -0.273391,
+    0.546735,
+    -0.273391
+   ],
+   "loewdin": [
+    -0.248638,
+    0.497277,
+    -0.248638
+   ]
+  },
+  "SF4": {
+   "key": "SF4",
+   "input_sha1": "57d508e7c2fb",
+   "hftyp": "RHF",
+   "s_squared": null,
+   "charge_sum": -4.699999999996374e-05,
+   "problems": [],
+   "hirshfeld": [
+    -0.21477,
+    0.589369,
+    -0.214841,
+    -0.079921,
+    -0.079884
+   ],
+   "loewdin": [
+    -0.338237,
+    1.084585,
+    -0.338263,
+    -0.204039,
+    -0.204046
+   ]
+  },
+  "IF5": {
+   "key": "IF5",
+   "input_sha1": "f88aa30bc6bb",
+   "hftyp": "RHF",
+   "s_squared": null,
+   "charge_sum": -7.10000000000155e-05,
+   "problems": [],
+   "hirshfeld": [
+    -0.150956,
+    0.935708,
+    -0.196217,
+    -0.19621,
+    -0.196215,
+    -0.196181
+   ],
+   "loewdin": [
+    -0.306487,
+    1.705154,
+    -0.349667,
+    -0.34965,
+    -0.349682,
+    -0.349667
+   ]
+  },
+  "PCl5": {
+   "key": "PCl5",
+   "input_sha1": "2fcb0afaacfe",
+   "hftyp": "RHF",
+   "s_squared": null,
+   "charge_sum": 1.300000000001647e-05,
+   "problems": [],
+   "hirshfeld": [
+    -0.16074,
+    0.393614,
+    -0.160703,
+    -0.024058,
+    -0.024043,
+    -0.024057
+   ],
+   "loewdin": [
+    -0.157744,
+    0.347114,
+    -0.157713,
+    -0.010546,
+    -0.010559,
+    -0.010552
+   ]
+  },
+  "ethanol": {
+   "key": "ethanol",
+   "input_sha1": "02209c05506f",
+   "hftyp": "RHF",
+   "s_squared": null,
+   "charge_sum": -1.3999999999996654e-05,
+   "problems": [],
+   "hirshfeld": [
+    -0.073466,
+    0.051826,
+    -0.257598,
+    0.025985,
+    0.026362,
+    0.020428,
+    0.01636,
+    0.033088,
+    0.157001
+   ],
+   "loewdin": [
+    -0.0745,
+    0.073788,
+    -0.15647,
+    0.023841,
+    0.025405,
+    0.015999,
+    0.000304,
+    0.017815,
+    0.07382
+   ]
+  },
+  "benzene": {
+   "key": "benzene",
+   "input_sha1": "abb3c49c95bc",
+   "hftyp": "RHF",
+   "s_squared": null,
+   "charge_sum": -4.000000000004e-06,
+   "problems": [],
+   "hirshfeld": [
+    -0.033317,
+    -0.033299,
+    -0.033332,
+    -0.033317,
+    -0.033299,
+    -0.033332,
+    0.033318,
+    0.033308,
+    0.03332,
+    0.033318,
+    0.033308,
+    0.03332
+   ],
+   "loewdin": [
+    -0.024848,
+    -0.024817,
+    -0.024899,
+    -0.024848,
+    -0.024817,
+    -0.024899,
+    0.024859,
+    0.024825,
+    0.02488,
+    0.024859,
+    0.024825,
+    0.02488
+   ]
+  },
+  "DMSO": {
+   "key": "DMSO",
+   "input_sha1": "6e8f6ac971d5",
+   "hftyp": "RHF",
+   "s_squared": null,
+   "charge_sum": 1.5000000000001124e-05,
+   "problems": [],
+   "hirshfeld": [
+    -0.068613,
+    0.304303,
+    -0.068611,
+    -0.405765,
+    0.044557,
+    0.036092,
+    0.038713,
+    0.036077,
+    0.044546,
+    0.038716
+   ],
+   "loewdin": [
+    -0.183556,
+    0.812485,
+    -0.183514,
+    -0.611317,
+    0.03226,
+    0.024455,
+    0.026266,
+    0.024443,
+    0.032226,
+    0.026251
+   ]
+  },
+  "TMP": {
+   "key": "TMP",
+   "input_sha1": "85da983a32bd",
+   "hftyp": "RHF",
+   "s_squared": null,
+   "charge_sum": -4.500000000002419e-05,
+   "problems": [],
+   "hirshfeld": [
+    0.037164,
+    -0.195975,
+    0.547395,
+    -0.418375,
+    -0.19598,
+    0.037159,
+    -0.195942,
+    0.037184,
+    0.037987,
+    0.035548,
+    0.042242,
+    0.035549,
+    0.038008,
+    0.042229,
+    0.035558,
+    0.042222,
+    0.037982
+   ],
+   "loewdin": [
+    0.073869,
+    -0.264884,
+    0.907989,
+    -0.501643,
+    -0.264854,
+    0.073878,
+    -0.264832,
+    0.073857,
+    0.017663,
+    0.014059,
+    0.02382,
+    0.014072,
+    0.017691,
+    0.023778,
+    0.014078,
+    0.023789,
+    0.017671
+   ]
+  },
+  "dimethyl_sulfone": {
+   "key": "dimethyl_sulfone",
+   "input_sha1": "889233f506bf",
+   "hftyp": "RHF",
+   "s_squared": null,
+   "charge_sum": -2.1000000000014063e-05,
+   "problems": [],
+   "hirshfeld": [
+    -0.058403,
+    0.50789,
+    -0.058393,
+    -0.3515,
+    -0.351504,
+    0.060224,
+    0.047864,
+    0.047851,
+    0.060225,
+    0.047858,
+    0.047867
+   ],
+   "loewdin": [
+    -0.169472,
+    1.161098,
+    -0.169427,
+    -0.525763,
+    -0.525755,
+    0.046744,
+    0.03396,
+    0.033963,
+    0.046753,
+    0.033948,
+    0.03395
+   ]
+  },
+  "methyl_chloride": {
+   "key": "methyl_chloride",
+   "input_sha1": "84d7473461b7",
+   "hftyp": "RHF",
+   "s_squared": null,
+   "charge_sum": -1.999999999991592e-06,
+   "problems": [],
+   "hirshfeld": [
+    -0.011438,
+    -0.110742,
+    0.04073,
+    0.040728,
+    0.04072
+   ],
+   "loewdin": [
+    -0.098397,
+    0.023877,
+    0.024845,
+    0.024847,
+    0.024827
+   ]
+  },
+  "acetonitrile": {
+   "key": "acetonitrile",
+   "input_sha1": "ec11dad00d71",
+   "hftyp": "RHF",
+   "s_squared": null,
+   "charge_sum": 2.0000000000054696e-06,
+   "problems": [],
+   "hirshfeld": [
+    -0.024497,
+    0.087043,
+    -0.236226,
+    0.057896,
+    0.0579,
+    0.057886
+   ],
+   "loewdin": [
+    -0.061649,
+    -0.040714,
+    -0.075655,
+    0.059339,
+    0.059353,
+    0.059325
+   ]
+  },
+  "water": {
+   "key": "water",
+   "input_sha1": "465b8c93a68f",
+   "hftyp": "RHF",
+   "s_squared": null,
+   "charge_sum": 3.0000000000030003e-06,
+   "problems": [],
+   "hirshfeld": [
+    -0.318768,
+    0.159386,
+    0.159385
+   ],
+   "loewdin": [
+    -0.152375,
+    0.076188,
+    0.076187
+   ]
+  }
+ }
+}

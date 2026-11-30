@@ -58,7 +58,28 @@ def digest(stored) -> dict:
     return out
 
 
+def _app_conformer(engine, model) -> str:
+    """Attach a conformer the way the application does (`search_conformers`, which builds the measured VSEPR shape for these molecules).
+
+    `calculator_census._with_conformer` calls the raw embedder instead, which gives SF6 bonds from 1.41 to 2.48 A and angles of 10 degrees: a geometry the application never produces for these molecules, so every
+    geometry-dependent cell of the census on them is an artifact (found 2026-11-30: SF6 showed a 1.74 D dipole on it).
+    """
+    from openchem.chem.conformer_providers import GenerationOptions, RDKitConformerProvider, search_conformers
+    from openchem.domain.conformer import ConformerModel
+
+    try:
+        pool = search_conformers(RDKitConformerProvider(random_seed=1), engine.mol_from_model(model, allow_hypervalent=True), True, GenerationOptions()).pool
+        if not pool:
+            return "no conformer"
+        mol, energy = pool[0]
+        model.conformers.append(ConformerModel(molblock=engine.mol_to_molblock(mol), energy=energy if energy is not None else -1.0, method="vsepr_template" if energy is None else "etkdg"))
+    except Exception as exc:  # noqa: BLE001 - recorded
+        return f"{type(exc).__name__}: {exc}"[:240]
+    return ""
+
+
 def main(output: str) -> None:
+    cc._with_conformer = _app_conformer
     app = QApplication.instance() or QApplication([])
     cc._isolated_environment()
     corpus = [cc.CensusRow(id=i, smiles=s, stratum=g, why="hypervalent scan") for i, s, g in ROWS]
