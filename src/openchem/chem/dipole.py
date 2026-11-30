@@ -84,6 +84,8 @@ def dipole_from_charges(mol: Chem.Mol, charges: dict[int, float]) -> tuple[np.nd
         raise ValueError(f"no charge for {len(missing)} of {mol.GetNumAtoms()} atoms (first: index {missing[0]})")
     positions = conformer.GetPositions()
     values = np.array([charges[i] for i in range(mol.GetNumAtoms())])
+    if not np.all(np.isfinite(values)):
+        raise ValueError("a charge is not a finite number; an undefined charge is not zero, so no dipole is computed from it")
     relative = positions - centre_of_mass(mol)
     vector = (values[:, None] * relative).sum(axis=0) * _E_ANGSTROM_TO_DEBYE
     total_charge = Chem.GetFormalCharge(mol)

@@ -41,6 +41,10 @@ So: the three EEM sets already refuse honestly, Gasteiger's undefined values are
 
 Non-finite numbers refused by `DescriptorService` (WP1), stereocentre counts (WP2), Dreiding typing (WP3), polarizability warned for five or more neighbours and for xenon and multi-bonded halogens (WP4), geometries from the VSEPR table (WP6). `CLAUDE.md`'s line that SF6, PF5, XeF4 and SF4 "keep those defects" is out of date for all of these.
 
-## What I would change, not done
+## Fixed afterwards (2026-11-30): findings 1 to 3
+
+An undefined Gasteiger charge is no longer read as zero: `evaluate_charges` refuses it (so the dipole and the ESP pane), `dipole_from_charges` and `electrostatic_potential_for_conformer` refuse a non-finite charge, the Inspector dialog declines, and the ASA+/ASA- split says it was not computed. IF5 now has no dipole line instead of 0.00 D (ORCA 2.937 D). Tests: `tests/test_undefined_gasteiger.py`. Finding 4 (QEq) and the findings with no oracle are unchanged.
+
+## What I would change, not done (as written before the fix)
 
 Findings 1 to 3 share a cause: a Gasteiger charge that is undefined (NaN) is turned into zero by the dipole code and the surface split instead of making the number undefined. The fix is to refuse those two numbers when any atom's charge is undefined, as `evaluate_charges` already can. QEq (finding 4) would get a warning or refusal on P and S centres, to be decided. Findings with no oracle stay as they are, labelled.

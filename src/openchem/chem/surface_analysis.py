@@ -28,6 +28,7 @@ second definition.
 
 from __future__ import annotations
 
+import math
 from dataclasses import replace
 from typing import Any
 
@@ -139,7 +140,7 @@ def per_atom_sasa(mol: Chem.Mol, probe: float = DEFAULT_SOLVENT_RADIUS) -> dict[
     return {atom.GetIdx(): float(areas[atom.GetIdx()]) for atom in mol.GetAtoms()}
 
 
-def surface_areas(mol: Chem.Mol, probe: float = DEFAULT_SOLVENT_RADIUS) -> dict[str, float]:
+def surface_areas(mol: Chem.Mol, probe: float = DEFAULT_SOLVENT_RADIUS) -> dict[str, float | str | None]:
     """Total accessible surface plus the reference editor's four sub-splits, the van der Waals surface and the
     van der Waals volume."""
     areas = per_atom_sasa(mol, probe)
@@ -158,8 +159,16 @@ def surface_areas(mol: Chem.Mol, probe: float = DEFAULT_SOLVENT_RADIUS) -> dict[
     except (ValueError, RuntimeError):
         charges = {}
 
-    # The +/- split rests on Gasteiger charges, which failed the radical measurement: for an open-shell structure it is NOT computed (None), never a split of zeros.
+    # The +/- split rests on Gasteiger charges. It is NOT computed (None, with the reason) for an open-shell structure (the model failed that measurement) or when some atom has no charge (PEOE is NaN there, and
+    # `charges.get(index, 0.0)` made that a split of zeros: PF5, XeF4, XeF2, IF5 and PCl5 showed ASA+ 0.00 and ASA- 0.00).
+    split_unavailable = ""
     if osc.open_shell_charge_refusal(mol, "gasteiger", "Gasteiger (PEOE)"):
+        split_unavailable = "Gasteiger charges are refused for a structure with unpaired electrons"
+    else:
+        undefined = sorted({mol.GetAtomWithIdx(i).GetSymbol() for i in range(mol.GetNumAtoms()) if not math.isfinite(charges.get(i, math.nan))})
+        if undefined:
+            split_unavailable = f"Gasteiger has no charge for {', '.join(undefined)}"
+    if split_unavailable:
         positive = negative = None
     else:
         positive = sum(area for index, area in areas.items() if charges.get(index, 0.0) > 0)
@@ -171,6 +180,7 @@ def surface_areas(mol: Chem.Mol, probe: float = DEFAULT_SOLVENT_RADIUS) -> dict[
         "asa": total,
         "asa_positive": positive,
         "asa_negative": negative,
+        "asa_split_unavailable": split_unavailable,
         "asa_hydrophobic": hydrophobic,
         "asa_polar": polar,
         # The surface of the fused spheres themselves, no probe: the reference editor's `vdwsa`.
@@ -247,7 +257,7 @@ def compute_surface_analysis(
                     f"ASA- (negatively charged atoms): {areas['asa_negative']:.{places}f} Å²",
                 ]
                 if areas["asa_positive"] is not None
-                else ["ASA+ / ASA-: not computed (Gasteiger charges are refused for a structure with unpaired electrons)"]
+                else [f"ASA+ / ASA-: not computed ({areas['asa_split_unavailable']})"]
             ),
             f"{ASA_HYDROPHOBIC_LABEL}: {areas['asa_hydrophobic']:.{places}f} Å²",
             f"{ASA_POLAR_LABEL}: {areas['asa_polar']:.{places}f} Å²",

@@ -1,0 +1,34 @@
+ORCA 6.1.1 B3LYP/def2-SVP single point of IF5 on the geometry OpenChem builds (VSEPR table: apical 1.844, basal 1.869 A). Real output, trimmed to the lines the dipole test reads.
+                         Program Version 6.1.1  -  RELEASE   -
+ Total Charge           Charge          ....    0
+ Multiplicity           Mult            ....    1
+FINAL SINGLE POINT ENERGY      -796.154191093819
+---------------------------------
+CARTESIAN COORDINATES (ANGSTROEM)
+---------------------------------
+  F      0.958579   -0.779308    1.368993
+  I      0.000000    0.000000    0.000000
+  F      1.652618   -0.111294   -0.865812
+  F      0.585429    1.565696    0.836079
+  F     -1.378825   -0.111294    1.256827
+  F     -0.311637   -1.788285   -0.445064
+
+-------------
+DIPOLE MOMENT
+-------------
+
+Method             : SCF
+Type of density    : Electron Density
+Multiplicity       :   1
+Irrep              :   0
+Energy             :  -796.1541910938185538 Eh
+Basis              : AO
+                                X                 Y                 Z
+Electronic contribution:     -9.158287585       7.445541568     -13.079317056
+Nuclear contribution   :      8.557696741      -6.957257838      12.221645530
+                        -----------------------------------------
+Total Dipole Moment    :     -0.600590844       0.488283730      -0.857671526
+                        -----------------------------------------
+Magnitude (a.u.)       :      1.155305505
+Magnitude (Debye)      :      2.936553221
+
