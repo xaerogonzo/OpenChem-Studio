@@ -130,3 +130,19 @@ def test_the_old_reading_is_gone_from_the_charges_a_consumer_can_still_get():
     """With every atom defined the charges are the PEOE values exactly (`test_charge_consumers` holds salicylic acid to them)."""
     evaluation = cev.evaluate_charges(_conformer("CCO"), cev.GASTEIGER)
     assert evaluation.charges is not None and all(np.isfinite(v) for v in evaluation.charges.values())
+
+
+# --- QEq on a hypervalent P or S centre: a warning, not a refusal (finding 4) -----------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("smiles", ["FP(F)(F)(F)F", "ClP(Cl)(Cl)(Cl)Cl", "FS(F)(F)(F)(F)F", "FS(F)(F)F"])
+def test_qeq_on_a_hypervalent_phosphorus_or_sulfur_centre_returns_charges_with_the_measured_warning(smiles):
+    evaluation = cev.evaluate_charges(_conformer(smiles), cev.QEQ)
+    assert evaluation.charges is not None and not evaluation.refusal
+    assert any("overestimates the charge on a hypervalent" in n and "0.95 e" in n for n in evaluation.notes)
+
+
+@pytest.mark.parametrize("smiles", ["CCO", "CS(C)=O", "CCS", "[O-]S(=O)(=O)[O-]", "FI(F)(F)(F)F"])
+def test_qeq_on_ordinary_molecules_and_other_centres_carries_no_such_warning(smiles):
+    evaluation = cev.evaluate_charges(_conformer(smiles), cev.QEQ)
+    assert not any("hypervalent" in n for n in evaluation.notes)

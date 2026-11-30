@@ -151,7 +151,7 @@ def evaluate_charges(mol: Chem.Mol, model_key: str, molecule_uuid: str = "") -> 
     dataset = gc.compute_geometry_charges(mol, molecule_uuid, {"method": model_key})
     parameters = dict(getattr(dataset.provenance, "parameters", {}) or {})
     refusal = parameters.get("refusal", "")
-    notes = tuple(n for n in (parameters.get("source_discrepancy"), parameters.get("open_shell_note")) if n)
+    notes = tuple(n for n in (parameters.get("source_discrepancy"), parameters.get("open_shell_note"), parameters.get("hypervalent_note")) if n)
     if refusal or getattr(dataset, "inapplicable", False):
         return ChargeEvaluation(charges=None, refusal=refusal or "REFUSED", message=dataset.error or "", notes=notes,
                                 provenance=parameters, **common)

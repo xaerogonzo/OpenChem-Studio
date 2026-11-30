@@ -43,7 +43,7 @@ Non-finite numbers refused by `DescriptorService` (WP1), stereocentre counts (WP
 
 ## Fixed afterwards (2026-11-30): findings 1 to 3
 
-An undefined Gasteiger charge is no longer read as zero: `evaluate_charges` refuses it (so the dipole and the ESP pane), `dipole_from_charges` and `electrostatic_potential_for_conformer` refuse a non-finite charge, the Inspector dialog declines, and the ASA+/ASA- split says it was not computed. IF5 now has no dipole line instead of 0.00 D (ORCA 2.937 D). Tests: `tests/test_undefined_gasteiger.py`. Finding 4 (QEq) and the findings with no oracle are unchanged.
+An undefined Gasteiger charge is no longer read as zero: `evaluate_charges` refuses it (so the dipole and the ESP pane), `dipole_from_charges` and `electrostatic_potential_for_conformer` refuse a non-finite charge, the Inspector dialog declines, and the ASA+/ASA- split says it was not computed. IF5 now has no dipole line instead of 0.00 D (ORCA 2.937 D). Tests: `tests/test_undefined_gasteiger.py`. Finding 4 (QEq on hypervalent P and S centres) became a warning on the result (`geometry_charges.qeq_hypervalent_note`), not a refusal. The findings with no oracle are unchanged.
 
 ## What I would change, not done (as written before the fix)
 
