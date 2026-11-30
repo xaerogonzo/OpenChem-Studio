@@ -120,7 +120,7 @@ A vector sum of point charges, so it inherits everything the charge model gets w
 
 #### When to use it, when not
 
-Use it to see which way a molecule is polarised and to compare conformers of one molecule with each other, and use Gasteiger for the lowest error found here. Do not treat the magnitude as a prediction of the measured dipole, and do not compare a charged species' dipole with a neutral one's. It needs a 3D conformer, because a dipole is a property of an arrangement and flat coordinates would give a confident but meaningless number.
+Use it to see which way a molecule is polarised and to compare conformers of one molecule with each other, and use Gasteiger for the lowest error found here. Do not treat the magnitude as a prediction of the measured dipole, and do not compare a charged species' dipole with a neutral one's. It needs a 3D conformer, because a dipole is a property of an arrangement and flat coordinates would give a confident but meaningless number. This is not a Quantum job's `{provider}.dipole_moment`: that number and its 3D overlay belong to that run in Results history, not to Show shapes.
 
 #### Search for
 

@@ -42,6 +42,7 @@ how this project's own documentation has gone stale before.
 | [SALT_COMPOSITION_DESIGN.md](SALT_COMPOSITION_DESIGN.md) | Architecture contract for a two-ion salt composition engine (Tools > Salt Composition): charge balance is not a salt, `substance.py` is an adapter, pKa is evidence |
 | [DERIVED_SCORES_DESIGN.md](DERIVED_SCORES_DESIGN.md) | Design record for derived scores, slice by slice: why a score is a projection and not a result, the approved outputs, what was measured, and the geometry decisions |
 | [RECIPES_DESIGN.md](RECIPES_DESIGN.md) | Design record for recipes (typed dependencies between calculators) and the Lewis pairing, with the preregistered gate |
+| [RESULTS_PROPERTIES_QUANTUM_DESIGN.md](RESULTS_PROPERTIES_QUANTUM_DESIGN.md) | Results hub, property-execution history, and Quantum compare policy (family rows, mixed Gasteiger-versus-QC Debye, QC dipole overlay and Dipole (COM)) |
 | [AI_CALCULATION_BRIDGE.md](AI_CALCULATION_BRIDGE.md) | Design record for the assistant's calculator bridge: the execution policy, the handle, the frozen turn and the approval flow |
 | [TAUTOMER_NMR_DESIGN.md](TAUTOMER_NMR_DESIGN.md) | Design for tautomer peaks on the NMR spectrum |
 | [CALCULATOR_REFERENCE.md](CALCULATOR_REFERENCE.md) | The generated reference for every calculator: options, limits and the evidence behind each (built from the registry; do not edit) |
