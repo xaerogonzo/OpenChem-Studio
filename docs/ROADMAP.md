@@ -323,10 +323,11 @@ step. Ketcher's T-button library and polymer mode stay. Design:
 through `insert_template_molblock`. Not these free amino acids, and not
 Ketcher polymer-monomer mode.
 
-Still later: polymer S-groups (needs molfile S-group round-trip through Ketcher);
-a pinned category toolbar; true fragment attachment that consumes an attachment
-point rather than leaving `*`. Polymer S-groups are not a missing parse:
-`addFragment` strips them (measured 2026-11-14).
+Still later: a pinned category toolbar; true fragment attachment that consumes an attachment
+point rather than leaving `*`. Polymer S-groups ship as two propane fixtures
+under `polymers`: `addFragment` still drops `M  STY` (measured 2026-11-14);
+Insert of those molblocks loads a combined document with `setMolecule`
+(measured 2026-11-30).
 Coordination: `setMolecule` keeps connected cisplatin, transplatin,
 carboplatin, oxaliplatin, cis-[PtCl2(en)], and ferrocene; `addFragment`
 keeps the five square-planar Pt drawings and empties haptic ferrocene
@@ -2404,10 +2405,11 @@ and three were checked again recently rather than taken on trust.
   `Ala-Glu-Gly` / `AEG` into an atomistic peptide is Structure ▸ Peptide
   Sequence (`chem/peptide_sequence.py`, RDKit `MolFromSequence` on 2025.09.6).
   Polymer S-groups: Ketcher `setMolecule` then `getMolfile`
-  keeps SRU and SUP; `addFragment` (what Insert uses) drops every `M  STY`
-  line (`tests/test_ketcher_sgroup_roundtrip.py`). They stay out of the
-  Template Library until insert preserves them. Ketcher's own polymer mode
-  stays. Coordination drawings: `setMolecule` keeps connected cisplatin,
+  keeps SRU and SUP; `addFragment` drops every `M  STY`
+  line (`tests/test_ketcher_sgroup_roundtrip.py`). Insert of those molblocks
+  combines the canvas in RDKit and loads the document with `setMolecule`
+  (`combine_to_the_right`). The two propane fixtures ship under `polymers`.
+  Ketcher's own polymer mode stays. Coordination drawings: `setMolecule` keeps connected cisplatin,
   transplatin, carboplatin, oxaliplatin, cis-[PtCl2(en)], and ferrocene;
   `addFragment` keeps the five square-planar Pt drawings and returns an empty
   molfile for haptic ferrocene (`tests/test_ketcher_coordination_roundtrip.py`).

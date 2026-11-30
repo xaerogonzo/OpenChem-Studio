@@ -26,7 +26,8 @@ A `TemplateEntry` has **exactly one** of `smiles` or `molblock`. Both or
 neither is refused.
 
 - Shipped entries are SMILES, except square-planar coordination drawings,
-  which keep a 2D molblock so cis/trans is in the coordinates.
+  which keep a 2D molblock so cis/trans is in the coordinates, and the two
+  polymer SRU/SUP propane fixtures, which keep their molfile S-groups.
 - User drawings and imported molfiles keep a 2D molblock.
 
 Optional: `description`, `tags` (search aliases), `source` (a key in
@@ -151,16 +152,20 @@ out. See `openchem.chem.peptide_sequence`.
 
 ## Not in this slice
 
-Polymer S-groups, a pinned
+A pinned
 category toolbar, click-to-fuse attachment, Ketcher
 “use as 2D clean template”, unpaired-electron calculator coverage.
 
-**S-group probe (2026-11-14).** Ketcher `setMolecule` then `getMolfile` keeps
-an SRU and a SUP on propane (`tests/fixtures/ketcher/propane_sru.mol`,
-`propane_sup.mol`). Template insert uses `addFragment`; that path returns the
-carbons and **drops** every `M  STY` line. Held by
-`tests/test_ketcher_sgroup_roundtrip.py`. Polymer templates stay out until
-insert preserves the groups, not because the editor cannot load them.
+**S-group probe (2026-11-14; insert path 2026-11-30).** Ketcher `setMolecule`
+then `getMolfile` keeps an SRU and a SUP on propane
+(`tests/fixtures/ketcher/propane_sru.mol`, `propane_sup.mol`). Template insert
+of ordinary molecules still uses `addFragment`; that path returns the carbons
+and **drops** every `M  STY` line. Insert of an S-group molblock combines the
+canvas with the placed fragment in RDKit (`combine_to_the_right`) and loads
+the combined document with `setMolecule` as one undo step. Held by
+`tests/test_ketcher_sgroup_roundtrip.py`. The two propane fixtures ship under
+`polymers`. User imports still refuse S-groups. Ketcher's own polymer mode
+stays.
 
 **Coordination probe (2026-11-15).** Connected drawings, not PubChem ion
 SMILES: cis-PtCl2(NH3)2 with dative N→Pt, and ferrocene as Fe bound to both

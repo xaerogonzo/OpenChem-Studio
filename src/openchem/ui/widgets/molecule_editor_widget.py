@@ -18,7 +18,11 @@ from openchem.chem import atom_numbering, electron_overlay
 from openchem.chem.calculation_input import input_fingerprint
 from openchem.domain.calculator import DRAWING
 from openchem.chem.engine import ChemistryEngine, InvalidStructureError
-from openchem.chem.structure_templates import place_to_the_right
+from openchem.chem.structure_templates import (
+    combine_to_the_right,
+    molblock_has_s_groups,
+    place_to_the_right,
+)
 from openchem.chem.stereochemistry import StereochemistryConflict
 from openchem.commands.conformer_commands import RotateStructureCommand
 from openchem.commands.molecule_commands import EditStructureCommand
@@ -315,11 +319,18 @@ class MoleculeEditorWidget(QWidget):
         """
         def after_canvas(canvas: str | None) -> None:
             try:
-                placed = place_to_the_right(canvas or "", molblock)
+                if molblock_has_s_groups(molblock):
+                    document = combine_to_the_right(canvas or "", molblock)
+                else:
+                    document = None
+                    placed = place_to_the_right(canvas or "", molblock)
             except Exception as exc:  # noqa: BLE001 - show the refusal, never crash the dialog
                 callback(str(exc))
                 return
-            self._backend.add_fragment(placed, callback)
+            if document is not None:
+                self._backend.replace_document(document, callback)
+            else:
+                self._backend.add_fragment(placed, callback)
 
         self._backend.get_molblock(after_canvas)
 
