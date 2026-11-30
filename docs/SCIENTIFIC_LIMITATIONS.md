@@ -1749,6 +1749,14 @@ belongs to precisely so the difference reads as information. While a
 conformer's shapes are being computed nothing is drawn, rather than the
 previous conformer's geometry being left on screen.
 
+A Quantum job's dipole overlay is a third question: that run's stored
+vector on **that run's** submitted or optimized geometry, opened from
+Results history. It is not Show shapes and not the Properties Dipole
+Moment calculator. For a charged job the arrow is drawn only after the
+vector is referenced to that geometry's centre of mass; Compare's
+**Dipole (COM)** row uses the same magnitude. The stored
+`{provider}.dipole_moment` stays the engine's printed Debye.
+
 In the gallery every cell is recomputed for its own conformer, so a page
 of six shows six values that are all correct and all different. **None of
 them is "the" dipole of the molecule**: each belongs to one geometry, and
