@@ -12,6 +12,7 @@ from rdkit import Chem
 from rdkit.Chem import rdDepictor
 from rdkit.Geometry import Point3D
 
+from openchem.chem.element_reference import facts_for
 from openchem.chem.engine import ChemistryEngine, InvalidStructureError
 from openchem.domain.structure_template import (
     TemplateCategory,
@@ -30,6 +31,13 @@ PLACEMENT_GAP_ANGSTROM = 2.0
 
 #: Polymer catalog ids may carry S-groups; Insert uses a whole-canvas load.
 _POLYMER_PREFIX = "polymers."
+
+#: Centres whose carbon-neighbour count can mark a haptic sandwich.
+#: Same structural idea as oxidation-state back-bonding; not that private set.
+_HAPTIC_CENTRE_CATEGORIES = frozenset({"transition", "lanthanide", "actinide"})
+
+#: Distinct carbon neighbours on one centre. Ferrocene's fixture is 10.
+_HAPTIC_CARBON_NEIGHBOURS = 8
 
 #: Shipped catalog files, in the order the dialog lists them.
 _SHIPPED_FILES = (
@@ -93,6 +101,33 @@ def molblock_has_s_groups(molblock: str) -> bool:
     return False
 
 
+def molblock_has_haptic_metal(molblock: str) -> bool:
+    """True when one transition/f-block centre has at least eight carbon neighbours.
+
+    Parsed without sanitisation. Unreadable text is False, never a special class.
+    The count is per atom: two metals with four carbons each do not pass.
+    """
+    if not molblock.strip():
+        return False
+    mol = Chem.MolFromMolBlock(molblock, sanitize=False, removeHs=False)
+    if mol is None:
+        return False
+    mol.UpdatePropertyCache(strict=False)
+    for atom in mol.GetAtoms():
+        facts = facts_for(atom.GetSymbol())
+        if facts is None or facts.category not in _HAPTIC_CENTRE_CATEGORIES:
+            continue
+        carbons = {nbr.GetIdx() for nbr in atom.GetNeighbors() if nbr.GetSymbol() == "C"}
+        if len(carbons) >= _HAPTIC_CARBON_NEIGHBOURS:
+            return True
+    return False
+
+
+def molblock_needs_document_insert(molblock: str) -> bool:
+    """True when ``addFragment`` would drop S-groups or empty a haptic sandwich."""
+    return molblock_has_s_groups(molblock) or molblock_has_haptic_metal(molblock)
+
+
 def place_to_the_right(canvas_molblock: str, template_molblock: str) -> str:
     """Translate `template_molblock` so it sits to the right of the canvas drawing."""
     if not canvas_molblock.strip():
@@ -104,7 +139,9 @@ def combine_to_the_right(canvas_molblock: str, template_molblock: str) -> str:
     """One molblock: the canvas plus the template placed 2.0 Å to its right.
 
     Measured 2026-11-30: RDKit ``CombineMols`` keeps SRU/SUP ``M  STY`` lines
-    (including the SAL atom remap). Ketcher ``addFragment`` drops them;
+    (including the SAL atom remap). Ketcher ``addFragment`` drops them.
+    Measured 2026-12-01: the same combined document keeps ferrocene's ten
+    Fe–C bonds; ``addFragment`` returns an empty molfile.
     ``setMolecule`` of this combined document is the insert that keeps them.
     """
     if not canvas_molblock.strip():

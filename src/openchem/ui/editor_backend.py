@@ -296,8 +296,9 @@ class EditorBackend(QObject):
     def replace_document(self, molblock: str, callback: Callable[[str | None], None] | None = None) -> None:
         """Replace the whole canvas with `molblock` as one undoable insert.
 
-        Used when a fragment must keep molfile S-groups: Ketcher ``addFragment``
-        drops ``M  STY``. The default is a named refusal.
+        Used when a fragment must keep molfile S-groups or a haptic sandwich:
+        Ketcher ``addFragment`` drops ``M  STY`` and empties ferrocene. The
+        default is a named refusal.
         """
         if callback is not None:
             callback("This editor cannot replace the canvas as one insert.")
