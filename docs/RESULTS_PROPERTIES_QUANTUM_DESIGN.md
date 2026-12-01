@@ -1,6 +1,6 @@
 # Results, Properties, and Quantum Chemistry: design
 
-**Status: design, 2026-11-16. No product code in this document.** User-facing help for *today's* behaviour is in `docs/USER_GUIDE.md` (`help:properties`, `help:results`, `help:batch`, `help:quantum-chemistry`). This note is what a later implementation must not invent on the fly.
+**Status: design written 2026-11-16; hub and compare shipped through 2026-11-26.** User-facing help for *today's* behaviour is in `docs/USER_GUIDE.md` (`help:properties`, `help:results`, `help:batch`, `help:quantum-chemistry`). This note is the policy later work must not invent against: Option B stores, Results as a read-only hub, and the compare allowlists. It is not a claim that nothing was built.
 
 Quantum chemistry is conceptually more calculators with extra steps. Operationally it stays a separate inspector. Results becomes the place a person *reads, compares, and deletes* history from both, without starting a job.
 
@@ -58,7 +58,7 @@ Terminal runs persist unconditionally, including when the input no longer matche
 
 Delete goes through `ResultStoreService.delete_quantum_chemistry_run()`: the project is dirty, `QuantumChemistryRunDeleted` is published, recipe answers that consumed the run become stale, **the reusable wavefunction cache is not purged**.
 
-The Quantum Chemistry panel already has a runs combo, delete, and **Compare NMR Shifts** (two NMR runs, same molecule, refuses unsafe atom numbering). That is not general Quantum-job compare, and not cross-molecule compare.
+The Quantum Chemistry panel already has a runs combo, delete, and **Compare NMR Shifts** (two NMR runs, same molecule, refuses unsafe atom numbering). General Quantum-job compare and mixed ordinary-versus-Quantum compare live on Results history (**Compare with…**), not on that NMR dialog. NMR remains the only Quantum *per-atom* table.
 
 ### Property calculation history — `PropertyExecutionStore`
 
@@ -151,11 +151,6 @@ Adjacency in the UI is not compatibility. Refuse with an explanation rather than
 
 **Ordinary versus Quantum (allowlist).** The Results history picker can list both property executions and Quantum runs. A mixed pair is compared only when it matches `MIXED_QUANTITIES` in `domain/history_compare.py`: stable ids, declared units, allowed Quantum calculation types, exactly one finite number each side. Display names are not a quantity. The list has one row: Gasteiger Dipole Moment magnitude (`dipole.magnitude`) versus this-run `{provider}.dipole_moment` in Debye, `sp`/`opt`/`opt_freq`, `allow_cross_molecule`. EEM/QEq and charged species are refused. The Δ is arithmetic and does not require identical fingerprints: ordinary uses that execution's geometry; QC `sp` uses the submitted geometry; `opt`/`opt_freq` uses the optimized geometry. Hückel HOMO/LUMO is in beta, QC in eV; Miller polarizability has no QC counterpart. An unlisted pair is refused.
 
-**Still later:**
-
-- Other mixed quantities remain unlisted (Hückel, Miller).
-- Method combo and Quantum on Fill stay parked.
-
 QC dipole arrows are a **run-owned historical visualization** on Quantum
 history (`qc:{run_id}`), not a live overlay, not Show shapes, and not a
 new calculator. The stored `{provider}.dipole_moment` descriptor stays a
@@ -163,6 +158,13 @@ scalar; the arrow is attached only when that run's vector, origin, frame,
 and exact geometry are usable, and a charged vector is drawn only after
 it is referenced to that geometry's centre of mass using the submitted
 job charge.
+
+**Still later (parked 2026-11-26, not missing product):**
+
+- Other mixed quantities remain unlisted (Hückel HOMO/LUMO is β vs eV; Miller polarizability has no QC counterpart).
+- Method combo and Quantum on Fill stay parked.
+- Extra engine print keywords and `--cma` stay parked: default SCF already prints a dipole block; COM referencing is done in `qc_dipole.py` so the overlay stays in the stored job Cartesian frame.
+- Mixed vector compare and charged mixed Gasteiger-versus-QC stay refused. Show shapes stays ordinary calculators on the displayed conformer.
 
 Per-atom arrays and NMR signals are not aligned across molecules merely because the output type matches.
 
@@ -200,6 +202,6 @@ Recorded so an implementation plan cannot skip them. Recommendations above are t
 - A global Method combo — the registry has no single meaning of “method” that covers every row.
 - Quantum on Properties ticks or Fill table — Quantum stays off ordinary Fill.
 
-## 13. Non-goals of the design slice
+## 13. Non-goals of the original design slice
 
-No UI, no new storage block, no service code. Implementation starts only from a reviewed plan that cites this file.
+The 2026-11-16 slice was policy, not UI. Implementation was later reviewed plans that cite this file (Results hub, property-execution history, Quantum family compare, mixed Gasteiger-versus-QC Debye, QC dipole parse with origin/frame, history overlay, charged **Dipole (COM)**). Remaining non-goals unless a later plan reopens them: a global Method combo, Quantum on Fill, extra print/`--cma`, mixed vector compare, charged mixed Gasteiger-versus-QC, and routing QC dipoles through Show shapes.

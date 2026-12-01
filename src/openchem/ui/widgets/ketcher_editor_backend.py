@@ -963,6 +963,33 @@ class KetcherEditorBackend(EditorBackend):
         events during the insert are suppressed, then `edited` fires once
         so the host records one undo step.
         """
+        self._ketcher_insert(
+            molblock,
+            callback,
+            js_call="addFragment",
+            missing="The editor cannot insert a fragment.",
+        )
+
+    def replace_document(self, molblock: str, callback: Callable[[str | None], None] | None = None) -> None:
+        """Load `molblock` through Ketcher's `setMolecule` as one undoable insert.
+
+        Measured: ``addFragment`` drops ``M  STY``; ``setMolecule`` keeps SRU/SUP.
+        """
+        self._ketcher_insert(
+            molblock,
+            callback,
+            js_call="setMolecule",
+            missing="The editor cannot replace the canvas as one insert.",
+        )
+
+    def _ketcher_insert(
+        self,
+        molblock: str,
+        callback: Callable[[str | None], None] | None,
+        *,
+        js_call: str,
+        missing: str,
+    ) -> None:
         done = callback or (lambda _error: None)
         if not self._ketcher_ready:
             done("The 2D editor is still loading.")
@@ -978,12 +1005,12 @@ class KetcherEditorBackend(EditorBackend):
           var done = function(error) {{
             window.__openchemBridge.fragmentReady({json.dumps(request_id)}, error);
           }};
-          if (!window.ketcher || typeof window.ketcher.addFragment !== "function") {{
-            done("The editor cannot insert a fragment.");
+          if (!window.ketcher || typeof window.ketcher.{js_call} !== "function") {{
+            done({json.dumps(missing)});
             return;
           }}
           try {{
-            var result = window.ketcher.addFragment({json.dumps(molblock)});
+            var result = window.ketcher.{js_call}({json.dumps(molblock)});
             if (result && typeof result.then === "function") {{
               result.then(function() {{ done(""); }}).catch(function(e) {{ done(String(e)); }});
             }} else {{

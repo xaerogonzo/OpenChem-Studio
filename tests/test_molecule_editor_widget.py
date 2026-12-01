@@ -30,6 +30,7 @@ class _RecordingEditorBackend(EditorBackend):
         #: set it to stage a real one.
         self.next_molblock: str | None = None
         self.fragment_calls: list[str] = []
+        self.replace_calls: list[str] = []
 
     def load_molblock(self, molblock: str) -> None:
         self.load_calls.append(molblock)
@@ -55,6 +56,12 @@ class _RecordingEditorBackend(EditorBackend):
 
     def add_fragment(self, molblock, callback=None):
         self.fragment_calls.append(molblock)
+        if callback is not None:
+            callback(None)
+        self.edited.emit()
+
+    def replace_document(self, molblock, callback=None):
+        self.replace_calls.append(molblock)
         if callback is not None:
             callback(None)
         self.edited.emit()
@@ -544,6 +551,25 @@ def test_insert_template_places_to_the_right_and_calls_add_fragment(qapp):
     placed_box = bounds_2d(backend.fragment_calls[0])
     assert canvas_box is not None and placed_box is not None
     assert placed_box[0] >= canvas_box[1]
+
+
+def test_insert_template_with_an_s_group_replaces_the_canvas_not_add_fragment(qapp):
+    from pathlib import Path
+
+    from openchem.chem.structure_templates import combine_to_the_right, molblock_for
+    from openchem.domain.structure_template import TemplateEntry
+
+    engine, widget, backend = _make_widget()
+    canvas = molblock_for(TemplateEntry(id="a", name="a", category_id="x", smiles="C"), engine)
+    sru = (
+        Path(__file__).resolve().parent / "fixtures" / "ketcher" / "propane_sru.mol"
+    ).read_text(encoding="utf-8")
+    backend.load_molblock(canvas)
+    errors = []
+    widget.insert_template_molblock(sru, errors.append)
+    assert errors == [None]
+    assert backend.fragment_calls == []
+    assert backend.replace_calls == [combine_to_the_right(canvas, sru)]
 
 
 def test_get_molblock_does_not_reach_into_the_backend_field_from_callers(qapp):

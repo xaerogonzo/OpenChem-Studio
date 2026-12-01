@@ -293,6 +293,15 @@ class EditorBackend(QObject):
         if callback is not None:
             callback("This editor cannot insert a fragment.")
 
+    def replace_document(self, molblock: str, callback: Callable[[str | None], None] | None = None) -> None:
+        """Replace the whole canvas with `molblock` as one undoable insert.
+
+        Used when a fragment must keep molfile S-groups: Ketcher ``addFragment``
+        drops ``M  STY``. The default is a named refusal.
+        """
+        if callback is not None:
+            callback("This editor cannot replace the canvas as one insert.")
+
     def get_molblock(self, callback: Callable[[str | None], None]) -> None:
         """Asynchronously fetch the current structure as a molblock.
 
