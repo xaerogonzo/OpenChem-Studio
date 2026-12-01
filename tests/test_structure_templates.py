@@ -12,8 +12,10 @@ from openchem.chem.structure_templates import (
     PLACEMENT_GAP_ANGSTROM,
     SHIPPED_DIR,
     bounds_2d,
+    combine_to_the_right,
     load_shipped,
     molblock_for,
+    molblock_has_s_groups,
     place_to_the_right,
 )
 from openchem.domain.structure_template import (
@@ -43,6 +45,7 @@ def test_every_shipped_category_loads_with_unique_ids_and_complete_molecules():
         "heterocycles",
         "solvents_reagents",
         "coordination_complexes",
+        "polymers",
         "alkaloids",
         "flavonoids",
         "vitamins",
@@ -68,13 +71,13 @@ def test_every_shipped_category_loads_with_unique_ids_and_complete_molecules():
         e.smiles and not e.molblock
         for c in categories
         for e in c.entries
-        if c.id != "coordination_complexes" and e.id not in CURATED_LAYOUT_IDS
+        if c.id not in {"coordination_complexes", "polymers"} and e.id not in CURATED_LAYOUT_IDS
     )
     assert all(
         e.molblock and not e.smiles
         for c in categories
         for e in c.entries
-        if c.id == "coordination_complexes" or e.id in CURATED_LAYOUT_IDS
+        if c.id in {"coordination_complexes", "polymers"} or e.id in CURATED_LAYOUT_IDS
     )
 
 #: Entries whose 2D drawing is a hand-curated molblock instead of RDKit's layout.
@@ -189,7 +192,7 @@ def test_every_shipped_category_sits_in_exactly_one_dialog_group():
     assert by_group["Scaffolds"][0] == "rings"
     assert "amino_acids" in by_group["Building blocks"]
     assert "alkaloids" in by_group["Natural products"]
-    assert by_group["Laboratory"] == ["solvents_reagents", "coordination_complexes"]
+    assert by_group["Laboratory"] == ["solvents_reagents", "coordination_complexes", "polymers"]
 
 
 def test_first_promotion_ids_are_shipped_once_and_not_the_research_dump():
@@ -309,6 +312,7 @@ def test_first_promotion_ids_are_shipped_once_and_not_the_research_dump():
         "coordination_complexes.cis_ptcl2_en",
     ]
     assert "coordination_complexes.ferrocene" not in by_category.get("coordination_complexes", [])
+    assert by_category["polymers"] == ["polymers.propane_sru", "polymers.propane_sup"]
     assert "flavonoids.flavone" in by_category["flavonoids"]
     assert "vitamins.ascorbic_acid" in by_category["vitamins"]
     assert "functional_groups.phenol" in by_category["functional_groups"]
@@ -572,6 +576,32 @@ def test_place_on_an_empty_canvas_leaves_the_template_coordinates():
     [rings] = [c for c in load_shipped(engine) if c.id == "rings"]
     benzene = molblock_for(next(e for e in rings.entries if e.id == "rings.benzene"), engine)
     assert place_to_the_right("", benzene) == benzene
+
+
+def test_combine_to_the_right_keeps_sru_sty_on_an_occupied_canvas():
+    engine = ChemistryEngine()
+    methane = molblock_for(TemplateEntry(id="m", name="m", category_id="x", smiles="C"), engine)
+    sru = (Path("tests/fixtures/ketcher/propane_sru.mol").read_text(encoding="utf-8"))
+    assert molblock_has_s_groups(sru)
+    combined = combine_to_the_right(methane, sru)
+    mol = Chem.MolFromMolBlock(combined, sanitize=False, removeHs=False)
+    assert mol is not None
+    assert mol.GetNumAtoms() == 4
+    types = tuple(
+        sg.GetProp("TYPE") for sg in Chem.GetMolSubstanceGroups(mol) if sg.HasProp("TYPE")
+    )
+    assert types == ("SRU",)
+    assert molblock_has_s_groups(combined)
+
+
+def test_molblock_for_keeps_s_groups_on_the_polymer_catalog():
+    engine = ChemistryEngine()
+    [category] = [c for c in load_shipped(engine) if c.id == "polymers"]
+    by_id = {e.id: e for e in category.entries}
+    sru = molblock_for(by_id["polymers.propane_sru"], engine)
+    sup = molblock_for(by_id["polymers.propane_sup"], engine)
+    assert molblock_has_s_groups(sru)
+    assert molblock_has_s_groups(sup)
 
 
 def test_a_dummy_atom_fragment_is_refused():

@@ -28,6 +28,9 @@ SHIPPED_DIR = Path(__file__).resolve().parent / "data" / "structure_templates"
 #: Gap between the existing drawing's right edge and the inserted fragment, Å.
 PLACEMENT_GAP_ANGSTROM = 2.0
 
+#: Polymer catalog ids may carry S-groups; Insert uses a whole-canvas load.
+_POLYMER_PREFIX = "polymers."
+
 #: Shipped catalog files, in the order the dialog lists them.
 _SHIPPED_FILES = (
     "rings.json",
@@ -38,6 +41,7 @@ _SHIPPED_FILES = (
     "heterocycles.json",
     "solvents_reagents.json",
     "coordination_complexes.json",
+    "polymers.json",
     "alkaloids.json",
     "flavonoids.json",
     "vitamins.json",
@@ -80,26 +84,36 @@ def molblock_for(entry: TemplateEntry, engine: ChemistryEngine | None = None) ->
     raise TemplateError(f"{entry.id}: a template needs exactly one of smiles or molblock")
 
 
+def molblock_has_s_groups(molblock: str) -> bool:
+    """True when the molfile text names an S-group (V2000 STY or V3000 SGROUP)."""
+    for line in molblock.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("M  STY") or "BEGIN SGROUP" in stripped:
+            return True
+    return False
+
+
 def place_to_the_right(canvas_molblock: str, template_molblock: str) -> str:
     """Translate `template_molblock` so it sits to the right of the canvas drawing."""
     if not canvas_molblock.strip():
         return template_molblock
-    canvas = Chem.MolFromMolBlock(canvas_molblock, removeHs=False)
-    fragment = Chem.MolFromMolBlock(template_molblock, removeHs=False)
+    return Chem.MolToMolBlock(_placed_fragment(canvas_molblock, template_molblock))
+
+
+def combine_to_the_right(canvas_molblock: str, template_molblock: str) -> str:
+    """One molblock: the canvas plus the template placed 2.0 Å to its right.
+
+    Measured 2026-11-30: RDKit ``CombineMols`` keeps SRU/SUP ``M  STY`` lines
+    (including the SAL atom remap). Ketcher ``addFragment`` drops them;
+    ``setMolecule`` of this combined document is the insert that keeps them.
+    """
+    if not canvas_molblock.strip():
+        return template_molblock
+    canvas = Chem.MolFromMolBlock(canvas_molblock, sanitize=False, removeHs=False)
     if canvas is None:
         raise InvalidStructureError("Could not parse the canvas molblock")
-    if fragment is None:
-        raise InvalidStructureError("Could not parse the template molblock")
-    canvas_box = _bounds(canvas)
-    fragment_box = _bounds(fragment)
-    if canvas_box is None:
-        return template_molblock
-    if fragment_box is None:
-        raise InvalidStructureError("the template has no 2D coordinates")
-    canvas_max_x, _canvas_min_y, _canvas_max_y = canvas_box[1], canvas_box[2], canvas_box[3]
-    frag_min_x = fragment_box[0]
-    dx = canvas_max_x + PLACEMENT_GAP_ANGSTROM - frag_min_x
-    return _translate(fragment, dx, 0.0)
+    fragment = _placed_fragment(canvas_molblock, template_molblock)
+    return Chem.MolToMolBlock(Chem.CombineMols(canvas, fragment))
 
 
 def bounds_2d(molblock: str) -> tuple[float, float, float, float] | None:
@@ -195,7 +209,7 @@ def _refuse_unsupported(mol: Chem.Mol, entry_id: str) -> None:
         groups = Chem.GetMolSubstanceGroups(mol)
     except (AttributeError, RuntimeError):
         groups = ()
-    if groups:
+    if groups and not entry_id.startswith(_POLYMER_PREFIX):
         raise TemplateError(f"{entry_id}: S-groups cannot be stored as templates")
 
 
@@ -231,12 +245,29 @@ def _bounds(mol: Chem.Mol) -> tuple[float, float, float, float] | None:
     return min(xs), max(xs), min(ys), max(ys)
 
 
-def _translate(mol: Chem.Mol, dx: float, dy: float) -> str:
+def _placed_fragment(canvas_molblock: str, template_molblock: str) -> Chem.Mol:
+    canvas = Chem.MolFromMolBlock(canvas_molblock, sanitize=False, removeHs=False)
+    fragment = Chem.MolFromMolBlock(template_molblock, sanitize=False, removeHs=False)
+    if canvas is None:
+        raise InvalidStructureError("Could not parse the canvas molblock")
+    if fragment is None:
+        raise InvalidStructureError("Could not parse the template molblock")
+    canvas_box = _bounds(canvas)
+    fragment_box = _bounds(fragment)
+    if canvas_box is None:
+        return fragment
+    if fragment_box is None:
+        raise InvalidStructureError("the template has no 2D coordinates")
+    dx = canvas_box[1] + PLACEMENT_GAP_ANGSTROM - fragment_box[0]
+    _shift_conformer(fragment, dx, 0.0)
+    return fragment
+
+
+def _shift_conformer(mol: Chem.Mol, dx: float, dy: float) -> None:
     conf = mol.GetConformer()
     for i in range(mol.GetNumAtoms()):
         pos = conf.GetAtomPosition(i)
         conf.SetAtomPosition(i, Point3D(pos.x + dx, pos.y + dy, pos.z))
-    return Chem.MolToMolBlock(mol)
 
 
 def _entry_from_mol(
