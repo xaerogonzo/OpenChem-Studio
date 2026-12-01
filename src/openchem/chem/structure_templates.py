@@ -270,11 +270,6 @@ def _shift_conformer(mol: Chem.Mol, dx: float, dy: float) -> None:
         conf.SetAtomPosition(i, Point3D(pos.x + dx, pos.y + dy, pos.z))
 
 
-def _translate(mol: Chem.Mol, dx: float, dy: float) -> str:
-    _shift_conformer(mol, dx, dy)
-    return Chem.MolToMolBlock(mol)
-
-
 def _entry_from_mol(
     mol: Chem.Mol | None,
     category_id: str,
