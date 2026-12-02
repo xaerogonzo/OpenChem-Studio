@@ -973,7 +973,8 @@ class KetcherEditorBackend(EditorBackend):
     def replace_document(self, molblock: str, callback: Callable[[str | None], None] | None = None) -> None:
         """Load `molblock` through Ketcher's `setMolecule` as one undoable insert.
 
-        Measured: ``addFragment`` drops ``M  STY``; ``setMolecule`` keeps SRU/SUP.
+        Measured: ``addFragment`` drops ``M  STY`` and empties haptic ferrocene;
+        ``setMolecule`` keeps SRU/SUP and the ten Fe–C bonds.
         """
         self._ketcher_insert(
             molblock,

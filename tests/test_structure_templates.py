@@ -15,7 +15,9 @@ from openchem.chem.structure_templates import (
     combine_to_the_right,
     load_shipped,
     molblock_for,
+    molblock_has_haptic_metal,
     molblock_has_s_groups,
+    molblock_needs_document_insert,
     place_to_the_right,
 )
 from openchem.domain.structure_template import (
@@ -310,8 +312,8 @@ def test_first_promotion_ids_are_shipped_once_and_not_the_research_dump():
         "coordination_complexes.carboplatin",
         "coordination_complexes.oxaliplatin",
         "coordination_complexes.cis_ptcl2_en",
+        "coordination_complexes.ferrocene",
     ]
-    assert "coordination_complexes.ferrocene" not in by_category.get("coordination_complexes", [])
     assert by_category["polymers"] == ["polymers.propane_sru", "polymers.propane_sup"]
     assert "flavonoids.flavone" in by_category["flavonoids"]
     assert "vitamins.ascorbic_acid" in by_category["vitamins"]
@@ -426,6 +428,27 @@ def _dative_to_pt(molblock: str) -> int:
         if bond.GetBeginAtom().GetSymbol() == "Pt" or bond.GetEndAtom().GetSymbol() == "Pt":
             n += 1
     return n
+
+
+def test_shipped_ferrocene_is_the_measured_fixture_molblock():
+    fixture = Path("tests/fixtures/ketcher/ferrocene.mol").read_text(encoding="utf-8")
+    raw = json.loads((SHIPPED_DIR / "coordination_complexes.json").read_text(encoding="utf-8"))
+    entry = next(e for e in raw["entries"] if e["id"] == "coordination_complexes.ferrocene")
+    assert entry["molblock"] == fixture
+    engine = ChemistryEngine()
+    prepared = molblock_for(
+        TemplateEntry(
+            id=entry["id"],
+            name=entry["name"],
+            category_id="coordination_complexes",
+            molblock=entry["molblock"],
+        ),
+        engine,
+    )
+    mol = Chem.MolFromMolBlock(prepared, sanitize=False, removeHs=False)
+    assert mol is not None
+    assert any(a.GetSymbol() == "Fe" for a in mol.GetAtoms())
+    assert mol.GetNumAtoms() == 11
 
 
 def test_platinum_templates_are_connected_cis_and_trans_drawings():
@@ -576,6 +599,63 @@ def test_place_on_an_empty_canvas_leaves_the_template_coordinates():
     [rings] = [c for c in load_shipped(engine) if c.id == "rings"]
     benzene = molblock_for(next(e for e in rings.entries if e.id == "rings.benzene"), engine)
     assert place_to_the_right("", benzene) == benzene
+
+
+def _metal_with_n_carbons(n: int, symbol: str = "Fe") -> str:
+    em = Chem.RWMol()
+    metal = em.AddAtom(Chem.Atom(symbol))
+    for _ in range(n):
+        carbon = em.AddAtom(Chem.Atom(6))
+        em.AddBond(metal, carbon, Chem.BondType.SINGLE)
+    mol = em.GetMol()
+    from rdkit.Chem import rdDepictor
+
+    rdDepictor.Compute2DCoords(mol)
+    return Chem.MolToMolBlock(mol)
+
+
+def _two_metals_with_four_carbons_each() -> str:
+    em = Chem.RWMol()
+    for _ in range(2):
+        metal = em.AddAtom(Chem.Atom("Fe"))
+        for _ in range(4):
+            carbon = em.AddAtom(Chem.Atom(6))
+            em.AddBond(metal, carbon, Chem.BondType.SINGLE)
+    mol = em.GetMol()
+    from rdkit.Chem import rdDepictor
+
+    rdDepictor.Compute2DCoords(mol)
+    return Chem.MolToMolBlock(mol)
+
+
+def test_molblock_has_haptic_metal_is_per_centre_and_skips_square_planar_pt():
+    fixtures = Path("tests/fixtures/ketcher")
+    ferrocene = (fixtures / "ferrocene.mol").read_text(encoding="utf-8")
+    assert molblock_has_haptic_metal(ferrocene)
+    assert molblock_needs_document_insert(ferrocene)
+    for name in (
+        "cisplatin_cis.mol",
+        "transplatin.mol",
+        "carboplatin.mol",
+        "oxaliplatin.mol",
+        "cis_ptcl2_en.mol",
+    ):
+        text = (fixtures / name).read_text(encoding="utf-8")
+        assert not molblock_has_haptic_metal(text), name
+        assert not molblock_needs_document_insert(text), name
+    engine = ChemistryEngine()
+    benzene = molblock_for(TemplateEntry(id="a", name="a", category_id="x", smiles="c1ccccc1"), engine)
+    methane = molblock_for(TemplateEntry(id="m", name="m", category_id="x", smiles="C"), engine)
+    assert not molblock_has_haptic_metal(benzene)
+    assert not molblock_has_haptic_metal(methane)
+    assert not molblock_has_haptic_metal("")
+    assert not molblock_has_haptic_metal("not a molblock")
+    assert not molblock_has_haptic_metal(_metal_with_n_carbons(7))
+    assert molblock_has_haptic_metal(_metal_with_n_carbons(8))
+    assert not molblock_has_haptic_metal(_two_metals_with_four_carbons_each())
+    sru = (fixtures / "propane_sru.mol").read_text(encoding="utf-8")
+    assert molblock_needs_document_insert(sru)
+    assert not molblock_has_haptic_metal(sru)
 
 
 def test_combine_to_the_right_keeps_sru_sty_on_an_occupied_canvas():

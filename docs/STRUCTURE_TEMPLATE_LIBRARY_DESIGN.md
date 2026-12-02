@@ -8,8 +8,8 @@ picker: common laboratory, teaching, and named natural-product structures a
 person would insert by name. It is not a second PubChem. Further growth is a
 named class on request (more sugars, more steroids), not another mixed wave.
 Square-planar cisplatin, transplatin, carboplatin, oxaliplatin, and
-cis-[PtCl2(en)] ship as connected molblocks. Haptic metallocenes stay
-listed, not shipped: Insert empties ferrocene.
+cis-[PtCl2(en)] ship as connected molblocks. Ferrocene ships as the
+explicit Fe–C sandwich molblock. Other haptic metallocenes stay out.
 
 ## What it is
 
@@ -26,8 +26,9 @@ A `TemplateEntry` has **exactly one** of `smiles` or `molblock`. Both or
 neither is refused.
 
 - Shipped entries are SMILES, except square-planar coordination drawings,
-  which keep a 2D molblock so cis/trans is in the coordinates, and the two
-  polymer SRU/SUP propane fixtures, which keep their molfile S-groups.
+  which keep a 2D molblock so cis/trans is in the coordinates, ferrocene,
+  which keeps the measured Fe–C sandwich molblock, and the two polymer
+  SRU/SUP propane fixtures, which keep their molfile S-groups.
 - User drawings and imported molfiles keep a 2D molblock.
 
 Optional: `description`, `tags` (search aliases), `source` (a key in
@@ -63,7 +64,7 @@ Each molecule appears in **one** category. The research inventory in
 | `cycloalkanes` | C3–C12 monocycles except cyclopentane and cyclohexane (those stay in Rings), plus methylcyclopentane and methylcyclohexane |
 | `heterocycles` | common heterocycles not already in Rings or Nucleic acids, including 12-/15-/18-crown-6, 21-crown-7, and benzo/dibenzo/diaza crowns |
 | `solvents_reagents` | water, common solvents, acids, bases, and reagents (DMF, hexane, TEA, TFA, …) |
-| `coordination_complexes` | cisplatin, transplatin, carboplatin, oxaliplatin, and cis-[PtCl2(en)] as connected square-planar drawings (dative N/O→Pt). Not PubChem ion SMILES. Ferrocene and other haptic metallocenes stay out |
+| `coordination_complexes` | cisplatin, transplatin, carboplatin, oxaliplatin, and cis-[PtCl2(en)] as connected square-planar drawings (dative N/O→Pt), plus ferrocene as ten Fe–C bonds. Not PubChem ion SMILES. Other haptic metallocenes stay out |
 | `alkaloids` | protoalkaloids, methylxanthines, (1R,2S)-ephedrine, morphine/codeine, tropanes (atropine as the racemate drawing with default tropane C3 wedges, plus hyoscyamine and scopolamine), and other named identities |
 | `flavonoids` | named aglycones and subclass parents |
 | `vitamins` | named vitamers |
@@ -92,8 +93,9 @@ records leave tropane C3 unspecified; the shipped drawings add the usual endo
 C3 wedges (atropine matches CHEBI:16684, tropic acid still unspecified;
 hyoscyamine and scopolamine keep PubChem's (S)-tropic acid). `(+)-Camphene` is
 shipped with bridgehead `@` (`C=C1C[C@@H]2CC[C@H]1C2(C)C`). Cisplatin and
-transplatin ship as 2D molblocks (Insert keeps them; haptic ferrocene still
-empties).
+transplatin ship as 2D molblocks (Insert keeps them). Ferrocene ships as
+the measured sandwich molblock (Insert uses combined-document `setMolecule`
+because `addFragment` still empties it).
 
 A dummy atom (`*`) is a wildcard in the molecule. Bonding to it does not
 consume an attachment point. Fragments that need that behaviour are not
@@ -121,8 +123,12 @@ as `getMolfile`.
 If the editor is not ready, the call is **refused** (a sentence on the
 callback). It is not queued.
 
-There is **no** `setMolecule` fallback. That is a document load;
-`_loading_token` would suppress `edited` and skip undo.
+Ordinary templates use `addFragment`. S-group molblocks and haptic
+metal–carbon molblocks (one transition/f-block centre with at least eight
+carbon neighbours) combine the occupied canvas in RDKit and load the
+document with `setMolecule` as one undoable insert, so the existing drawing
+is kept. That is a compatibility workaround for Ketcher `addFragment`
+dropping `M  STY` and emptying ferrocene, not a Ketcher haptic drawing mode.
 
 One insert is one `EditStructureCommand`. Change events during the insert are
 settled the same way a load is, then `edited` fires once.
@@ -167,15 +173,16 @@ the combined document with `setMolecule` as one undo step. Held by
 `polymers`. User imports still refuse S-groups. Ketcher's own polymer mode
 stays.
 
-**Coordination probe (2026-11-15).** Connected drawings, not PubChem ion
-SMILES: cis-PtCl2(NH3)2 with dative N→Pt, and ferrocene as Fe bound to both
-Cp rings (`tests/fixtures/ketcher/cisplatin_cis.mol`, `ferrocene.mol`).
-`molblock_for` accepts both. Ketcher `setMolecule` then `getMolfile` keeps
-both (cisplatin still cis with both datives; ferrocene still ten Fe–C bonds).
-`addFragment` (Insert) keeps cisplatin, transplatin, carboplatin,
-oxaliplatin, and cis-[PtCl2(en)] the same way and **returns an empty
-molfile** for ferrocene, with no error. Held by
-`tests/test_ketcher_coordination_roundtrip.py`. Square-planar Pt drawings
-that Insert keeps (cisplatin, transplatin, carboplatin, oxaliplatin,
-cis-[PtCl2(en)]) ship under `coordination_complexes`. Haptic metallocenes
-stay out until insert keeps the drawing.
+**Coordination probe (2026-11-15; insert path 2026-12-01).** Connected
+drawings, not PubChem ion SMILES: cis-PtCl2(NH3)2 with dative N→Pt, and
+ferrocene as Fe bound to both Cp rings (`tests/fixtures/ketcher/cisplatin_cis.mol`,
+`ferrocene.mol`). `molblock_for` accepts both. Ketcher `setMolecule` then
+`getMolfile` keeps both (cisplatin still cis with both datives; ferrocene
+still ten Fe–C bonds and two Cp rings). `addFragment` keeps cisplatin,
+transplatin, carboplatin, oxaliplatin, and cis-[PtCl2(en)] and **returns an
+empty molfile** for ferrocene, with no error. Insert of the ferrocene
+molblock combines the canvas (`combine_to_the_right`) and loads it with
+`setMolecule`; that keeps the sandwich on an occupied canvas. Held by
+`tests/test_ketcher_coordination_roundtrip.py`. Those five Pt drawings and
+ferrocene ship under `coordination_complexes`. Other haptic metallocenes
+stay out.

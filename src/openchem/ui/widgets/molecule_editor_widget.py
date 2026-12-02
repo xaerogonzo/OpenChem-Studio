@@ -20,7 +20,7 @@ from openchem.domain.calculator import DRAWING
 from openchem.chem.engine import ChemistryEngine, InvalidStructureError
 from openchem.chem.structure_templates import (
     combine_to_the_right,
-    molblock_has_s_groups,
+    molblock_needs_document_insert,
     place_to_the_right,
 )
 from openchem.chem.stereochemistry import StereochemistryConflict
@@ -319,7 +319,7 @@ class MoleculeEditorWidget(QWidget):
         """
         def after_canvas(canvas: str | None) -> None:
             try:
-                if molblock_has_s_groups(molblock):
+                if molblock_needs_document_insert(molblock):
                     document = combine_to_the_right(canvas or "", molblock)
                 else:
                     document = None
