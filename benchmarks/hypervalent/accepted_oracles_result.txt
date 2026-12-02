@@ -1,0 +1,72 @@
+SF6                ETKDG + force field          sum=-0.00011299999999998811 ok
+PF5                ETKDG + force field          sum=-0.00010400000000003462 ok
+XeF4               ETKDG + force field          sum=0.000172000000000061 ok
+XeF2               ETKDG + force field          sum=-4.700000000001925e-05 ok
+SF4                ETKDG + force field          sum=-4.699999999996374e-05 ok
+IF5                ETKDG + force field          sum=-7.10000000000155e-05 ok
+PCl5               ETKDG + force field          sum=1.300000000001647e-05 ok
+ethanol            ETKDG + force field          sum=-1.3999999999996654e-05 ok
+benzene            ETKDG + force field          sum=-4.000000000004e-06 ok
+DMSO               ETKDG + force field          sum=1.5000000000001124e-05 ok
+TMP                ETKDG + force field          sum=-4.500000000002419e-05 ok
+dimethyl_sulfone   ETKDG + force field          sum=-2.1000000000014063e-05 ok
+methyl_chloride    ETKDG + force field          sum=-1.999999999991592e-06 ok
+acetonitrile       ETKDG + force field          sum=2.0000000000054696e-06 ok
+water              ETKDG + force field          sum=3.0000000000030003e-06 ok
+
+=== per-atom detail, Hirshfeld (heavy atoms; model q / ORCA q) ===
+SF6: ORCA [-0.115, 0.692, -0.115, -0.115, -0.115, -0.115, -0.115]
+   gasteiger                                [-0.072, 0.431, -0.072, -0.072, -0.072, -0.072, -0.072]
+   eem_bultinck2002_part1                   refused: REFUSE_ELEMENT_NOT_PARAMETERISED Bultinck et al. 2002 part I Table 1 has no parameters for S.
+   qeq_rg1991_lambda_half_h_experimental    [-0.176, 1.059, -0.176, -0.176, -0.176, -0.176, -0.176]
+   eem_ionescu2013_e_mpa_631gs_gas          refused: REFUSE_ELEMENT_NOT_PARAMETERISED Ionescu et al. 2013 (E-MPA/6-31G*/gas) has no parameters for F.
+   eem_ionescu2013_e_mpa_631gss_gas         refused: REFUSE_ELEMENT_NOT_PARAMETERISED Ionescu et al. 2013 (E-MPA/6-31G**/gas) has no parameters for F.
+PF5: ORCA [-0.182, 0.687, -0.182, -0.108, -0.108, -0.108]
+   gasteiger                                [None, None, None, None, None, None]
+   eem_bultinck2002_part1                   refused: REFUSE_ELEMENT_NOT_PARAMETERISED Bultinck et al. 2002 part I Table 1 has no parameters for P.
+   qeq_rg1991_lambda_half_h_experimental    [-0.32, 1.637, -0.32, -0.332, -0.332, -0.332]
+   eem_ionescu2013_e_mpa_631gs_gas          refused: REFUSE_ELEMENT_NOT_PARAMETERISED Ionescu et al. 2013 (E-MPA/6-31G*/gas) has no parameters for F, P.
+   eem_ionescu2013_e_mpa_631gss_gas         refused: REFUSE_ELEMENT_NOT_PARAMETERISED Ionescu et al. 2013 (E-MPA/6-31G**/gas) has no parameters for F, P.
+XeF4: ORCA [-0.222, 0.888, -0.222, -0.222, -0.222]
+   gasteiger                                [None, None, None, None, None]
+   eem_bultinck2002_part1                   refused: REFUSE_ELEMENT_NOT_PARAMETERISED Bultinck et al. 2002 part I Table 1 has no parameters for Xe.
+   qeq_rg1991_lambda_half_h_experimental    refused: REFUSE_ELEMENT_NOT_PARAMETERISED Rappé–Goddard 1991 Table I has no parameters for Xe.
+   eem_ionescu2013_e_mpa_631gs_gas          refused: REFUSE_ELEMENT_NOT_PARAMETERISED Ionescu et al. 2013 (E-MPA/6-31G*/gas) has no parameters for F, Xe.
+   eem_ionescu2013_e_mpa_631gss_gas         refused: REFUSE_ELEMENT_NOT_PARAMETERISED Ionescu et al. 2013 (E-MPA/6-31G**/gas) has no parameters for F, Xe.
+XeF2: ORCA [-0.273, 0.547, -0.273]
+   gasteiger                                [None, None, None]
+   eem_bultinck2002_part1                   refused: REFUSE_ELEMENT_NOT_PARAMETERISED Bultinck et al. 2002 part I Table 1 has no parameters for Xe.
+   qeq_rg1991_lambda_half_h_experimental    refused: REFUSE_ELEMENT_NOT_PARAMETERISED Rappé–Goddard 1991 Table I has no parameters for Xe.
+   eem_ionescu2013_e_mpa_631gs_gas          refused: REFUSE_ELEMENT_NOT_PARAMETERISED Ionescu et al. 2013 (E-MPA/6-31G*/gas) has no parameters for F, Xe.
+   eem_ionescu2013_e_mpa_631gss_gas         refused: REFUSE_ELEMENT_NOT_PARAMETERISED Ionescu et al. 2013 (E-MPA/6-31G**/gas) has no parameters for F, Xe.
+SF4: ORCA [-0.215, 0.589, -0.215, -0.08, -0.08]
+   gasteiger                                [-0.095, 0.379, -0.095, -0.095, -0.095]
+   eem_bultinck2002_part1                   refused: REFUSE_ELEMENT_NOT_PARAMETERISED Bultinck et al. 2002 part I Table 1 has no parameters for S.
+   qeq_rg1991_lambda_half_h_experimental    [-0.23, 0.871, -0.23, -0.206, -0.206]
+   eem_ionescu2013_e_mpa_631gs_gas          refused: REFUSE_ELEMENT_NOT_PARAMETERISED Ionescu et al. 2013 (E-MPA/6-31G*/gas) has no parameters for F.
+   eem_ionescu2013_e_mpa_631gss_gas         refused: REFUSE_ELEMENT_NOT_PARAMETERISED Ionescu et al. 2013 (E-MPA/6-31G**/gas) has no parameters for F.
+IF5: ORCA [-0.151, 0.936, -0.196, -0.196, -0.196, -0.196]
+   gasteiger                                [None, None, None, None, None, None]
+   eem_bultinck2002_part1                   refused: REFUSE_ELEMENT_NOT_PARAMETERISED Bultinck et al. 2002 part I Table 1 has no parameters for I.
+   qeq_rg1991_lambda_half_h_experimental    [-0.154, 0.965, -0.203, -0.203, -0.203, -0.203]
+   eem_ionescu2013_e_mpa_631gs_gas          refused: REFUSE_ELEMENT_NOT_PARAMETERISED Ionescu et al. 2013 (E-MPA/6-31G*/gas) has no parameters for F, I.
+   eem_ionescu2013_e_mpa_631gss_gas         refused: REFUSE_ELEMENT_NOT_PARAMETERISED Ionescu et al. 2013 (E-MPA/6-31G**/gas) has no parameters for F, I.
+PCl5: ORCA [-0.161, 0.394, -0.161, -0.024, -0.024, -0.024]
+   gasteiger                                [None, None, None, None, None, None]
+   eem_bultinck2002_part1                   refused: REFUSE_ELEMENT_NOT_PARAMETERISED Bultinck et al. 2002 part I Table 1 has no parameters for Cl, P.
+   qeq_rg1991_lambda_half_h_experimental    [-0.193, 1.017, -0.193, -0.21, -0.21, -0.21]
+   eem_ionescu2013_e_mpa_631gs_gas          refused: REFUSE_ELEMENT_NOT_PARAMETERISED Ionescu et al. 2013 (E-MPA/6-31G*/gas) has no parameters for Cl, P.
+   eem_ionescu2013_e_mpa_631gss_gas         refused: REFUSE_ELEMENT_NOT_PARAMETERISED Ionescu et al. 2013 (E-MPA/6-31G**/gas) has no parameters for Cl, P.
+
+=== VERDICTS ===
+hirshfeld  gasteiger                                INCONCLUSIVE  E_stars=- E_controls=0.364 refused=[]
+hirshfeld  eem_bultinck2002_part1                   INCONCLUSIVE  E_stars=- E_controls=0.462 refused=['SF6', 'PF5', 'XeF4', 'XeF2', 'SF4', 'IF5', 'PCl5']
+hirshfeld  qeq_rg1991_lambda_half_h_experimental    FAIL          E_stars=0.950 E_controls=0.611 refused=['XeF4', 'XeF2']
+hirshfeld  eem_ionescu2013_e_mpa_631gs_gas          INCONCLUSIVE  E_stars=- E_controls=0.640 refused=['SF6', 'PF5', 'XeF4', 'XeF2', 'SF4', 'IF5', 'PCl5']
+hirshfeld  eem_ionescu2013_e_mpa_631gss_gas         INCONCLUSIVE  E_stars=- E_controls=0.501 refused=['SF6', 'PF5', 'XeF4', 'XeF2', 'SF4', 'IF5', 'PCl5']
+loewdin    gasteiger                                INCONCLUSIVE  E_stars=- E_controls=1.017 refused=[]
+loewdin    eem_bultinck2002_part1                   INCONCLUSIVE  E_stars=- E_controls=0.482 refused=['SF6', 'PF5', 'XeF4', 'XeF2', 'SF4', 'IF5', 'PCl5']
+loewdin    qeq_rg1991_lambda_half_h_experimental    PASS          E_stars=0.740 E_controls=1.265 refused=['XeF4', 'XeF2']
+loewdin    eem_ionescu2013_e_mpa_631gs_gas          INCONCLUSIVE  E_stars=- E_controls=0.745 refused=['SF6', 'PF5', 'XeF4', 'XeF2', 'SF4', 'IF5', 'PCl5']
+loewdin    eem_ionescu2013_e_mpa_631gss_gas         INCONCLUSIVE  E_stars=- E_controls=0.602 refused=['SF6', 'PF5', 'XeF4', 'XeF2', 'SF4', 'IF5', 'PCl5']
+EXIT 0

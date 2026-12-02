@@ -29,7 +29,9 @@ from openchem.chem.atom_identity import dataset_conformer_id, depiction_values
 from openchem.chem.atom_report import categorical_display
 from openchem.chem.result_structure import EFFECTIVE_STRUCTURE, NO_STRUCTURE, display_structure
 from openchem.chem.engine import ChemistryEngine
+from openchem.chem.charge_evaluation import gasteiger_undefined_message
 from openchem.chem.descriptor_providers import compute_gasteiger_charges
+from openchem.chem.open_shell_charges import open_shell_charge_refusal
 from openchem.chem.scalar_field import electrostatic_potential_for_conformer
 from openchem.domain.common import EXPLICIT_H, CacheState, ScientificResult
 from openchem.domain.compare import ComparedResult
@@ -714,6 +716,13 @@ class _CalculatorResultView(QWidget):
                 self._conformer_id is not None
                 and len(self._surface_result.values) == mol.GetNumAtoms()
             )
+            if not own_charges:
+                # Computed here directly, not through `evaluate_charges`, so the two refusals it makes (an open-shell structure, an atom PEOE has no charge for) have to be asked for too.
+                reason = open_shell_charge_refusal(mol, "gasteiger", "Gasteiger (PEOE)") or gasteiger_undefined_message(mol)
+                if reason:
+                    self._viewer3d.apply_surface(None)
+                    self._legend_label.setText(reason)
+                    return
             charges = dict(self._surface_result.values) if own_charges else compute_gasteiger_charges(mol)
             field = electrostatic_potential_for_conformer(mol, charges)
             layer = build_scalar_field_surface_layer(field, representation=representation)

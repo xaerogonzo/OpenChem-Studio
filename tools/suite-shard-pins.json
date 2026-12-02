@@ -5482,6 +5482,7 @@
   "tests/test_trajectory_player.py": 2,
   "tests/test_tsei.py": 7,
   "tests/test_turn_snapshot.py": 4,
+  "tests/test_undefined_gasteiger.py": 6,
   "tests/test_undo_refreshes_panels.py": 2,
   "tests/test_validation_rows.py": 5,
   "tests/test_validation_rows_energetics.py": 5,

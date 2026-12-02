@@ -124,11 +124,24 @@ def _drain(qapp, timeout_ms: int) -> bool:
 
 
 def _with_conformer(engine, model) -> str:
-    """Attach one conformer as the Conformers panel would; '' or why not."""
-    from openchem.chem.conformer_providers import RDKitConformerProvider
+    """Attach one conformer as the Conformers panel would; '' or why not.
+
+    A hypervalent molecule gets the application's own geometry, the measured VSEPR template (`conformer_providers._template_search`, the first thing `search_conformers` tries): the raw embedder gave
+    SF6 bonds of 1.41 to 2.48 A (found 2026-11-30), a shape the application never makes, so every geometry-dependent cell on it was an artifact. Every other molecule keeps the single raw embedding:
+    running the whole `search_conformers` here made the census, and the two tests that run it, take 23 minutes locally and time out two CI shards.
+    """
+    from openchem.chem.conformer_providers import GeometryUnsupportedError, RDKitConformerProvider, _template_search
     from openchem.domain.conformer import ConformerModel
 
     try:
+        mol = engine.mol_from_model(model, allow_hypervalent=True)
+        template = _template_search(mol)
+        if template is not None:
+            conformer_mol, _energy = template.pool[0]
+            model.conformers.append(
+                ConformerModel(molblock=engine.mol_to_molblock(conformer_mol), energy=-1.0, method="vsepr_template")
+            )
+            return ""
         results = RDKitConformerProvider().generate_conformers(
             engine.mol_from_model(model), num_conformers=1, optimize=False
         )
@@ -138,6 +151,8 @@ def _with_conformer(engine, model) -> str:
         model.conformers.append(
             ConformerModel(molblock=engine.mol_to_molblock(conformer_mol), energy=-1.0)
         )
+    except GeometryUnsupportedError as exc:
+        return f"{type(exc).__name__}: {exc}"[:240]
     except Exception as exc:  # noqa: BLE001 - recorded, it is a finding
         return f"{type(exc).__name__}: {exc}"[:240]
     return ""

@@ -9,7 +9,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from openchem.chem.charge_evaluation import CHARGE_MODEL_LABELS, CHARGE_MODELS, GASTEIGER, evaluate_charges
+from openchem.chem.charge_evaluation import CHARGE_MODEL_LABELS, CHARGE_MODELS, GASTEIGER, evaluate_charges, gasteiger_undefined_message
 from openchem.chem.descriptor_providers import compute_gasteiger_charges
 from openchem.chem.engine import ChemistryEngine
 from openchem.chem.open_shell_charges import open_shell_charge_refusal
@@ -163,7 +163,7 @@ class EspCompareWidget(QWidget):
         # -0.40 e and paints the whole surface red.
         if model == GASTEIGER:
             # Computed here directly, not through `evaluate_charges`, so the open-shell refusal has to be asked for too.
-            reason = open_shell_charge_refusal(mol, GASTEIGER, CHARGE_MODEL_LABELS[GASTEIGER])
+            reason = open_shell_charge_refusal(mol, GASTEIGER, CHARGE_MODEL_LABELS[GASTEIGER]) or gasteiger_undefined_message(mol)
             if reason:
                 self._point_charge_backend.apply_surface(None)
                 self._point_charge_caption.setText(reason)
