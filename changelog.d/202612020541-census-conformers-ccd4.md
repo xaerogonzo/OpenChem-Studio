@@ -1,2 +1,2 @@
-### Calculator census attaches conformers the way the application does
-- `tools/calculator_census.py` now builds its conformer with `search_conformers` instead of the raw embedder, which gave SF6 bonds of 1.41 to 2.48 A. The default census panel has no hypervalent row, so the committed baseline is unchanged (11 census tests pass); the hypervalent scan no longer needs its own override.
+### Calculator census gives a hypervalent molecule the application's own geometry
+- `tools/calculator_census.py` now attaches the measured VSEPR template (the first step of `search_conformers`) to a hypervalent molecule instead of a raw embedding, which gave SF6 bonds of 1.41 to 2.48 A. Every other molecule keeps its single raw embedding, so the committed baseline is unchanged; running the whole conformer search for all of them took 23 minutes and timed out two CI shards.
