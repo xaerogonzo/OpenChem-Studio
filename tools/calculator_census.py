@@ -124,19 +124,27 @@ def _drain(qapp, timeout_ms: int) -> bool:
 
 
 def _with_conformer(engine, model) -> str:
-    """Attach one conformer as the Conformers panel would; '' or why not."""
-    from openchem.chem.conformer_providers import RDKitConformerProvider
+    """Attach one conformer the way the application does (`search_conformers`); '' or why not.
+
+    The raw embedder gave SF6 bonds of 1.41 to 2.48 A (found 2026-11-30), a geometry the application never makes: `search_conformers` builds the measured VSEPR shape for hypervalent molecules and is
+    the path the Conformers panel takes, so every geometry-dependent cell reads what a person would get.
+    """
+    from openchem.chem.conformer_providers import GenerationOptions, RDKitConformerProvider, search_conformers
     from openchem.domain.conformer import ConformerModel
 
     try:
-        results = RDKitConformerProvider().generate_conformers(
-            engine.mol_from_model(model), num_conformers=1, optimize=False
-        )
-        if not results:
-            return "the embedder returned no conformer"
-        conformer_mol, _energy = results[0]
+        pool = search_conformers(
+            RDKitConformerProvider(random_seed=1), engine.mol_from_model(model, allow_hypervalent=True), True, GenerationOptions()
+        ).pool
+        if not pool:
+            return "the conformer search returned no conformer"
+        conformer_mol, energy = pool[0]
         model.conformers.append(
-            ConformerModel(molblock=engine.mol_to_molblock(conformer_mol), energy=-1.0)
+            ConformerModel(
+                molblock=engine.mol_to_molblock(conformer_mol),
+                energy=energy if energy is not None else -1.0,
+                method="vsepr_template" if energy is None else "etkdg",
+            )
         )
     except Exception as exc:  # noqa: BLE001 - recorded, it is a finding
         return f"{type(exc).__name__}: {exc}"[:240]
