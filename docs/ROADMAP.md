@@ -331,8 +331,10 @@ Insert of those molblocks loads a combined document with `setMolecule`
 Coordination: `setMolecule` keeps connected cisplatin, transplatin,
 carboplatin, oxaliplatin, cis-[PtCl2(en)], and ferrocene; `addFragment`
 keeps the five square-planar Pt drawings and empties haptic ferrocene
-(measured 2026-11-15 and 2026-11-21). Those five ship under
-`coordination_complexes`; metallocenes stay out.
+(measured 2026-11-15 and 2026-11-21). Insert of ferrocene loads a combined
+document with `setMolecule` (measured 2026-12-01). Those five Pt drawings
+and ferrocene ship under `coordination_complexes`; other haptic metallocenes
+stay out.
 
 ### Batch mode and the analytics over it
 
@@ -2413,8 +2415,9 @@ and three were checked again recently rather than taken on trust.
   transplatin, carboplatin, oxaliplatin, cis-[PtCl2(en)], and ferrocene;
   `addFragment` keeps the five square-planar Pt drawings and returns an empty
   molfile for haptic ferrocene (`tests/test_ketcher_coordination_roundtrip.py`).
-  Those five ship under `coordination_complexes`. Metallocenes stay out until
-  insert keeps them. See `docs/STRUCTURE_TEMPLATE_LIBRARY_DESIGN.md`.
+  Those five Pt drawings and ferrocene ship under `coordination_complexes`
+  (ferrocene Insert uses `combine_to_the_right` then `setMolecule`). Other
+  haptic metallocenes stay out. See `docs/STRUCTURE_TEMPLATE_LIBRARY_DESIGN.md`.
 
 - **Refusals that still need work (recorded 2026-10-23).** The rule since then (Alex): a calculator refuses only what it **cannot compute**; the edge of what a
   source or a benchmark measured is a **warning**, the number computed and labelled an estimate (proton affinity and bond dissociation, #447; Hansen below three

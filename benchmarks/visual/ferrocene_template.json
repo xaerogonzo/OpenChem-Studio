@@ -1,0 +1,10 @@
+[
+  {"do": "smiles", "smiles": "c1ccccc1", "name": "Benzene", "after_ms": 2500},
+  {"do": "select", "molecule": "Benzene", "after_ms": 2500},
+  {"do": "template_library", "category": "Coordination complexes", "entry": "Ferrocene", "press": "insert",
+   "tag": "insert-ferrocene-beside-benzene", "after_ms": 1500,
+   "expect": {"inserted": true, "smiles_contains": ".", "undo_delta": 1, "status": "Inserted."}},
+  {"do": "menu", "text": "Undo", "prefix": true, "in": "Edit", "after_ms": 1500},
+  {"do": "template_library", "tag": "undo-restores-benzene", "after_ms": 3500,
+   "expect": {"smiles_equals": "c1ccccc1"}}
+]
