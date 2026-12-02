@@ -14,6 +14,7 @@ molecule. Placing values on DRAWN atoms is `atom_identity`'s job.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -24,7 +25,7 @@ from rdkit.Chem import rdPartialCharges
 from openchem.chem import charge_equilibration as ce
 from openchem.chem import geometry_charges as gc
 from openchem.chem import open_shell_charges as osc
-from openchem.domain.calculator import DRAWING, GEOMETRY
+from openchem.domain.calculator import DRAWING, ELEMENT_OUTSIDE_PARAMETER_SET, GEOMETRY
 
 #: Stable charge-model codes. They are stored in result keys, so they never change and are never display text.
 GASTEIGER = "gasteiger"
@@ -91,6 +92,35 @@ class ChargeEvaluation:
         return CHARGE_MODEL_LABELS[self.model_key]
 
 
+#: What a refusal says when PEOE has no charge for some atom. Measured 2026-11-30 (`benchmarks/hypervalent/ACCEPTED_RESULT.md`): on IF5 RDKit's PEOE gave NaN for every atom, the old reading of NaN as zero made the dipole 0.00 D
+#: where ORCA gives 2.94 D, and the ASA+/ASA- split two zeros. An undefined charge is not a zero charge.
+UNDEFINED_GASTEIGER_MESSAGE = (
+    "Gasteiger (PEOE) gives no charge on the {elements} atoms (one atom with no parameters leaves its neighbours undefined too). None is returned: an undefined charge is not a zero charge, and a number built on zeros would look like an answer."
+)
+
+
+def gasteiger_undefined_elements(mol: Chem.Mol) -> list[str]:
+    """The elements of the atoms RDKit's PEOE gives no usable charge (NaN, or none at all), sorted; empty when every atom has one."""
+    charged = Chem.Mol(mol)
+    try:
+        rdPartialCharges.ComputeGasteigerCharges(charged)
+    except (ValueError, RuntimeError):
+        return sorted({atom.GetSymbol() for atom in charged.GetAtoms()})
+    return sorted(
+        {
+            atom.GetSymbol()
+            for atom in charged.GetAtoms()
+            if not atom.HasProp("_GasteigerCharge") or not math.isfinite(atom.GetDoubleProp("_GasteigerCharge"))
+        }
+    )
+
+
+def gasteiger_undefined_message(mol: Chem.Mol) -> str:
+    """The refusal sentence when some atom has no Gasteiger charge, else ''."""
+    elements = gasteiger_undefined_elements(mol)
+    return UNDEFINED_GASTEIGER_MESSAGE.format(elements=", ".join(elements)) if elements else ""
+
+
 def _gasteiger(mol: Chem.Mol) -> dict[int, float]:
     """Exactly what `dipole.dipole_vector` computed before this module existed:
     RDKit's PEOE on this molecule, NaN (no parameters) as zero."""
@@ -114,11 +144,14 @@ def evaluate_charges(mol: Chem.Mol, model_key: str, molecule_uuid: str = "") -> 
     if reason:
         return ChargeEvaluation(charges=None, refusal=osc.REFUSAL_CODE, message=reason, **common)
     if model_key == GASTEIGER:
+        undefined = gasteiger_undefined_message(mol)
+        if undefined:
+            return ChargeEvaluation(charges=None, refusal=ELEMENT_OUTSIDE_PARAMETER_SET, message=undefined, **common)
         return ChargeEvaluation(charges=_gasteiger(mol), **common)
     dataset = gc.compute_geometry_charges(mol, molecule_uuid, {"method": model_key})
     parameters = dict(getattr(dataset.provenance, "parameters", {}) or {})
     refusal = parameters.get("refusal", "")
-    notes = tuple(n for n in (parameters.get("source_discrepancy"), parameters.get("open_shell_note")) if n)
+    notes = tuple(n for n in (parameters.get("source_discrepancy"), parameters.get("open_shell_note"), parameters.get("hypervalent_note")) if n)
     if refusal or getattr(dataset, "inapplicable", False):
         return ChargeEvaluation(charges=None, refusal=refusal or "REFUSED", message=dataset.error or "", notes=notes,
                                 provenance=parameters, **common)

@@ -355,6 +355,32 @@ def _plain(value: Any) -> Any:
     return value
 
 
+#: Measured 2026-11-30 (`benchmarks/hypervalent/ACCEPTED_RESULT.md`, rule in `accepted_oracles.py`): QEq's charge on a hypervalent P or S centre ran 0.28 to 0.95 e ABOVE ORCA Hirshfeld (P in PF5 1.637 against 0.687,
+#: P in PCl5 1.017 against 0.394, S in SF6 1.059 against 0.692, S in SF4 0.871 against 0.589); the Loewdin sensitivity row did not fail, so the size depends on the reference. A warning, not a refusal (owner's choice).
+QEQ_HYPERVALENT_NOTE = (
+    "QEq overestimates the charge on a hypervalent {elements} centre: 0.28 to 0.95 e above ORCA Hirshfeld on PF5, PCl5, SF6 and SF4 (the Loewdin reference disagrees, so the size depends on the reference). "
+    "Treat the {elements} charge as an upper bound, not a value."
+)
+
+
+def qeq_hypervalent_centres(mol: Chem.Mol) -> list[str]:
+    """Symbols of P or S atoms that are hypervalent in the measured sense: five or more neighbours, or four neighbours that are all halogens (PF5, PCl5, SF6, SF4). Sorted, empty when none."""
+    found = set()
+    for atom in mol.GetAtoms():
+        if atom.GetSymbol() not in ("P", "S"):
+            continue
+        neighbours = [n.GetSymbol() for n in atom.GetNeighbors()]
+        if len(neighbours) >= 5 or (len(neighbours) == 4 and all(n in ("F", "Cl", "Br", "I") for n in neighbours)):
+            found.add(atom.GetSymbol())
+    return sorted(found)
+
+
+def qeq_hypervalent_note(mol: Chem.Mol) -> str:
+    """The warning for QEq on a hypervalent P or S centre, else ''."""
+    elements = qeq_hypervalent_centres(mol)
+    return QEQ_HYPERVALENT_NOTE.format(elements="/".join(elements)) if elements else ""
+
+
 def compute_geometry_charges(mol: Chem.Mol, molecule_uuid: str, parameters: dict[str, Any] | None = None) -> PerAtomDataset:
     """Partial charges from the conformer's own coordinates.
 
@@ -538,6 +564,9 @@ def compute_geometry_charges(mol: Chem.Mol, molecule_uuid: str, parameters: dict
         open_shell_note = osc.open_shell_charge_note(mol, method)
         if open_shell_note:
             computed["open_shell_note"] = open_shell_note
+        hypervalent_note = qeq_hypervalent_note(mol)
+        if hypervalent_note:
+            computed["hypervalent_note"] = hypervalent_note
     elif method in IONESCU_SCHEMES:
         scheme = IONESCU_SCHEMES[method]
         model = ce.ionescu_parameters()[scheme]

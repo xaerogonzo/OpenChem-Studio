@@ -183,6 +183,12 @@ def electrostatic_potential_for_conformer(
             "molecule a net charge it does not have"
         )
 
+    unusable = [i for i in range(mol.GetNumAtoms()) if not np.isfinite(float(charges[i]))]
+    if unusable:
+        raise ValueError(
+            f"charge is not a finite number for {len(unusable)} of {mol.GetNumAtoms()} atoms (first: index {unusable[0]}) -- an undefined charge is not zero, and a field built on it is not a picture of this molecule"
+        )
+
     conformer = mol.GetConformer()
     positions = []
     values = []
