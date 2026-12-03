@@ -155,6 +155,11 @@ ALLOWED_MISSING_PATHS = {
     # and re-querying hours later confirmed they were lost, not delayed.
     # It cannot exist in the tree and must stay citable.
     "leg.json",
+    # User-data JSON written under data_root()/structure_templates, never
+    # committed. Docs name the sidecar vs library.json split; neither file
+    # can exist in git by design.
+    "fragments.json",
+    "library.json",
 }
 
 #: Test names cited as HISTORY rather than as tests to go and find.

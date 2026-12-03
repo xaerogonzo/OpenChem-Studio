@@ -153,11 +153,14 @@ class MoleculeEditorWidget(QWidget):
         self._applying_own_edit = False
         #: The last canvas drawing was refused (see `edit_rejected`), so a reason may be on screen.
         self._edit_rejected = False
-                #: Bumped on every canvas load so a `getMolfile` that was already
+        #: Bumped on every canvas load so a `getMolfile` that was already
         #: in flight cannot land as a new undo command after Undo. Live
         #: drive of Template Library: Edit > Undo restored benzene, then a
         #: late molfile of benzene+pyridine pushed, which cleared Redo.
         self._canvas_generation = 0
+        self._structure_epoch = 0
+        self._selected_atom: int | None = None
+        self._selected_epoch: int = -1
         #: Canonical SMILES of the drawing Undo/Redo just left, ignored
         #: until `_suppress_canvas_until` so Ketcher's lagging getMolfile
         #: cannot push it as a new command.
@@ -236,6 +239,7 @@ class MoleculeEditorWidget(QWidget):
         self._backend.edited.connect(self._on_editor_edited)
         # Straight through: the widget adds nothing to an atom index,
         # and a consumer should not have to reach for the backend.
+        self._backend.atom_selected.connect(self._on_atom_selected_for_attach)
         self._backend.atom_selected.connect(self.atom_selected)
         self._backend.atom_context_menu.connect(self.atom_context_menu)
         self._backend.bond_selected.connect(self.bond_selected)
@@ -255,6 +259,7 @@ class MoleculeEditorWidget(QWidget):
 
     def set_molecule(self, molecule: MoleculeModel | None) -> None:
         self._canvas_generation += 1
+        self._structure_epoch += 1
         self._molecule = molecule
         self._synced_smiles = molecule.canonical_smiles if molecule is not None else None
         if molecule is not None and molecule.molblock:
@@ -310,6 +315,32 @@ class MoleculeEditorWidget(QWidget):
     def get_molblock(self, callback) -> None:
         """The live canvas, not the stored `MoleculeModel` molblock."""
         self._backend.get_molblock(callback)
+
+    def _on_atom_selected_for_attach(self, atom_index: int) -> None:
+        self._selected_atom = atom_index
+        self._selected_epoch = self._structure_epoch
+
+    def attach_fragment_molblock(self, molblock: str, callback) -> None:
+        """Fuse a one-dummy fragment at the selected canvas atom. One undo step."""
+        from openchem.chem.fragment_fuse import FragmentAttachError, fuse_fragment
+
+        if self._selected_atom is None:
+            callback("No atom is selected.")
+            return
+        if self._selected_epoch != self._structure_epoch:
+            callback("The selected atom is stale.")
+            return
+        selected = self._selected_atom
+
+        def after_canvas(canvas: str | None) -> None:
+            try:
+                fused = fuse_fragment(canvas or "", selected, molblock)
+            except FragmentAttachError as exc:
+                callback(str(exc))
+                return
+            self._backend.replace_document(fused, callback)
+
+        self._backend.get_molblock(after_canvas)
 
     def insert_template_molblock(self, molblock: str, callback) -> None:
         """Place `molblock` to the right of the drawing and insert it.
@@ -452,6 +483,7 @@ class MoleculeEditorWidget(QWidget):
         command = EditStructureCommand(
             self._engine, self._molecule, molblock, self._event_bus, during_edit=True
         )
+        self._structure_epoch += 1
         self._applying_own_edit = True
         try:
             self._undo_stack.push(command)

@@ -720,3 +720,79 @@ def test_a_hypervalent_drawing_is_accepted(qapp):
     assert reasons == []
     assert molecule.canonical_smiles == "FCl(F)F"
     assert molecule.inchi == "InChI=1S/ClF3/c2-1(3)4"
+
+
+def test_attach_fragment_without_a_selection_is_refused(qapp):
+    from pathlib import Path
+
+    engine, widget, backend = _make_widget()
+    canvas = engine.mol_from_smiles("c1ccccc1")
+    from rdkit.Chem import rdDepictor
+
+    rdDepictor.Compute2DCoords(canvas)
+    from rdkit import Chem
+
+    molblock = Chem.MolToMolBlock(canvas)
+    backend.load_molblock(molblock)
+    errors: list[str | None] = []
+    widget.attach_fragment_molblock(
+        (Path(__file__).resolve().parent / "fixtures" / "ketcher" / "methyl_fragment.mol").read_text(
+            encoding="utf-8"
+        ),
+        errors.append,
+    )
+    assert errors == ["No atom is selected."]
+    assert backend.replace_calls == []
+
+
+def test_attach_fragment_refuses_a_stale_selection_after_an_edit(qapp):
+    from pathlib import Path
+
+    from rdkit import Chem
+    from rdkit.Chem import rdDepictor
+
+    engine, widget, backend = _make_widget()
+    molecule = MoleculeModel()
+    engine.set_structure_from_smiles(molecule, "c1ccccc1")
+    widget.set_molecule(molecule)
+    backend.atom_selected.emit(0)
+    pyridine = engine.mol_from_smiles("c1ccncc1")
+    rdDepictor.Compute2DCoords(pyridine)
+    _edit_the_canvas(widget, backend, Chem.MolToMolBlock(pyridine))
+    errors: list[str | None] = []
+    widget.attach_fragment_molblock(
+        (Path(__file__).resolve().parent / "fixtures" / "ketcher" / "methyl_fragment.mol").read_text(
+            encoding="utf-8"
+        ),
+        errors.append,
+    )
+    assert errors == ["The selected atom is stale."]
+    assert backend.replace_calls == []
+
+
+def test_attach_fragment_replaces_the_document_with_the_fused_graph(qapp):
+    from pathlib import Path
+
+    from rdkit import Chem
+    from rdkit.Chem import rdDepictor
+
+    engine, widget, backend = _make_widget()
+    mol = engine.mol_from_smiles("c1ccccc1")
+    rdDepictor.Compute2DCoords(mol)
+    canvas = Chem.MolToMolBlock(mol)
+    backend.load_molblock(canvas)
+    backend.atom_selected.emit(0)
+    errors: list[str | None] = []
+    widget.attach_fragment_molblock(
+        (Path(__file__).resolve().parent / "fixtures" / "ketcher" / "methyl_fragment.mol").read_text(
+            encoding="utf-8"
+        ),
+        errors.append,
+    )
+    assert errors == [None]
+    assert backend.fragment_calls == []
+    assert len(backend.replace_calls) == 1
+    fused = Chem.MolFromMolBlock(backend.replace_calls[0], sanitize=False, removeHs=False)
+    assert fused is not None
+    assert not any(atom.GetAtomicNum() == 0 for atom in fused.GetAtoms())
+    assert fused.GetNumAtoms() == 7

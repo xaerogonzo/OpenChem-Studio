@@ -30,6 +30,11 @@ class _RecordingEditor:
         self.inserted.append(molblock)
         callback(self.insert_error)
 
+    def attach_fragment_molblock(self, molblock: str, callback) -> None:
+        self.inserted.append(molblock)
+        callback(self.insert_error)
+
+
 def _dialog(tmp_path, editor=None, molblock: str = "\n  Ketcher canvas\n"):
     engine = ChemistryEngine()
     store = StructureTemplateStore(tmp_path)
@@ -85,6 +90,7 @@ def test_shipped_categories_are_listed(qapp, tmp_path):
     assert any(text.startswith("Allotropes") for text in titles)
     assert any("Reactive" in text for text in titles)
     assert any("My Templates" in text for text in titles)
+    assert any("Fragments" in text for text in titles)
     rings = dialog._categories.topLevelItem(0).child(0)
     assert rings is not None and rings.text(0).startswith("Rings")
     assert rings.parent().text(0) == "Scaffolds"

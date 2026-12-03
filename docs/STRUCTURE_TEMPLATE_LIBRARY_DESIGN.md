@@ -34,8 +34,9 @@ neither is refused.
 - User drawings and imported molfiles keep a 2D molblock.
 
 Optional: `description`, `tags` (search aliases), `source` (a key in
-`docs/sources.toml` when there is one). `kind` is `complete_molecule` in this
-slice.
+`docs/sources.toml` when there is one). `kind` is `complete_molecule` for
+shipped catalogs and for `library.json`. User fragments are `fragment` and
+live in a sidecar (`fragments.json`), not a library version bump.
 
 A category has a stable `id` and a display `title`. `origin` is `shipped` or
 `user` and is not a free string: user JSON cannot claim `shipped`. User
@@ -101,9 +102,13 @@ combined-document `setMolecule` because `addFragment` still empties them).
 The Co/Ni fixtures are the connected haptic drawings (InChIKeys matching
 related ChEBI records), not the disconnected PubChem ion-pair SMILES.
 
-A dummy atom (`*`) is a wildcard in the molecule. Bonding to it does not
-consume an attachment point. Fragments that need that behaviour are not
-shipped until a real attach operation exists.
+A dummy atom (`*`) is a wildcard in a complete-molecule template. Ketcher
+`addFragment` of `*C` onto a selected carbon leaves the dummy (measured).
+`fuse_fragment` consumes exactly one dummy with one neighbour and a single
+attachment bond at the selected molfile atom (`attach_fragment_molblock`,
+one undo step). Shipped catalogs stay complete molecules. There is no
+functional-group fragment pack. User fragments are stored under
+`data_root()/structure_templates/fragments.json`.
 
 ## Placement
 
@@ -172,7 +177,7 @@ dialog. The toolbar is not movable or floatable.
 
 ## Not in this slice
 
-Click-to-place insertion, true fragment attachment that consumes `*`, Ketcher
+Click-to-place insertion, a shipped functional-group fragment pack, Ketcher
 “use as 2D clean template”, unpaired-electron calculator coverage.
 
 **S-group probe (2026-11-14; insert path 2026-11-30).** Ketcher `setMolecule`

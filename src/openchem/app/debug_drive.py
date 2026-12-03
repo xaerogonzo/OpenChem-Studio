@@ -3589,6 +3589,73 @@ class _Driver(QObject):
         else:
             logger.error("OPENCHEM_DRIVE: EXPECT pinned_template FAILED[%s] -- %s", tag, "; ".join(problems)[:800])
 
+    def _do_attach_fragment(self, step: dict[str, Any]) -> None:
+        """Fuse a one-dummy fixture at a selected molfile atom.
+
+        `{"do": "attach_fragment", "atom": 0, "path": "tests/fixtures/ketcher/methyl_fragment.mol",
+        "expect": {"smiles_equals": "Cc1ccccc1", "undo_delta": 1}}`
+        """
+        import time
+        from pathlib import Path
+
+        from PySide6.QtWidgets import QApplication
+
+        window = self._window
+        editor = window._editor
+        atom = int(step.get("atom", 0))
+        path = Path(str(step.get("path", "")))
+        if not path.is_file():
+            logger.error("OPENCHEM_DRIVE: attach_fragment has no file %s", path)
+            return
+        editor._backend.select_atoms([atom])
+        editor._on_atom_selected_for_attach(atom)
+        QApplication.processEvents()
+        molecule = window._current_molecule()
+        before_undo = window._undo_stack.count()
+        before_smiles = molecule.canonical_smiles if molecule is not None else ""
+        done: list[str | None] = []
+        editor.attach_fragment_molblock(
+            path.read_text(encoding="utf-8"),
+            lambda error: done.append(error),
+        )
+        deadline = time.monotonic() + 8.0
+        while time.monotonic() < deadline:
+            QApplication.processEvents()
+            molecule = window._current_molecule()
+            smiles = molecule.canonical_smiles if molecule is not None else ""
+            if done and (
+                done[0]
+                or (
+                    smiles != before_smiles
+                    and window._undo_stack.count() != before_undo
+                )
+            ):
+                break
+            time.sleep(0.05)
+        molecule = window._current_molecule()
+        smiles = molecule.canonical_smiles if molecule is not None else ""
+        undo = window._undo_stack.count()
+        error = done[0] if done else "attach did not finish"
+        logger.warning(
+            "OPENCHEM_DRIVE: attach_fragment smiles=%s undo=%s->%s error=%s",
+            smiles, before_undo, undo, error,
+        )
+        expect = step.get("expect") or {}
+        problems: list[str] = []
+        if error:
+            problems.append(f"error {error!r}")
+        if "smiles_equals" in expect and smiles != expect["smiles_equals"]:
+            problems.append(f"smiles is {smiles!r}, expected {expect['smiles_equals']!r}")
+        if "smiles_contains" in expect and expect["smiles_contains"] not in (smiles or ""):
+            problems.append(f"{expect['smiles_contains']!r} is not in {smiles!r}")
+        if "undo_delta" in expect and undo - before_undo != int(expect["undo_delta"]):
+            problems.append(f"undo {before_undo}->{undo}, expected delta {expect['undo_delta']}")
+        tag = str(step.get("tag", ""))
+        if self._record_assertion("attach_fragment", tag, not problems, "; ".join(problems) or "as expected"):
+            logger.warning("OPENCHEM_DRIVE: EXPECT attach_fragment ok[%s]", tag)
+        else:
+            logger.error("OPENCHEM_DRIVE: EXPECT attach_fragment FAILED[%s] -- %s", tag, "; ".join(problems)[:800])
+
     def _do_peptide_sequence(self, step: dict[str, Any]) -> None:
         """The Peptide Sequence window, driven through its real controls.
 
