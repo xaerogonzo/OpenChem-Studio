@@ -172,7 +172,7 @@ def test_allyl_radical_is_the_textbook_three_centre_case():
 
 
 def test_hueckel_refuses_a_radical_that_is_not_a_carbon_centre_and_gives_the_reason():
-    for smiles in ("[N]=O", "[O][O]", "CC1(C)CCCC(C)(C)N1[O]", "[CH2]"):
+    for smiles in ("[N]=O", "[O][O]", "[CH2]"):  # a nitroxide is no longer here: `tests/test_huckel_nitroxide.py`
         assert open_shell_refusal(mol(smiles))
         report = compute_huckel_analysis(mol(smiles), "u")
         assert report.provenance.parameters["refusal"] == "OPEN_SHELL"

@@ -244,12 +244,12 @@ def open_shell_refusal(mol: Chem.Mol) -> bool:
     """Does the structure carry unpaired electrons the one-electron-per-centre rule cannot place?
 
     A carbon with exactly one radical electron is a pi centre (see `pi_system_atoms`), and so is the oxygen of a nitroxide (it has real parameters,
-    `nitroxide_groups`); any other radical atom is not. A nitroxide together with a second radical centre is refused too: the occupation rule
+    `nitroxide_groups`); any other radical atom is not. A nitroxide together with a second radical centre (a second nitroxide included) is refused too: the occupation rule
     fills an even electron count as a closed shell, which would be wrong for two unpaired electrons.
     """
     nitroxide_oxygens = {oxygen for _, oxygen in nitroxide_groups(mol)}
     radical_atoms = [atom for atom in mol.GetAtoms() if atom.GetNumRadicalElectrons()]
-    if nitroxide_oxygens and len(radical_atoms) > len(nitroxide_oxygens):
+    if nitroxide_oxygens and len(radical_atoms) > 1:  # two unpaired electrons: a biradical the occupation rule would fill as a closed shell
         return True
     return any(
         atom.GetIdx() not in nitroxide_oxygens and not (atom.GetAtomicNum() == 6 and atom.GetNumRadicalElectrons() == 1)

@@ -24,7 +24,16 @@ Reported beside, outside the verdict: the sum of the Hueckel spin density over a
 On PASS the calculator reports the spin density with its note ('pi-only simple-Huckel figure, not a computed spin population'). On FAIL the nitroxide stays refused (the old `OPEN_SHELL` refusal)
 and the numbers are recorded here. Nothing else in the application changes.
 
-    uv run --no-sync python benchmarks/open_shell/huckel_nitroxide.py D:/ORCA/orca.exe <scratch folder> [--json out.json]
+    uv run --no-sync python benchmarks/open_shell/huckel_nitroxide.py D:/ORCA/orca.exe <scratch folder> [--arm 2] [--json out.json]
+
+ARM 1 RESULT (run 2026-12-03, real ORCA 6.1.1, `huckel_nitroxide_arm1_result.json`): FAIL. All five references were accepted (<S**2> 0.753 to 0.759). Dialkyl nitroxides agreed: dimethyl D(N) 0.090 and
+D(O) 0.042, di-tert-butyl 0.022 and 0.027, TEMPO 0.028 and 0.024. The aryl nitroxides did not: phenyl tert-butyl D(O) 0.129 (inside the rule) and diphenyl D(O) 0.214 (outside). Hueckel puts 0.246 and 0.387
+of the unpaired electron on the rings against ORCA's 0.093 and 0.158: simple Hueckel over-delocalises into the ring, and that is the measured reason. By the rule above the nitroxide stays refused.
+
+ARM 2 (PREREGISTERED after arm 1 and before it was run, NARROWING the scope, which is a post-hoc choice and is labelled as one): a nitroxide whose nitrogen has NO substituent in the pi system, so that its pi
+system is the N-O pair alone (`huckel.nitroxide_groups`, scope `pair_only`). Fresh panel, none of arm 1's: PROXYL (`CC1(C)CCC(C)(C)N1[O]`), diethylnitroxide, TEMPOL, 4-methoxy-TEMPO. The same reference and the
+same D <= 0.15 on N and O; PASS needs all answered molecules inside it and at least three of four answered; INCONCLUSIVE otherwise. On PASS the calculator accepts exactly that scope (arm 1's three dialkyl
+nitroxides are not counted again) and every other nitroxide stays refused; on FAIL it stays refused everywhere.
 """
 
 from __future__ import annotations
@@ -50,6 +59,7 @@ from openchem.chem.orca_engine import OrcaQuantumEngineProvider  # noqa: E402
 METHOD = "B3LYP def2-SVP"
 TOLERANCE = 0.15
 MIN_ANSWERED = 4
+ARM2_MIN_ANSWERED = 3
 SPIN_SUM_TOLERANCE = 0.05
 PANEL = {
     "dimethylnitroxide": "CN(C)[O]",
@@ -57,6 +67,12 @@ PANEL = {
     "TEMPO": "CC1(C)CCCC(C)(C)N1[O]",
     "phenyl tert-butyl nitroxide": "CC(C)(C)N([O])c1ccccc1",
     "diphenylnitroxide": "[O]N(c1ccccc1)c1ccccc1",
+}
+PANEL_ARM2 = {
+    "PROXYL": "CC1(C)CCC(C)(C)N1[O]",
+    "diethylnitroxide": "CCN(CC)[O]",
+    "TEMPOL": "CC1(C)CC(O)CC(C)(C)N1[O]",
+    "4-methoxy-TEMPO": "COC1CC(C)(C)N([O])C(C)(C)C1",
 }
 _SPIN_HEADERS = {"loewdin": "LOEWDIN ATOMIC CHARGES AND SPIN POPULATIONS", "mulliken": "MULLIKEN ATOMIC CHARGES AND SPIN POPULATIONS"}
 _ROW = re.compile(r"^\s*(\d+)\s+([A-Za-z]{1,2})\s*:\s*(-?\d+\.\d+)\s+(-?\d+\.\d+)")
@@ -115,19 +131,19 @@ def run_orca(orca: str, folder: Path, key: str, mol) -> dict:
     return {"key": key, "input_sha1": hashlib.sha1(text.encode()).hexdigest()[:12], "problems": problems, "s_squared": float(s2[-1]) if s2 else None, **spins}
 
 
-def judge(rows: list[dict]) -> dict:
+def judge(rows: list[dict], minimum: int = MIN_ANSWERED) -> dict:
     """The verdict from the per-molecule rows (pure: a row holds `answered`, `d_n`, `d_o`)."""
     answered = [r for r in rows if r["answered"]]
-    if len(answered) < MIN_ANSWERED:
+    if len(answered) < minimum:
         return {"verdict": "INCONCLUSIVE", "answered": len(answered)}
     worst = max(max(r["d_n"], r["d_o"]) for r in answered)
     return {"verdict": "PASS" if worst <= TOLERANCE else "FAIL", "answered": len(answered), "worst": worst}
 
 
-def main(orca: str, folder: str, json_path: str | None) -> None:
+def main(orca: str, folder: str, json_path: str | None, arm: int = 1) -> None:
     scratch = Path(folder)
     rows = []
-    for name, smiles in PANEL.items():
+    for name, smiles in (PANEL_ARM2 if arm == 2 else PANEL).items():
         mol = search_conformers(RDKitConformerProvider(random_seed=1), Chem.MolFromSmiles(smiles), True, GenerationOptions(max_embeddings=10, embedding_batch_size=5)).pool[0][0]
         (nitrogen, oxygen), = nitroxide_groups(mol)
         huckel = solve_huckel(Chem.RemoveHs(mol))
@@ -147,7 +163,7 @@ def main(orca: str, folder: str, json_path: str | None) -> None:
             )
         rows.append(row)
         print(json.dumps(row, indent=None), flush=True)
-    verdict = judge(rows)
+    verdict = judge(rows, ARM2_MIN_ANSWERED if arm == 2 else MIN_ANSWERED)
     print("VERDICT", verdict)
     if json_path:
         Path(json_path).write_text(json.dumps({"rows": rows, "verdict": verdict}, indent=1))
@@ -156,6 +172,8 @@ def main(orca: str, folder: str, json_path: str | None) -> None:
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     out_json = sys.argv[sys.argv.index("--json") + 1] if "--json" in sys.argv else None
-    if out_json:
-        args.remove(out_json)
-    main(args[0], args[1], out_json)
+    arm_number = int(sys.argv[sys.argv.index("--arm") + 1]) if "--arm" in sys.argv else 1
+    for value in (out_json, str(arm_number) if "--arm" in sys.argv else None):
+        if value in args:
+            args.remove(value)
+    main(args[0], args[1], out_json, arm_number)
