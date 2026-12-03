@@ -5196,6 +5196,8 @@
   "tests/test_phase27_structures.py": 3,
   "tests/test_phase30.py": 2,
   "tests/test_picture_export.py": 3,
+  "tests/test_pinned_category_store.py": 3,
+  "tests/test_pinned_category_toolbar.py": 2,
   "tests/test_pka_no_prediction.py": 2,
   "tests/test_pka_providers.py": 1,
   "tests/test_pka_sites.py": 5,

@@ -323,8 +323,10 @@ step. Ketcher's T-button library and polymer mode stay. Design:
 through `insert_template_molblock`. Not these free amino acids, and not
 Ketcher polymer-monomer mode.
 
-Still later: a pinned category toolbar; true fragment attachment that consumes an attachment
-point rather than leaving `*`. Polymer S-groups ship as two propane fixtures
+Still later: true fragment attachment that consumes an attachment
+point rather than leaving `*`. A Qt pinned shipped-category toolbar is
+shipped (pins stored under the user data root, visible on the 2D Editor tab).
+Polymer S-groups ship as two propane fixtures
 under `polymers`: `addFragment` still drops `M  STY` (measured 2026-11-14);
 Insert of those molblocks loads a combined document with `setMolecule`
 (measured 2026-11-30).

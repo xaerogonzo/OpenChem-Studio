@@ -173,7 +173,9 @@ nucleosides), and named sugar anomers.
 The left list is nested under headings (Scaffolds, Building blocks, Laboratory,
 Natural products, Elements, Mine). Insert places the selected molecule to the
 right of the drawing as one undo step, with up/down (wedge/hash) bonds for
-specified stereochemistry. **My Templates** stores the live canvas. Extra categories come from
+specified stereochemistry. **Pin category** on a shipped catalog (not a heading
+and not My Templates) puts that catalog on a toolbar above the 2D editor;
+the toolbar is hidden on the 3D tabs and when nothing is pinned. **My Templates** stores the live canvas. Extra categories come from
 importing `.mol` / `.sdf` files, which are copied into the application data
 folder rather than kept as live paths. Dummy-atom (`*`) fragments are refused:
 bonding to a wildcard in the editor does not attach a substituent.
