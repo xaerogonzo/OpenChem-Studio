@@ -65,8 +65,10 @@ _MODEL_PRESETS: dict[str, list[str]] = {
     # Blank means "let the claude CLI use its own configured default" --
     # ClaudeCLIProvider.default_model is "" for exactly this reason.
     "claude_cli": ["", "sonnet", "opus", "fable", "haiku"],
-    # Blank means "whatever cursor-agent is configured to use". Names are what `cursor-agent --list-models` prints; the list depends on the account, so type any other.
-    "cursor_cli": ["", "auto", "composer-2.5", "claude-sonnet-5-thinking-high", "gemini-3.7-flash-high"],
+    # The default is cursor-grok-4.6-low. Blank means "whatever cursor-agent is configured to use", which is the person's own Cursor setting and can be a model that uses far more of the plan (a Grok 4.7 or Opus tier): one question is
+    # several calls. These are the cheaper tiers, as `cursor-agent --list-models` prints them (2026-12-02; both composer-2.5 and cursor-grok-4.6-low were accepted by `--model`); the list depends
+    # on the account, so type any other. The expensive tiers are left out of the list on purpose, and can still be typed.
+    "cursor_cli": ["", "composer-2.5", "cursor-grok-4.6-low", "cursor-grok-4.6-medium", "auto"],
 }
 
 #: How long after a reply the panel reads which approval cards are showing (`reply_check`): a card is built from queued events and can arrive just after the reply does.
@@ -82,7 +84,8 @@ _CLI_NOTES = {
     ),
     "cursor_cli": (
         "Uses your local Cursor CLI login -- run 'cursor-agent login' once in a terminal; no API key needed, "
-        "and calls count against your Cursor plan. Leave the path blank to auto-detect 'cursor-agent' on PATH. "
+        "and calls count against your Cursor plan, several per question. Leave the path blank to auto-detect 'cursor-agent' on PATH. "
+        "The default is cursor-grok-4.6-low (measured reliable); a blank model uses whatever Cursor itself is set to, which can be a heavy tier (a Grok 4.7 or Opus class model). composer-2.5 is cheaper still but sometimes ends a turn without making the call. "
         "Cursor's agent cannot have its own tools switched off, so each call runs in a throwaway folder in "
         "read-only mode with every file, shell and web permission denied."
     ),

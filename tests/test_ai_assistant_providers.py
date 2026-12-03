@@ -600,7 +600,7 @@ def _run_cursor(provider, request, tools, stdout="ok", returncode=0, stderr=""):
 def test_the_cursor_cli_is_a_provider_that_takes_tools_and_no_api_key():
     provider = providers_mod.build_default_providers()["cursor_cli"]
     assert isinstance(provider, providers_mod.CursorCLIProvider)
-    assert (provider.provider_id, provider.requires_api_key, provider.supports_tools, provider.default_model) == ("cursor_cli", False, True, "")
+    assert (provider.provider_id, provider.requires_api_key, provider.supports_tools, provider.default_model) == ("cursor_cli", False, True, "cursor-grok-4.6-low")
 
 
 def test_the_cursor_cli_says_how_to_install_it_when_it_is_not_found():

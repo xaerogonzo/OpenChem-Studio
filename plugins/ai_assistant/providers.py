@@ -638,11 +638,11 @@ class CursorCLIProvider(AIProvider):
     **IT IS A CODING AGENT USED AS A CHAT BACKEND, AND ITS TOOLS CANNOT BE SWITCHED OFF.** What this provider does about that: print mode, read-only `--mode ask`, a throwaway working directory that
     holds a permissions file denying read, write, shell, web and MCP (`_CURSOR_DENY`, measured to be needed), and a line in the prompt saying its own tools are disabled. The Windows sandbox flag is
     not available. It has no system-prompt option, so the system prompt and the conversation travel together on stdin. It uses the person's Cursor plan (a model's cost differs; the default is
-    whatever Cursor is configured to use).
+    a pinned cheaper tier, and a blank model setting falls back to whatever Cursor is configured to use).
     """
 
     provider_id = "cursor_cli"
-    default_model = ""  # blank = whatever `cursor-agent` itself is configured to use
+    default_model = "cursor-grok-4.6-low"  # pinned: a blank model follows Cursor's own setting, which can be a far costlier tier; measured 17/17 on the six-question live run (docs/AI_CALCULATION_BRIDGE.md, section 28)
     requires_api_key = False
     supports_tools = True
 
