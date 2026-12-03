@@ -8,8 +8,19 @@ other stars, the controls, the geometry (VSEPR template, seed 1), the functional
 INCONCLUSIVE) and the words a WITHIN may carry are exactly those of `held_charges_psi4.py`. The IF7 gate compares Psi4 Loewdin with the NEW ORCA Loewdin, so it tests the two programs on the same basis.
 KNOWN LIMITS, stated now: DZVP is a smaller basis than def2-SVP on iodine and has no relativistic treatment, which matters for iodine's absolute charge; this is a comparison of partitions and of QEq against
 them, not a statement about IF7's true charge, and the IF7 reference is a different basis from the other four.
+DEVIATION, stated after the first attempt: Psi4's MBIS stopped at 3.2e-8 against its default threshold of 1e-8 after 500 iterations and raised, so for IF7 `mbis_d_convergence` is 1e-6 (a numerical
+setting the preregistration did not fix; charges to three decimals are what is read). The rule is untouched.
 CONSEQUENCE. The amended verdict is the rule applied to all five stars (four from the original run, IF7 from this one). If it is WITHIN or OUTSIDE it is reported beside the original INCONCLUSIVE, never in place of
 it. The shipped QEq note is changed only if an IF7 atom is OUTSIDE (the atom is named).
+
+RESULT (run 2026-12-03; `held_charges_psi4_if7_result.txt` and `.json`). ORCA terminated normally with 116 electrons (no core potential); Psi4 finished after the stated MBIS deviation; the IF7 sanity gate held
+(Psi4 Loewdin 1.652 against ORCA 1.653 on iodine, every fluorine within 0.001). **AMENDED VERDICT, the rule over all five stars: OUTSIDE.** Outside the four-reference interval plus 0.05 e: the Cl or Br CENTRE of ClF3
+(QEq 0.396, lowest reference 0.514), ClF5 (0.492 against 0.713) and BrF5 (0.682 against 0.846), two fluorines of ClF3 (-0.139 against -0.225 or more negative) and four of ClF5 (-0.102 against -0.157 or more
+negative); in every case QEq is on the side of less charge, never more. Inside it: BrF3 entirely, every IF7 atom (iodine QEq 1.114 against 1.035 to 2.894; MBIS puts 2.894 on iodine, Hirshfeld 1.035) and the
+remaining fluorines. The interval is wide (0.11 to 0.76 e on a halogen centre, 1.86 e on iodine), which is why inside means little; outside means QEq is under-charged against every partition tried. The original
+verdict (INCONCLUSIVE, `held_charges_psi4.py`) stands beside this one. The shipped QEq note is NOT changed by the preregistered consequence (no IF7 atom is outside), but its wording was already a lower bound
+for the Cl or Br centre, which this result now supports by the rule instead of by a post-hoc reading; it also now says the fluorines of ClF3 and ClF5 run less negative. Limits: DZVP on iodine is a smaller,
+non-relativistic basis, and the IF7 reference is a different basis from the other four.
 
     uv run --no-sync python benchmarks/hypervalent/held_charges_psi4_if7.py D:/ORCA/orca.exe D:/_scratch/psi4-spike/Scripts/psi4.exe <scratch folder> [--json out.json]
 """
@@ -91,7 +102,7 @@ def main(orca: str, psi4: str, folder: str, json_path: str | None) -> None:
 
     work = scratch / "IF7_psi4"
     work.mkdir(exist_ok=True)
-    text = first.psi4_input(mol).replace("set basis def2-svp\n", "basis {\n  assign def2-svp\n  assign I dzvp\n}\nset df_basis_scf def2-universal-jkfit\n")
+    text = first.psi4_input(mol).replace("set basis def2-svp\n", "basis {\n  assign def2-svp\n  assign I dzvp\n}\nset df_basis_scf def2-universal-jkfit\nset mbis_d_convergence 1.0e-6\n")
     (work / "in.dat").write_text(text)
     run = subprocess.run([psi4, "-i", "in.dat", "-o", "out.dat", "-n", "4"], cwd=work, capture_output=True, text=True, timeout=3600)
     finished = (work / "out.dat").exists() and "Psi4 exiting successfully" in (work / "out.dat").read_text(errors="replace")
