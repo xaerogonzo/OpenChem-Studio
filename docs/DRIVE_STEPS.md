@@ -364,8 +364,11 @@ The `OPENCHEM_DRIVE` step catalogue, moved out of [`CLAUDE.md`](../CLAUDE.md) on
      "expect": {"inserted": true, "smiles_contains": ".", "undo_delta": 1, "status": "Inserted."}}
                                           Structure > Template Library through its REAL controls: `search`, `category` (a leaf
                                           title such as Rings, not a heading), `entry`,
-                                          `press` insert/save/remove (`name` skips the My Templates prompt), `expect` the live
-                                          molecule, undo depth and stored user templates; `shot` takes "widget": "template_library".
+                                          `press` insert/save/remove/pin (`name` skips the My Templates prompt), `expect` the live
+                                          molecule, undo depth, stored user templates, `pinned_ids`, `toolbar_visible`, `pin_enabled`; `shot` takes "widget": "template_library".
+    {"do": "pinned_template", "category": "Rings", "entry": "Benzene",
+     "expect": {"inserted": true, "undo_delta": 1}}
+                                          the Qt pinned-category toolbar: pick a pinned shipped category menu and insert through `insert_template_molblock`.
                                           The window is reused: a step without `search` clears the filter, and `save` waits for
                                           Ketcher's molfile (a click-then-read missed My Templates). `redo_enabled` is
                                           `QUndoStack.canRedo()`. The `menu` step logs enabled *before* `trigger()` and

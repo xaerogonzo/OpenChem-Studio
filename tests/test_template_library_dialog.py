@@ -30,7 +30,6 @@ class _RecordingEditor:
         self.inserted.append(molblock)
         callback(self.insert_error)
 
-
 def _dialog(tmp_path, editor=None, molblock: str = "\n  Ketcher canvas\n"):
     engine = ChemistryEngine()
     store = StructureTemplateStore(tmp_path)

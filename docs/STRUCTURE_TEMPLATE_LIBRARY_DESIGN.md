@@ -160,10 +160,19 @@ Grammar: uppercase one-letter codes or hyphenated three-letter names; the
 free termini. D-residues, selenocysteine, cyclic and capped peptides stay
 out. See `openchem.chem.peptide_sequence`.
 
+## Pinned category toolbar
+
+**Pin category** on a shipped category leaf stores that category's stable id
+in `data_root() / structure_templates / pinned_categories.json` (not
+`library.json`). Group headings and My Templates cannot be pinned. A Qt
+toolbar (`Pinned_Template_Categories`) on the main window shows one menu per
+pin, only while the 2D Editor tab is active; it is hidden when there are no
+pins. Choosing an entry uses `insert_template_molblock`, the same path as the
+dialog. The toolbar is not movable or floatable.
+
 ## Not in this slice
 
-A pinned
-category toolbar, click-to-fuse attachment, Ketcher
+Click-to-place insertion, true fragment attachment that consumes `*`, Ketcher
 “use as 2D clean template”, unpaired-electron calculator coverage.
 
 **S-group probe (2026-11-14; insert path 2026-11-30).** Ketcher `setMolecule`
