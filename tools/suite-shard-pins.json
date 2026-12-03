@@ -4851,6 +4851,7 @@
   "tests/test_hbond_sites.py": 4,
   "tests/test_heavy_atom_correspondence_oracle.py": 7,
   "tests/test_height_stating_host.py": 3,
+  "tests/test_held_charges.py": 5,
   "tests/test_hello_plugin_example.py": 6,
   "tests/test_help.py": 1,
   "tests/test_help_bundle.py": 3,

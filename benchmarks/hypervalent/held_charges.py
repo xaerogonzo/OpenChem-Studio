@@ -27,8 +27,9 @@ stars. Bultinck and both Ionescu sets: refused (no Cl, Br, I or F parameter). QE
 0.118 on Cl, BrF3 0.042 on Br, BrF5 0.164, IF7 0.117. By the rule QEq is a PASS (E_stars 0.221 against E_controls 1.240). READ THAT PASS FOR WHAT IT IS: the controls' error is 1.24 e because QEq puts
 1.65 e on the carbon of CF4 where Hirshfeld puts 0.41, so the bar the stars had to clear was about 1.3 e, which any answer passes. Against Loewdin (sensitivity only) the star error is 0.944 e: the answer
 depends on the partition more than on the model. This is the same reference dependence `ACCEPTED_RESULT.md` found for P and S. DECISION: no published parameter set exists for Cl(III), Br(III) or xenon (QEq's
-Table I stops at 16 elements without Xe); QEq alone computes on these halogens, to a measured 0.12 to 0.22 e of Hirshfeld and 0.94 e of Loewdin, which is not a validation, so nothing is added to
-`HYPERVALENT_VERIFIED_CALCULATORS`, and held structures still reach no charge model. The change that would be needed to ship it, and its risks, are in `docs/OPEN_SHELL_AND_HYPERVALENT_COVERAGE_DESIGN.md` H2.
+Table I stops at 16 elements without Xe); QEq alone computes on these halogens, to a measured 0.12 to 0.22 e of Hirshfeld and 0.94 e of Loewdin, which is not a validation, so the rule is not read as a validation.
+OWNER DECISION, same day: ship QEq alone anyway, with that error stated beside the result (`geometry_charges.QEQ_HELD_HYPERVALENT_NOTE`), `geometry_partial_charge` added to
+`HYPERVALENT_VERIFIED_CALCULATORS` and every other method refused on a held structure (`REFUSE_HELD_HYPERVALENT_METHOD`); `tests/test_held_charges.py`. Details in `docs/OPEN_SHELL_AND_HYPERVALENT_COVERAGE_DESIGN.md` H2.
 
     uv run --no-sync python benchmarks/hypervalent/held_charges.py D:/ORCA/orca.exe <scratch folder> [--json out.json]
 """

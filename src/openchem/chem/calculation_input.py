@@ -347,6 +347,9 @@ HYPERVALENT_VERIFIED_CALCULATORS = frozenset(
         "topology_analysis", "topology_eccentricity", "topology_distance_degree",
         # The radii and the shadow only (no force field is computed for a held structure): `tests/test_hypervalent_geometry.py`.
         "geometry_analysis",
+        # QEq ONLY: the calculator itself refuses every other method on a held structure (`geometry_charges.REFUSE_HELD_HYPERVALENT_METHOD`), and
+        # QEq carries its measured error with the result (`benchmarks/hypervalent/held_charges.py`).
+        "geometry_partial_charge",
     }
 )
 
