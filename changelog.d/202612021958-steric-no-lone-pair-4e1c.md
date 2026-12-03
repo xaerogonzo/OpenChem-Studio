@@ -1,0 +1,2 @@
+### Ligand steric bulk refuses a five- or six-coordinate centre with no lone pair
+- `steric_analysis` took the phosphorus of PF5 as a ligand donor and reported a 206 degree cone angle for an atom whose five valence electrons are all in bonds. `find_donor` now skips a donor with five or more neighbours and no lone pair (PF5, SF6, AsF5, PCl5), so those refuse with `NO_DONOR_ATOM` like any structure without a donor. SF5- keeps its pair and stays a donor; phosphines (PMe3 stays at 117 degrees), phosphine oxides, thioethers and amines are unchanged.

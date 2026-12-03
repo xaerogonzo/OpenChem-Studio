@@ -112,6 +112,19 @@ def _is_nitroxide_nitrogen(atom: Chem.Atom) -> bool:
     )
 
 
+def _has_no_lone_pair(atom: Chem.Atom) -> bool:
+    """A five- or six-coordinate centre whose valence electrons are all in bonds (PF5, SF6, AsF5): nothing to give a metal.
+
+    Counted as outer electrons minus the charge minus the bond orders, halved. Applied only from five neighbours up, where the lone pair of a phosphine or an amine is certainly gone: SF5- keeps its pair
+    and stays a donor, and the oxides and ammonium ions below that coordination are left as they were. Measured 2026-12-02: `find_donor` returned the phosphorus of PF5 and a cone angle of 206 degrees followed.
+    """
+    if atom.GetDegree() + atom.GetTotalNumHs() < 5:
+        return False
+    outer = Chem.GetPeriodicTable().GetNOuterElecs(atom.GetAtomicNum())
+    bonds = sum(b.GetBondTypeAsDouble() for b in atom.GetBonds()) + atom.GetTotalNumHs()
+    return (outer - atom.GetFormalCharge() - bonds) / 2 <= 0
+
+
 def find_donor(mol: Chem.Mol) -> int:
     """The atom the metal would bind, by element priority.
 
@@ -129,7 +142,7 @@ def find_donor(mol: Chem.Mol) -> int:
         for atom in mol.GetAtoms():
             # A nitroxide nitrogen is not a ligand donor: its lone pair is in the three-electron N-O bond (the ligand binds through the
             # oxygen, which is not in `DONOR_ELEMENTS`, so a nitroxide is refused as having no donor rather than given a cone on the wrong atom).
-            if atom.GetSymbol() == element and not _is_nitroxide_nitrogen(atom):
+            if atom.GetSymbol() == element and not _is_nitroxide_nitrogen(atom) and not _has_no_lone_pair(atom):
                 return atom.GetIdx()
     raise NoDonorError(
         "No donor atom found. These measures describe a LIGAND -- the structure needs an "
