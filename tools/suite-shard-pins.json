@@ -4968,6 +4968,7 @@
   "tests/test_modeless_inspectors.py": 4,
   "tests/test_mol3d_viewer_backend.py": 4,
   "tests/test_molblock_summary.py": 5,
+  "tests/test_molecular_dynamics_starting_force.py": 3,
   "tests/test_molecule_combo_sync.py": 6,
   "tests/test_molecule_editor_widget.py": 0,
   "tests/test_molecule_report.py": 1,
