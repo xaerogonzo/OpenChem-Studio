@@ -19,6 +19,7 @@ from openchem.chem.huckel import (
     compute_huckel_analysis,
     compute_pi_electron_density,
     nitroxide_groups,
+    nitroxide_pair_only,
     open_shell_refusal,
     solve_huckel,
 )
@@ -66,13 +67,13 @@ def test_the_oxygen_carries_more_of_the_unpaired_electron_than_the_nitrogen():
     assert result.spin_density[oxygen] > result.spin_density[nitrogen]
 
 
-def test_an_aryl_nitroxide_spreads_spin_into_the_ring():
-    result = solve_huckel(mol("CC(C)(C)N([O])c1ccccc1"))
-    (nitrogen, oxygen), = nitroxide_groups(mol("CC(C)(C)N([O])c1ccccc1"))
-    assert len(result.atom_indices) == 8
-    ring = sum(v for k, v in result.spin_density.items() if k not in (nitrogen, oxygen))
-    assert 0.05 < ring < 0.4
-    assert sum(result.spin_density.values()) == pytest.approx(1.0)
+@pytest.mark.parametrize("smiles", ["CC(C)(C)N([O])c1ccccc1", "[O]N(c1ccccc1)c1ccccc1", "CN([O])C=C", "CN([O])C(C)=O"])
+def test_a_nitroxide_whose_nitrogen_is_conjugated_is_refused(smiles):
+    """Measured against ORCA: diphenylnitroxide's oxygen was 0.214 off, simple Hueckel putting 0.387 of the unpaired electron on the rings against ORCA's 0.158."""
+    assert nitroxide_groups(mol(smiles))
+    assert not nitroxide_pair_only(mol(smiles))
+    assert open_shell_refusal(mol(smiles))
+    assert compute_huckel_analysis(mol(smiles), "u").provenance.parameters["refusal"] == "OPEN_SHELL"
 
 
 def test_the_textbook_carbon_radicals_have_the_textbook_spin_density():
@@ -119,7 +120,7 @@ def test_the_calculator_reports_the_spin_density_and_says_what_it_is():
 
 
 def test_another_heteroatom_in_the_same_pi_system_keeps_the_caveat():
-    smiles = "[O]N(c1ccncc1)C(C)(C)C"  # an aryl nitroxide whose ring has a pyridine nitrogen, which has no parameter here
+    smiles = "CC1(C)CC(=O)CC(C)(C)N1[O]"  # 4-oxo-TEMPO: its carbonyl oxygen is a pi centre with no parameter here (and no connection to the N-O pair)
     report = compute_huckel_analysis(mol(smiles), "u")
     text = " ".join(report.matched)
     assert "heteroatoms, whose real alpha/beta parameters differ" in text
@@ -132,12 +133,19 @@ def test_the_closed_shell_controls_do_not_move():
     assert pyridine.total_pi_energy == pytest.approx(8.0)  # still the carbon-only matrix, with its stated caveat
 
 
-def test_the_committed_comparison_with_orca_passed_its_preregistered_rule():
-    path = Path(__file__).resolve().parents[1] / "benchmarks" / "open_shell" / "huckel_nitroxide_result.json"
-    data = json.loads(path.read_text())
-    assert data["verdict"]["verdict"] == "PASS"
-    answered = [r for r in data["rows"] if r["answered"]]
-    assert len(answered) >= 4
-    for row in answered:
-        assert row["d_n"] <= 0.15 and row["d_o"] <= 0.15
-        assert not row["orca"]["problems"]
+BENCH = Path(__file__).resolve().parents[1] / "benchmarks" / "open_shell"
+
+
+def test_arm_1_failed_and_arm_2_passed_their_preregistered_rules():
+    """Arm 1 (dialkyl and aryl nitroxides) FAILED on diphenylnitroxide's oxygen; arm 2 (fresh dialkyl nitroxides, the narrowed scope) PASSED. Both files are the runner's own output."""
+    arm1 = json.loads((BENCH / "huckel_nitroxide_arm1_result.json").read_text())
+    arm2 = json.loads((BENCH / "huckel_nitroxide_arm2_result.json").read_text())
+    assert arm1["verdict"]["verdict"] == "FAIL" and arm1["verdict"]["worst"] > 0.15
+    assert arm2["verdict"]["verdict"] == "PASS" and arm2["verdict"]["answered"] >= 3
+    for row in arm2["rows"]:
+        assert row["answered"] and row["d_n"] <= 0.15 and row["d_o"] <= 0.15 and not row["orca"]["problems"]
+    # the scope shipped is what arm 2 measured: every arm 2 molecule is pair-only, every arm 1 molecule that failed is not
+    for row in arm2["rows"]:
+        assert nitroxide_pair_only(Chem.MolFromSmiles(row["smiles"]))
+    failing = [r for r in arm1["rows"] if max(r["d_n"], r["d_o"]) > 0.15]
+    assert failing and all(not nitroxide_pair_only(Chem.MolFromSmiles(r["smiles"])) for r in failing)

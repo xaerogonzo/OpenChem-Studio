@@ -22,6 +22,14 @@ RULE (the one of `accepted_oracles.py`, unchanged).
 A PASS is worded 'no worse than on ordinary molecules on this panel', never 'validated'. A model that FAILS or REFUSES stays refused on these structures; xenon has no parameter in any set held and stays
 refused. Nothing is added to `HYPERVALENT_VERIFIED_CALCULATORS` unless a model PASSES.
 
+RESULT (run 2026-12-03, real ORCA 6.1.1; `held_charges_result.txt` and `.json`; all 12 references accepted, Hirshfeld charges summing to 0 within 0.0001 e). Gasteiger: undefined (None) on every atom of all five
+stars. Bultinck and both Ionescu sets: refused (no Cl, Br, I or F parameter). QEq: answered all five. Against Hirshfeld, QEq's largest star error is 0.221 e (the centre of ClF5, 0.492 against 0.713); ClF3
+0.118 on Cl, BrF3 0.042 on Br, BrF5 0.164, IF7 0.117. By the rule QEq is a PASS (E_stars 0.221 against E_controls 1.240). READ THAT PASS FOR WHAT IT IS: the controls' error is 1.24 e because QEq puts
+1.65 e on the carbon of CF4 where Hirshfeld puts 0.41, so the bar the stars had to clear was about 1.3 e, which any answer passes. Against Loewdin (sensitivity only) the star error is 0.944 e: the answer
+depends on the partition more than on the model. This is the same reference dependence `ACCEPTED_RESULT.md` found for P and S. DECISION: no published parameter set exists for Cl(III), Br(III) or xenon (QEq's
+Table I stops at 16 elements without Xe); QEq alone computes on these halogens, to a measured 0.12 to 0.22 e of Hirshfeld and 0.94 e of Loewdin, which is not a validation, so nothing is added to
+`HYPERVALENT_VERIFIED_CALCULATORS`, and held structures still reach no charge model. The change that would be needed to ship it, and its risks, are in `docs/OPEN_SHELL_AND_HYPERVALENT_COVERAGE_DESIGN.md` H2.
+
     uv run --no-sync python benchmarks/hypervalent/held_charges.py D:/ORCA/orca.exe <scratch folder> [--json out.json]
 """
 

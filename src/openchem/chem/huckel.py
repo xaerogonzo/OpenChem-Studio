@@ -85,12 +85,18 @@ def pi_system_atoms(mol: Chem.Mol) -> list[int]:
     atoms, plus any atom in a double or triple bond, plus a carbon radical
     centre (one unpaired electron, so one p orbital and one pi electron: the
     benzyl and allyl CH2, which the double-bond rule alone left out)."""
+    indices = set(_conjugated_atoms(mol))
+    for nitrogen, oxygen in nitroxide_groups(mol):  # the N-O. pi pair: neither is in a double bond
+        indices.update((nitrogen, oxygen))
+    return sorted(indices)
+
+
+def _conjugated_atoms(mol: Chem.Mol) -> set[int]:
+    """The pi centres that need no parameters of their own: aromatic and multiple-bonded atoms and a carbon radical centre."""
     indices: set[int] = set()
     for atom in mol.GetAtoms():
         if atom.GetAtomicNum() == 6 and atom.GetNumRadicalElectrons() == 1:
             indices.add(atom.GetIdx())
-    for nitrogen, oxygen in nitroxide_groups(mol):  # the N-O. pi pair: neither is in a double bond
-        indices.update((nitrogen, oxygen))
     for atom in mol.GetAtoms():
         if atom.GetIsAromatic():
             indices.add(atom.GetIdx())
@@ -98,7 +104,7 @@ def pi_system_atoms(mol: Chem.Mol) -> list[int]:
         if bond.GetBondType() in (Chem.BondType.DOUBLE, Chem.BondType.TRIPLE, Chem.BondType.AROMATIC):
             indices.add(bond.GetBeginAtomIdx())
             indices.add(bond.GetEndAtomIdx())
-    return sorted(indices)
+    return indices
 
 
 # Streitwieser, Molecular Orbital Theory for Organic Chemists (1961), Table 3 (p. 135), for the nitroxide group R2N-O. only: the amine-type
@@ -234,10 +240,24 @@ _NO_PI_SYSTEM = (
 
 _OPEN_SHELL = (
     "Simple Huckel gives one pi electron to each pi centre, which is right for a carbon radical centre (benzyl, "
-    "allyl) and, with Streitwieser's parameters, for a nitroxide R2N-O., but not for a radical on any other heteroatom "
-    "(NO, O2) or a carbene, whose pi electrons are not one per centre. A structure with such an atom, or a nitroxide "
+    "allyl) and, with Streitwieser's parameters, for a dialkyl nitroxide R2N-O. (its pi system the N-O pair alone), but not for a radical on any other heteroatom "
+    "(NO, O2) or a carbene, whose pi electrons are not one per centre. An aryl or vinyl nitroxide is refused too (measured: simple "
+    "Huckel puts about two and a half times too much of the unpaired electron on the ring). A structure with such an atom, or a nitroxide "
     "beside a second radical, is refused rather than given a pi system without it."
 )
+
+
+def nitroxide_pair_only(mol: Chem.Mol) -> bool:
+    """Whether every nitroxide's nitrogen has no neighbour in the rest of the pi system, so its pi system is the N-O pair alone.
+
+    The measured scope: dialkyl nitroxides agreed with ORCA (D <= 0.09 on N and O) and aryl ones did not (diphenylnitroxide's oxygen 0.214 off, because simple
+    Hueckel puts about 2.5 times too much of the unpaired electron on the rings; `benchmarks/open_shell/huckel_nitroxide.py`).
+    """
+    conjugated = _conjugated_atoms(mol)
+    return all(
+        not any(neighbour.GetIdx() in conjugated for neighbour in mol.GetAtomWithIdx(nitrogen).GetNeighbors() if neighbour.GetIdx() != oxygen)
+        for nitrogen, oxygen in nitroxide_groups(mol)
+    )
 
 
 def open_shell_refusal(mol: Chem.Mol) -> bool:
@@ -248,6 +268,8 @@ def open_shell_refusal(mol: Chem.Mol) -> bool:
     fills an even electron count as a closed shell, which would be wrong for two unpaired electrons.
     """
     nitroxide_oxygens = {oxygen for _, oxygen in nitroxide_groups(mol)}
+    if nitroxide_oxygens and not nitroxide_pair_only(mol):
+        return True
     radical_atoms = [atom for atom in mol.GetAtoms() if atom.GetNumRadicalElectrons()]
     if nitroxide_oxygens and len(radical_atoms) > 1:  # two unpaired electrons: a biradical the occupation rule would fill as a closed shell
         return True
