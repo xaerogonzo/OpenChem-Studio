@@ -1,0 +1,3 @@
+Add a Qt toolbar of pinned shipped template categories.
+
+Pins are category ids stored beside the user library, not in library.json. The toolbar is 2D-editor-only and inserts through insert_template_molblock.

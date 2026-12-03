@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Callable
 from pathlib import Path
 
 from PySide6.QtCore import QByteArray, Qt
@@ -26,6 +27,7 @@ from PySide6.QtWidgets import (
 
 from openchem.chem.engine import ChemistryEngine, InvalidStructureError
 from openchem.chem.structure_templates import import_mol_file, load_shipped, molblock_for
+from openchem.domain.pinned_category_store import PinnedCategoryStore
 from openchem.domain.structure_template import (
     MY_TEMPLATES_ID,
     TemplateCategory,
@@ -56,6 +58,8 @@ class TemplateLibraryDialog(QDialog):
         engine: ChemistryEngine,
         parent: QWidget | None = None,
         store: StructureTemplateStore | None = None,
+        pins: PinnedCategoryStore | None = None,
+        on_pins_changed: Callable[[], None] | None = None,
     ) -> None:
         super().__init__(parent)
         self.setWindowTitle("Template Library")
@@ -65,6 +69,8 @@ class TemplateLibraryDialog(QDialog):
         self._editor = editor
         self._engine = engine
         self._store = store if store is not None else StructureTemplateStore()
+        self._pins = pins if pins is not None else PinnedCategoryStore(root=self._store._root)
+        self._on_pins_changed = on_pins_changed
         self._shipped = load_shipped(engine)
         self._entries_by_id: dict[str, TemplateEntry] = {}
         self._name_for_save: str | None = None
@@ -124,6 +130,14 @@ class TemplateLibraryDialog(QDialog):
             tier=2,
         ))
         self._add_category.clicked.connect(self._on_add_category)
+        self._pin = QPushButton("Pin category", self)
+        self._pin.setObjectName("pinShippedCategory")
+        apply_help_tooltip(self._pin, _help(
+            "templates.pin_category",
+            "Pins a shipped category to the 2D editor toolbar. Group headings and My Templates cannot be pinned.",
+            tier=2,
+        ))
+        self._pin.clicked.connect(self._on_pin)
         lists = QHBoxLayout()
         lists.addWidget(self._categories, 1)
         lists.addWidget(self._templates, 2)
@@ -133,6 +147,7 @@ class TemplateLibraryDialog(QDialog):
         buttons.addWidget(self._save)
         buttons.addWidget(self._remove)
         buttons.addWidget(self._add_category)
+        buttons.addWidget(self._pin)
         layout = QVBoxLayout(self)
         layout.addWidget(self._target)
         layout.addWidget(self._search)
@@ -147,7 +162,7 @@ class TemplateLibraryDialog(QDialog):
         self._categories.blockSignals(True)
         self._categories.clear()
         first_leaf: QTreeWidgetItem | None = None
-        for heading, categories in nested_category_groups((*self._shipped, *self._store.categories())):
+        for heading, categories in nested_category_groups(self._all_categories()):
             parent = QTreeWidgetItem([heading])
             parent.setData(0, Qt.ItemDataRole.UserRole, None)
             self._categories.addTopLevelItem(parent)
@@ -231,6 +246,35 @@ class TemplateLibraryDialog(QDialog):
         self._insert.setEnabled(entry is not None)
         user = entry is not None and entry.category_id.startswith("user:")
         self._remove.setEnabled(user)
+        category_id = self._selected_shipped_category_id()
+        self._pin.setEnabled(self._pins.can_pin(category_id))
+        if category_id and self._pins.is_pinned(category_id):
+            self._pin.setText("Unpin category")
+        else:
+            self._pin.setText("Pin category")
+
+    def _selected_shipped_category_id(self) -> str | None:
+        item = self._categories.currentItem()
+        if item is None:
+            return None
+        category_id = item.data(0, Qt.ItemDataRole.UserRole)
+        if not isinstance(category_id, str):
+            return None
+        if self._pins.can_pin(category_id):
+            return category_id
+        return None
+
+    def _on_pin(self) -> None:
+        category_id = self._selected_shipped_category_id()
+        if category_id is None:
+            return
+        if self._pins.is_pinned(category_id):
+            self._pins.unpin(category_id)
+        else:
+            self._pins.pin(category_id)
+        self._sync_buttons()
+        if self._on_pins_changed is not None:
+            self._on_pins_changed()
 
     def _update_target(self) -> None:
         molecule = getattr(self._editor, "_molecule", None)

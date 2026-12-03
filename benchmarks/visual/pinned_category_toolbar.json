@@ -1,0 +1,15 @@
+[
+  {"do": "smiles", "smiles": "CCO", "name": "Ethanol", "after_ms": 4000},
+  {"do": "select", "molecule": "Ethanol", "after_ms": 8000},
+  {"do": "wait", "after_ms": 2000},
+  {"do": "template_library", "category": "Rings", "press": "pin",
+   "tag": "pin-rings", "after_ms": 1000,
+   "expect": {"pinned_ids": ["rings"], "toolbar_visible": true, "pin_enabled": true}},
+  {"do": "pinned_template", "category": "Rings", "entry": "Benzene",
+   "tag": "toolbar-insert-benzene", "after_ms": 2500,
+   "expect": {"inserted": true, "smiles_contains": ".", "undo_delta": 1}},
+  {"do": "menu", "text": "Undo", "prefix": true, "in": "Edit", "after_ms": 1500},
+  {"do": "template_library", "tag": "undo-restores-ethanol", "after_ms": 2500,
+   "expect": {"smiles_equals": "CCO"}},
+  {"do": "quit"}
+]

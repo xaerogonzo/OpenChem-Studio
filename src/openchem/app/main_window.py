@@ -143,7 +143,9 @@ from openchem.ui.dialogs.lewis_pairing_dialog import LewisPairingDialog, Pairing
 from openchem.ui.dialogs.salt_composition_dialog import SaltCompositionDialog, SaltHost
 from openchem.ui.dialogs.score_dialog import ScoreDialog, ScoreHost
 from openchem.ui.dialogs.peptide_sequence_dialog import PeptideSequenceDialog, PeptideSequenceHost
+from openchem.domain.pinned_category_store import PinnedCategoryStore
 from openchem.ui.dialogs.template_library_dialog import TemplateLibraryDialog
+from openchem.ui.widgets.pinned_category_toolbar import PinnedCategoryToolbar
 from openchem.ui.panels.docking_panel import DockingPanel
 from openchem.ui.panels.jobs_panel import CANCEL_ALL_BUTTON, JobsPanel
 from openchem.ui.panels.project_explorer_panel import ProjectExplorerPanel
@@ -786,6 +788,18 @@ class MainWindow(QMainWindow):
         rail_bar.setFloatable(False)
         rail_bar.addWidget(self._panel_rail)
         self.addToolBar(Qt.ToolBarArea.RightToolBarArea, rail_bar)
+
+        self._pinned_categories = PinnedCategoryStore()
+        self._pinned_toolbar = PinnedCategoryToolbar(
+            self,
+            self._pinned_categories,
+            self._editor,
+            services.chemistry_engine,
+            on_status=self._on_pinned_template_status,
+        )
+        self.addToolBar(Qt.ToolBarArea.TopToolBarArea, self._pinned_toolbar)
+        self._center_tabs.currentChanged.connect(self._sync_pinned_toolbar)
+        self._sync_pinned_toolbar()
 
         self._add_dock("Project Explorer", self._project_explorer, Qt.DockWidgetArea.LeftDockWidgetArea)
         self._properties_dock = self._add_dock(
@@ -5226,6 +5240,17 @@ class MainWindow(QMainWindow):
 
         return PeptideSequenceHost(expand=expand, insert_molblock=insert)
 
+    def _on_pinned_template_status(self, error: str | None) -> None:
+        self.statusBar().showMessage(error or "Inserted.", 5000)
+
+    def _sync_pinned_toolbar(self, _index: int | None = None) -> None:
+        editor_tab = self._center_tabs.currentIndex() == 0
+        self._pinned_toolbar.setVisible(editor_tab and self._pinned_toolbar.has_buttons())
+
+    def _on_pins_changed(self) -> None:
+        self._pinned_toolbar.rebuild()
+        self._sync_pinned_toolbar()
+
     def _on_template_library_action(self, _checked: bool = False) -> None:
         self.show_template_library()
 
@@ -5233,7 +5258,11 @@ class MainWindow(QMainWindow):
         """Open the Template Library, or raise the one that is open."""
         if self._template_library is None:
             self._template_library = TemplateLibraryDialog(
-                self._editor, self._services.chemistry_engine, self
+                self._editor,
+                self._services.chemistry_engine,
+                self,
+                pins=self._pinned_categories,
+                on_pins_changed=self._on_pins_changed,
             )
             if not activate:
                 self._template_library.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)

@@ -3442,6 +3442,10 @@ class _Driver(QObject):
                 if not gone or gone not in names:
                     break
                 time.sleep(0.05)
+        elif press == "pin":
+            dialog._pin.click()
+            QApplication.processEvents()
+            window._on_pins_changed()
         elif press == "insert":
             dialog._status.clear()
             dialog._insert.click()
@@ -3495,11 +3499,95 @@ class _Driver(QObject):
             )
         if expect.get("inserted") is True and (press == "insert") and smiles == before_smiles:
             problems.append("insert did not change the molecule")
+        if "pinned_ids" in expect and tuple(dialog._pins.ids()) != tuple(expect["pinned_ids"]):
+            problems.append(f"pins {dialog._pins.ids()!r}, expected {tuple(expect['pinned_ids'])!r}")
+        if "toolbar_visible" in expect:
+            visible = bool(window._pinned_toolbar.isVisible())
+            if visible is not bool(expect["toolbar_visible"]):
+                problems.append(
+                    f"pinned toolbar visible={visible}, expected {expect['toolbar_visible']!r}"
+                )
+        if "pin_enabled" in expect and dialog._pin.isEnabled() is not bool(expect["pin_enabled"]):
+            problems.append(
+                f"pin enabled={dialog._pin.isEnabled()}, expected {expect['pin_enabled']!r}"
+            )
         tag = str(step.get("tag", ""))
         if self._record_assertion("template_library", tag, not problems, "; ".join(problems) or "as expected"):
             logger.warning("OPENCHEM_DRIVE: EXPECT template_library ok[%s]", tag)
         else:
             logger.error("OPENCHEM_DRIVE: EXPECT template_library FAILED[%s] -- %s", tag, "; ".join(problems)[:800])
+
+    def _do_pinned_template(self, step: dict[str, Any]) -> None:
+        """Insert from the pinned-category toolbar through the same template path.
+
+        `{"do": "pinned_template", "category": "Rings", "entry": "Benzene",
+        "expect": {"inserted": true, "undo_delta": 1}}`
+        """
+        import time
+
+        from PySide6.QtWidgets import QApplication
+
+        window = self._window
+        window._sync_pinned_toolbar()
+        QApplication.processEvents()
+        bar = window._pinned_toolbar
+        wanted_cat = str(step.get("category", "")).casefold()
+        wanted_entry = str(step.get("entry", "")).casefold()
+        button = next((item for item in bar._buttons if wanted_cat in item.text().casefold()), None)
+        if button is None:
+            logger.error(
+                "OPENCHEM_DRIVE: pinned_template has no category %r (buttons %s)",
+                step.get("category"),
+                [item.text() for item in bar._buttons],
+            )
+            return
+        action = next(
+            (item for item in button.menu().actions() if wanted_entry in item.text().casefold()),
+            None,
+        )
+        if action is None:
+            logger.error(
+                "OPENCHEM_DRIVE: pinned_template has no entry %r (menu %s)",
+                step.get("entry"),
+                [item.text() for item in button.menu().actions()],
+            )
+            return
+        molecule = window._current_molecule()
+        before_undo = window._undo_stack.count()
+        before_smiles = molecule.canonical_smiles if molecule is not None else ""
+        action.trigger()
+        deadline = time.monotonic() + 8.0
+        while time.monotonic() < deadline:
+            QApplication.processEvents()
+            molecule = window._current_molecule()
+            smiles = molecule.canonical_smiles if molecule is not None else ""
+            if smiles != before_smiles:
+                break
+            time.sleep(0.05)
+        molecule = window._current_molecule()
+        smiles = molecule.canonical_smiles if molecule is not None else ""
+        undo = window._undo_stack.count()
+        logger.warning(
+            "OPENCHEM_DRIVE: pinned_template smiles=%s undo=%s->%s",
+            smiles, before_undo, undo,
+        )
+        expect = step.get("expect")
+        if not expect:
+            return
+        problems: list[str] = []
+        if "smiles_equals" in expect and smiles != expect["smiles_equals"]:
+            problems.append(f"smiles is {smiles!r}, expected {expect['smiles_equals']!r}")
+        if "smiles_contains" in expect and expect["smiles_contains"] not in (smiles or ""):
+            problems.append(f"{expect['smiles_contains']!r} is not in {smiles!r}")
+        if "undo_delta" in expect and undo - before_undo != int(expect["undo_delta"]):
+            problems.append(f"undo {before_undo}->{undo}, expected delta {expect['undo_delta']}")
+        if expect.get("inserted") is True and smiles == before_smiles:
+            problems.append("insert did not change the molecule")
+        tag = str(step.get("tag", ""))
+        if self._record_assertion("pinned_template", tag, not problems, "; ".join(problems) or "as expected"):
+            logger.warning("OPENCHEM_DRIVE: EXPECT pinned_template ok[%s]", tag)
+        else:
+            logger.error("OPENCHEM_DRIVE: EXPECT pinned_template FAILED[%s] -- %s", tag, "; ".join(problems)[:800])
 
     def _do_peptide_sequence(self, step: dict[str, Any]) -> None:
         """The Peptide Sequence window, driven through its real controls.
