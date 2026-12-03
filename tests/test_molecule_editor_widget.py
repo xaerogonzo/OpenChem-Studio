@@ -572,7 +572,7 @@ def test_insert_template_with_an_s_group_replaces_the_canvas_not_add_fragment(qa
     assert backend.replace_calls == [combine_to_the_right(canvas, sru)]
 
 
-def test_insert_template_with_ferrocene_replaces_the_canvas_not_add_fragment(qapp):
+def test_insert_template_with_haptic_sandwiches_replaces_the_canvas_not_add_fragment(qapp):
     from pathlib import Path
 
     from openchem.chem.structure_templates import combine_to_the_right, molblock_for
@@ -581,20 +581,22 @@ def test_insert_template_with_ferrocene_replaces_the_canvas_not_add_fragment(qap
 
     engine, widget, backend = _make_widget()
     canvas = molblock_for(TemplateEntry(id="a", name="a", category_id="x", smiles="C"), engine)
-    ferrocene = (
-        Path(__file__).resolve().parent / "fixtures" / "ketcher" / "ferrocene.mol"
-    ).read_text(encoding="utf-8")
-    backend.load_molblock(canvas)
-    errors = []
-    widget.insert_template_molblock(ferrocene, errors.append)
-    assert errors == [None]
-    assert backend.fragment_calls == []
-    assert backend.replace_calls == [combine_to_the_right(canvas, ferrocene)]
-    combined = Chem.MolFromMolBlock(backend.replace_calls[0], sanitize=False, removeHs=False)
-    assert combined is not None
-    symbols = [a.GetSymbol() for a in combined.GetAtoms()]
-    assert symbols.count("C") >= 11
-    assert "Fe" in symbols
+    fixtures = Path(__file__).resolve().parent / "fixtures" / "ketcher"
+    for name, metal in (("ferrocene.mol", "Fe"), ("cobaltocene.mol", "Co"), ("nickelocene.mol", "Ni")):
+        sandwich = (fixtures / name).read_text(encoding="utf-8")
+        backend.load_molblock(canvas)
+        backend.replace_calls.clear()
+        backend.fragment_calls.clear()
+        errors = []
+        widget.insert_template_molblock(sandwich, errors.append)
+        assert errors == [None], name
+        assert backend.fragment_calls == [], name
+        assert backend.replace_calls == [combine_to_the_right(canvas, sandwich)], name
+        combined = Chem.MolFromMolBlock(backend.replace_calls[0], sanitize=False, removeHs=False)
+        assert combined is not None, name
+        symbols = [a.GetSymbol() for a in combined.GetAtoms()]
+        assert symbols.count("C") >= 11, name
+        assert metal in symbols, name
 
 
 def test_insert_template_with_cisplatin_still_adds_a_fragment(qapp):
