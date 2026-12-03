@@ -42,7 +42,9 @@ MY_TEMPLATES_TITLE = "My Templates"
 
 #: User fragments live in a sidecar, not in library.json.
 MY_FRAGMENTS_ID = "user:fragments"
+#: Display title of that sidecar category.
 MY_FRAGMENTS_TITLE = "Fragments"
+#: Version of the user's fragments.json schema.
 FRAGMENTS_VERSION = 1
 
 #: Version of the user's library.json schema.
