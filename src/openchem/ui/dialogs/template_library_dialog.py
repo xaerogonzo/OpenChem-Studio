@@ -26,9 +26,12 @@ from PySide6.QtWidgets import (
 )
 
 from openchem.chem.engine import ChemistryEngine, InvalidStructureError
+from openchem.chem.fragment_fuse import FragmentAttachError, fragment_molblock_for
 from openchem.chem.structure_templates import import_mol_file, load_shipped, molblock_for
+from openchem.domain.fragment_store import FragmentStore
 from openchem.domain.pinned_category_store import PinnedCategoryStore
 from openchem.domain.structure_template import (
+    MY_FRAGMENTS_ID,
     MY_TEMPLATES_ID,
     TemplateCategory,
     TemplateEntry,
@@ -59,6 +62,7 @@ class TemplateLibraryDialog(QDialog):
         parent: QWidget | None = None,
         store: StructureTemplateStore | None = None,
         pins: PinnedCategoryStore | None = None,
+        fragments: FragmentStore | None = None,
         on_pins_changed: Callable[[], None] | None = None,
     ) -> None:
         super().__init__(parent)
@@ -70,6 +74,7 @@ class TemplateLibraryDialog(QDialog):
         self._engine = engine
         self._store = store if store is not None else StructureTemplateStore()
         self._pins = pins if pins is not None else PinnedCategoryStore(root=self._store._root)
+        self._fragments = fragments if fragments is not None else FragmentStore(root=self._store._root)
         self._on_pins_changed = on_pins_changed
         self._shipped = load_shipped(engine)
         self._entries_by_id: dict[str, TemplateEntry] = {}
@@ -159,6 +164,7 @@ class TemplateLibraryDialog(QDialog):
     def refresh(self) -> None:
         self._shipped = load_shipped(self._engine)
         self._store.load()
+        self._fragments.load()
         self._categories.blockSignals(True)
         self._categories.clear()
         first_leaf: QTreeWidgetItem | None = None
@@ -180,7 +186,7 @@ class TemplateLibraryDialog(QDialog):
         self._update_target()
 
     def _all_categories(self) -> tuple[TemplateCategory, ...]:
-        return (*self._shipped, *self._store.categories())
+        return (*self._shipped, *self._store.categories(), self._fragments.category())
 
     def _visible_category_ids(self, item: QTreeWidgetItem | None) -> set[str]:
         if item is None:
@@ -232,7 +238,11 @@ class TemplateLibraryDialog(QDialog):
             self._preview_view.load(QByteArray())
             return
         try:
-            molblock = molblock_for(entry, self._engine)
+            molblock = (
+                fragment_molblock_for(entry.molblock or "")
+                if entry.kind is TemplateKind.FRAGMENT
+                else molblock_for(entry, self._engine)
+            )
             svg = self._engine.render_2d_svg(molblock, {}, {})
         except (TemplateError, InvalidStructureError) as exc:
             self._status.setText(str(exc))
@@ -287,12 +297,18 @@ class TemplateLibraryDialog(QDialog):
             return
         self._update_target()
         try:
-            molblock = molblock_for(entry, self._engine)
+            if entry.kind is TemplateKind.FRAGMENT:
+                molblock = fragment_molblock_for(entry.molblock or "")
+            else:
+                molblock = molblock_for(entry, self._engine)
         except TemplateError as exc:
             self._status.setText(str(exc))
             return
         self._insert.setEnabled(False)
-        self._editor.insert_template_molblock(molblock, self._insert_finished)
+        if entry.kind is TemplateKind.FRAGMENT:
+            self._editor.attach_fragment_molblock(molblock, self._insert_finished)
+        else:
+            self._editor.insert_template_molblock(molblock, self._insert_finished)
 
     def _insert_finished(self, error: str | None) -> None:
         self._insert.setEnabled(self._selected_entry() is not None)
@@ -334,7 +350,10 @@ class TemplateLibraryDialog(QDialog):
         if entry is None or not entry.category_id.startswith("user:"):
             return
         try:
-            self._store.remove_entry(entry.category_id, entry.id)
+            if entry.kind is TemplateKind.FRAGMENT:
+                self._fragments.remove_entry(entry.id)
+            else:
+                self._store.remove_entry(entry.category_id, entry.id)
         except TemplateError as exc:
             self._status.setText(str(exc))
             return
@@ -359,27 +378,48 @@ class TemplateLibraryDialog(QDialog):
         category_id = f"user:{uuid.uuid4().hex}"
         added: list[TemplateEntry] = []
         skipped: list[tuple[str, str]] = []
+        fragment_added = 0
         for source in sources:
             more, bad = import_mol_file(source, category_id, self._engine)
             added.extend(more)
-            skipped.extend(bad)
-        if not added:
+            for label, reason in bad:
+                if source.suffix.lower() not in {".mol", ".mdl"}:
+                    skipped.append((label, reason))
+                    continue
+                try:
+                    molblock = fragment_molblock_for(source.read_text(encoding="utf-8"))
+                    self._fragments.add_entry(
+                        TemplateEntry(
+                            id=f"{MY_FRAGMENTS_ID}:{uuid.uuid4().hex}",
+                            name=source.stem,
+                            category_id=MY_FRAGMENTS_ID,
+                            molblock=molblock,
+                            kind=TemplateKind.FRAGMENT,
+                        )
+                    )
+                    fragment_added += 1
+                except (TemplateError, FragmentAttachError, OSError):
+                    skipped.append((label, reason))
+        if not added and fragment_added == 0:
             self._status.setText("Nothing could be imported:\n" + "\n".join(f"{n}: {r}" for n, r in skipped))
             return
-        category = TemplateCategory(
-            id=category_id,
-            title=name.strip(),
-            origin=TemplateOrigin.USER,
-            description=f"Imported {len(added)} structure(s).",
-            entries=tuple(added),
-        )
-        try:
-            self._store.add_category(category)
-        except TemplateError as exc:
-            self._status.setText(str(exc))
-            return
+        if added:
+            category = TemplateCategory(
+                id=category_id,
+                title=name.strip(),
+                origin=TemplateOrigin.USER,
+                description=f"Imported {len(added)} structure(s).",
+                entries=tuple(added),
+            )
+            try:
+                self._store.add_category(category)
+            except TemplateError as exc:
+                self._status.setText(str(exc))
+                return
         self.refresh()
         summary = f"Imported {len(added)}."
+        if fragment_added:
+            summary += f" Fragments: {fragment_added}."
         if skipped:
             summary += " Skipped: " + "; ".join(f"{n}: {r}" for n, r in skipped)
         self._status.setText(summary)

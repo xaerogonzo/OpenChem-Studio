@@ -26,6 +26,7 @@ class TemplateKind(Enum):
     """
 
     COMPLETE_MOLECULE = "complete_molecule"
+    FRAGMENT = "fragment"
 
 
 #: The only shipped kind: a complete molecule, never a dummy-atom fragment.
@@ -38,6 +39,13 @@ USER_ID_PREFIX = "user:"
 MY_TEMPLATES_ID = "user:my_templates"
 #: Display title of that category.
 MY_TEMPLATES_TITLE = "My Templates"
+
+#: User fragments live in a sidecar, not in library.json.
+MY_FRAGMENTS_ID = "user:fragments"
+#: Display title of that sidecar category.
+MY_FRAGMENTS_TITLE = "Fragments"
+#: Version of the user's fragments.json schema.
+FRAGMENTS_VERSION = 1
 
 #: Version of the user's library.json schema.
 LIBRARY_VERSION = 1
@@ -173,4 +181,6 @@ def parse_kind(raw: object) -> TemplateKind:
         return TemplateKind.COMPLETE_MOLECULE
     if raw == TemplateKind.COMPLETE_MOLECULE.value:
         return TemplateKind.COMPLETE_MOLECULE
+    if raw == TemplateKind.FRAGMENT.value:
+        return TemplateKind.FRAGMENT
     raise TemplateError(f"unknown template kind: {raw!r}")
