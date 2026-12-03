@@ -1,0 +1,62 @@
+ClF3    psi4=ok
+BrF3    psi4=ok
+ClF5    psi4=ok
+BrF5    psi4=ok
+IF7     psi4=FAILED
+CH3Cl   psi4=ok
+CH3Br   psi4=ok
+CH3F    psi4=ok
+HCl     psi4=ok
+CF4     psi4=ok
+ClF     psi4=ok
+CCl4    psi4=ok
+
+=== per heavy atom: QEq | ORCA Hirshfeld | ORCA Loewdin | Psi4 MBIS | Psi4 Loewdin ===
+ClF3    Cl QEq 0.396  H 0.514  L 0.955  MBIS 0.764  psi4L 0.955
+ClF3    F  QEq -0.139  H -0.225  L -0.370  MBIS -0.313  psi4L -0.370
+ClF3    F  QEq -0.139  H -0.225  L -0.370  MBIS -0.313  psi4L -0.370
+ClF3    F  QEq -0.119  H -0.064  L -0.216  MBIS -0.138  psi4L -0.216
+BrF3    Br QEq 0.542  H 0.584  L 0.908  MBIS 0.902  psi4L 0.908
+BrF3    F  QEq -0.19  H -0.239  L -0.343  MBIS -0.349  psi4L -0.343
+BrF3    F  QEq -0.19  H -0.239  L -0.343  MBIS -0.349  psi4L -0.343
+BrF3    F  QEq -0.161  H -0.106  L -0.223  MBIS -0.204  psi4L -0.223
+ClF5    Cl QEq 0.492  H 0.713  L 1.436  MBIS 1.253  psi4L 1.436
+ClF5    F  QEq -0.082  H -0.084  L -0.223  MBIS -0.176  psi4L -0.223
+ClF5    F  QEq -0.102  H -0.157  L -0.303  MBIS -0.269  psi4L -0.303
+ClF5    F  QEq -0.102  H -0.157  L -0.303  MBIS -0.269  psi4L -0.303
+ClF5    F  QEq -0.102  H -0.157  L -0.303  MBIS -0.269  psi4L -0.303
+ClF5    F  QEq -0.102  H -0.157  L -0.303  MBIS -0.269  psi4L -0.303
+BrF5    Br QEq 0.682  H 0.846  L 1.370  MBIS 1.605  psi4L 1.370
+BrF5    F  QEq -0.113  H -0.090  L -0.194  MBIS -0.234  psi4L -0.194
+BrF5    F  QEq -0.142  H -0.189  L -0.294  MBIS -0.343  psi4L -0.294
+BrF5    F  QEq -0.142  H -0.189  L -0.294  MBIS -0.343  psi4L -0.294
+BrF5    F  QEq -0.142  H -0.189  L -0.294  MBIS -0.343  psi4L -0.294
+BrF5    F  QEq -0.142  H -0.189  L -0.294  MBIS -0.343  psi4L -0.294
+CH3Cl   C  QEq -0.053  H -0.011  L -0.098  MBIS -0.196  psi4L -0.099
+CH3Cl   Cl QEq -0.432  H -0.111  L 0.024  MBIS -0.166  psi4L 0.024
+CH3Br   C  QEq -0.152  H -0.022  L -0.102  MBIS -0.274  psi4L -0.102
+CH3Br   Br QEq -0.342  H -0.106  L 0.011  MBIS -0.142  psi4L 0.011
+CH3F    C  QEq 0.103  H 0.055  L 0.118  MBIS 0.104  psi4L 0.118
+CH3F    F  QEq -0.555  H -0.155  L -0.144  MBIS -0.245  psi4L -0.144
+HCl     Cl QEq -0.312  H -0.137  L -0.047  MBIS -0.286  psi4L -0.047
+CF4     C  QEq 1.645  H 0.405  L 0.191  MBIS 1.228  psi4L 0.191
+CF4     F  QEq -0.411  H -0.101  L -0.048  MBIS -0.307  psi4L -0.048
+CF4     F  QEq -0.411  H -0.101  L -0.048  MBIS -0.307  psi4L -0.048
+CF4     F  QEq -0.411  H -0.101  L -0.048  MBIS -0.307  psi4L -0.048
+CF4     F  QEq -0.411  H -0.101  L -0.048  MBIS -0.307  psi4L -0.048
+ClF     Cl QEq 0.19  H 0.106  L 0.251  MBIS 0.137  psi4L 0.251
+ClF     F  QEq -0.19  H -0.106  L -0.251  MBIS -0.137  psi4L -0.251
+CCl4    Cl QEq -0.207  H -0.044  L 0.096  MBIS -0.054  psi4L 0.097
+CCl4    C  QEq 0.827  H 0.177  L -0.386  MBIS 0.215  psi4L -0.386
+CCl4    Cl QEq -0.207  H -0.044  L 0.096  MBIS -0.054  psi4L 0.097
+CCl4    Cl QEq -0.207  H -0.044  L 0.096  MBIS -0.054  psi4L 0.097
+CCl4    Cl QEq -0.207  H -0.044  L 0.096  MBIS -0.054  psi4L 0.097
+
+=== VERDICT ===
+{
+ "verdict": "INCONCLUSIVE",
+ "problems": [
+  "IF7: Psi4 did not finish"
+ ],
+ "outside": []
+}

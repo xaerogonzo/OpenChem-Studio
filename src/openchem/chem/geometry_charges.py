@@ -225,7 +225,8 @@ REFUSAL_HELD_PH_MESSAGE ="A pH-dependent charge needs a protonation state, which
 #: observation on five molecules, not a validation; the preregistered rule passed only because its ordinary-molecule baseline was 1.24 e off (QEq on the carbon of CF4).
 QEQ_HELD_HYPERVALENT_NOTE = (
     "QEq was not parameterised for a hypervalent halogen. On ClF3, BrF3, ClF5, BrF5 and IF7 its heavy-atom charges came within 0.12 to 0.22 e of ORCA Hirshfeld and 0.94 e of Loewdin, "
-    "so the size depends on the reference. An observation on five molecules, not a validation; the carbon of CF4, an ordinary molecule, is 1.2 e off."
+    "so the size depends on the reference. On ClF3, ClF5 and BrF5, which a second program (Psi4 MBIS and Loewdin) could also partition, the Cl or Br centre charge was below all four reference partitions: treat it as a lower bound. "
+    "An observation on five molecules, not a validation; the carbon of CF4, an ordinary molecule, is 1.2 e off."
 )
 
 #: No 3D conformer: the resolver handed over the drawing, or a flat one.

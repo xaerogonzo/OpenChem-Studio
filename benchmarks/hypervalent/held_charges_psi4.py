@@ -19,6 +19,16 @@ sit inside, and the report prints the width beside every verdict so that is visi
 for the controls. CONSEQUENCE, fixed now: nothing about what ships changes with either outcome; an OUTSIDE adds the named atoms to `geometry_charges.QEQ_HELD_HYPERVALENT_NOTE`, a WITHIN adds MBIS to
 its list of references.
 
+RESULT (run 2026-12-03; `held_charges_psi4_result.txt` and `.json`). **INCONCLUSIVE by the rule above**: Psi4's MBIS refuses iodine (`MBIS incompatible with ECP`: def2-SVP gives iodine an effective core
+potential), so IF7 did not finish. A first run of the script reported all twelve as failed because it looked for Psi4's printed lines in the output file instead of stdout; the parser was fixed and the run
+repeated with no change to the rule. The sanity gate itself held on the eleven that ran: Psi4's Loewdin charges equal ORCA's to 0.001 e on every heavy atom (two programs, one density). POST-HOC READING, labelled
+as such (four stars, no verdict): the Cl or Br CENTRE of ClF3, ClF5 and BrF5 has a QEq charge below all four partitions (0.396, 0.492, 0.682 against lowest-reference 0.514, 0.713, 0.846; MBIS 0.764, 1.253, 1.605
+and Loewdin 0.955, 1.436, 1.370 are higher still), so on these molecules QEq underestimates the centre, the opposite sign to its P and S error in `ACCEPTED_RESULT.md`; BrF3's bromine (0.542 against 0.584 to 0.908) is
+inside the interval, and the fluorines are inside it except ClF3's two equivalent ones (-0.139 against -0.225 to -0.370) and one set of ClF5's. The controls show the same partition spread (CF4's carbon: Hirshfeld
+0.405, MBIS 1.228, Loewdin 0.191, QEq 1.645). CONSEQUENCE: the QEq note on held structures now says the centre charge ran low on three of the four molecules a second program could partition (the preregistered
+consequence of an OUTSIDE verdict was not triggered, since there is no verdict; this sentence is a conservative addition, not a verdict's consequence). IF7 has no MBIS reference; an all-electron iodine basis
+was not tried.
+
     uv run --no-sync python benchmarks/hypervalent/held_charges_psi4.py D:/_scratch/psi4-spike/Scripts/psi4.exe <scratch folder> [--json out.json]
 """
 
@@ -137,8 +147,10 @@ def main(psi4: str, folder: str, json_path: str | None) -> None:
         work = scratch / key
         work.mkdir(exist_ok=True)
         (work / "in.dat").write_text(psi4_input(mol))
-        subprocess.run([psi4, "-i", "in.dat", "-o", "out.dat", "-n", "4"], cwd=work, capture_output=True, timeout=3600)
-        rows[key] = parse_output((work / "out.dat").read_text(errors="replace")) if (work / "out.dat").exists() else None
+        run = subprocess.run([psi4, "-i", "in.dat", "-o", "out.dat", "-n", "4"], cwd=work, capture_output=True, text=True, timeout=3600)
+        # the printed lines are on stdout, Psi4's own statement of success is in the output file: both are needed
+        finished = (work / "out.dat").exists() and "Psi4 exiting successfully" in (work / "out.dat").read_text(errors="replace")
+        rows[key] = parse_output("Psi4 exiting successfully\n" + run.stdout) if finished else None
         orca[key] = {
             "hirshfeld": reference[key]["hirshfeld"],
             "loewdin": reference[key]["loewdin"],
