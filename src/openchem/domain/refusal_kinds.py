@@ -112,6 +112,8 @@ _LIMIT_CODES = (
     # A method defined for closed-shell molecules handed a structure with unpaired electrons (Joback, Hansen, Hueckel;
     # `chem.open_shell`): measured, each returned a number computed as if the molecule were closed-shell.
     "OPEN_SHELL",
+    # A charge method other than QEq handed a held hypervalent structure (no parameters for the centre; `chem.geometry_charges`).
+    "REFUSE_HELD_HYPERVALENT_METHOD",
 )
 
 #: The codes that carry a kind with no producer declaring it. Deliberately

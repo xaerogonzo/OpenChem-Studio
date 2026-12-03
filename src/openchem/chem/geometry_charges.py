@@ -42,6 +42,7 @@ from openchem.chem import open_shell_charges as osc
 from openchem.chem import resonance_forms as rf
 from openchem.chem import typed_eem as te
 from openchem.chem.calculator_options import decimals
+from openchem.chem.checkers.valence import accepted_hypervalent_atoms
 from openchem.chem.geometry_analysis import NoConformerError, _require_conformer
 from openchem.chem.protonation_geometry import (
     PROTONATION_SELECTION_POLICY_VERSION,
@@ -207,6 +208,27 @@ QEQ_SILICON_NOTE = (
     "(Ramachandran et al. 1996) support the sign returned here."
 )
 
+#: A held hypervalent structure (ClF3, BrF3, ClF5, BrF5, IF7, XeF2 ...: the ones RDKit refuses) handed to a charge method other than QEq. Measured 2026-12-03
+#: (`benchmarks/hypervalent/held_charges.py`): Gasteiger is undefined on every atom, the Bultinck and both Ionescu sets have no Cl, Br, I or F parameter, and the two typed
+#: models (Jirouskova 2009, NEEMP 2016) have no hypervalent halogen type and would type the centre as an ordinary halogen WITHOUT refusing, returning a number that
+#: describes a different bonding.
+REFUSE_HELD_HYPERVALENT_METHOD = "REFUSE_HELD_HYPERVALENT_METHOD"
+#: What that refusal says for a method with no parameters; `{method}` is its short name.
+REFUSAL_HELD_METHOD_MESSAGE = (
+    "{method} has no parameters for a hypervalent halogen or noble-gas centre (measured on ClF3, BrF3, ClF5, BrF5 and IF7), so it gives no charges for this structure. "
+    "QEq (Rappé–Goddard) is the one method with parameters for every atom of these molecules; choose it to see charges, with its stated error."
+)
+#: What it says for the pH-dependent mode, which has no protonation state to start from on a held structure.
+REFUSAL_HELD_PH_MESSAGE ="A pH-dependent charge needs a protonation state, which is not defined for this hypervalent structure. Use the as-drawn charges with QEq."
+#: What QEq on a held structure carries as a finding. The numbers are `benchmarks/hypervalent/held_charges_result.txt`: the largest heavy-atom error against ORCA Hirshfeld was 0.221 e
+#: (the centre of ClF5), 0.12 to 0.22 e over the five molecules, and 0.94 e against Loewdin. No QEq parameter set was published for these oxidation states, so this is an
+#: observation on five molecules, not a validation; the preregistered rule passed only because its ordinary-molecule baseline was 1.24 e off (QEq on the carbon of CF4).
+QEQ_HELD_HYPERVALENT_NOTE = (
+    "QEq was not parameterised for a hypervalent halogen. On ClF3, BrF3, ClF5, BrF5 and IF7 its heavy-atom charges came within 0.12 to 0.22 e of ORCA Hirshfeld and 0.94 e of Loewdin, "
+    "so the size depends on the reference. On ClF3, ClF5 and BrF5, which a second program (Psi4 MBIS and Loewdin) could also partition, the Cl or Br centre charge was below all four reference partitions (and the fluorines of ClF3 and ClF5 less negative): treat the centre as a lower bound. "
+    "An observation on five molecules, not a validation; the carbon of CF4, an ordinary molecule, is 1.2 e off."
+)
+
 #: No 3D conformer: the resolver handed over the drawing, or a flat one.
 REFUSE_NO_3D_GEOMETRY = "REFUSE_NO_3D_GEOMETRY"
 #: Hydrogens implied by H counts rather than present as atoms with positions.
@@ -285,6 +307,7 @@ _SHORT = {
     rf.REFUSE_TOO_MANY_RESONANCE_FORMS: "Too many resonance forms",
     rf.REFUSE_NOT_KEKULISABLE: "Cannot be kekulised",
     REFUSE_OUTSIDE_MEASURED_SCOPE: "No Cl, Br or S",
+    REFUSE_HELD_HYPERVALENT_METHOD: "QEq only on this structure",
 }
 
 #: Sigma q must equal the net charge to this. A necessary check, never evidence
@@ -418,11 +441,18 @@ def compute_geometry_charges(mol: Chem.Mol, molecule_uuid: str, parameters: dict
     if open_shell:
         return refuse(rf.REFUSE_UNPAIRED_ELECTRON, open_shell)
 
+    # A structure RDKit refuses (held by the application's own path): QEq is the only method with parameters for it, and nothing here may type its centre as an ordinary halogen.
+    held = bool(accepted_hypervalent_atoms(mol))
+    if held and method != QEQ_RG1991_LAMBDA_HALF_H_EXPERIMENTAL:
+        return refuse(REFUSE_HELD_HYPERVALENT_METHOD, REFUSAL_HELD_METHOD_MESSAGE.format(method=_METHOD_SHORT[method]))
+    if held and mode == AT_PH_MODE:
+        return refuse(REFUSE_HELD_HYPERVALENT_METHOD, REFUSAL_HELD_PH_MESSAGE)
+
     try:
         conformer = _require_conformer(mol)
     except NoConformerError:
         return refuse(REFUSE_NO_3D_GEOMETRY)
-    if any(atom.GetTotalNumHs() > 0 for atom in mol.GetAtoms()):
+    if not held and any(atom.GetTotalNumHs() > 0 for atom in mol.GetAtoms()):  # an unsanitised Mol has no implicit-hydrogen cache; a held structure is built with explicit atoms
         return refuse(REFUSE_IMPLICIT_HYDROGENS)
 
     # The state change comes FIRST, because everything below reads coordinates and the net charge,
@@ -567,6 +597,9 @@ def compute_geometry_charges(mol: Chem.Mol, molecule_uuid: str, parameters: dict
         hypervalent_note = qeq_hypervalent_note(mol)
         if hypervalent_note:
             computed["hypervalent_note"] = hypervalent_note
+        if held:
+            computed["held_hypervalent_note"] = QEQ_HELD_HYPERVALENT_NOTE
+            computed["summary"] = QEQ_HELD_HYPERVALENT_NOTE
     elif method in IONESCU_SCHEMES:
         scheme = IONESCU_SCHEMES[method]
         model = ce.ionescu_parameters()[scheme]

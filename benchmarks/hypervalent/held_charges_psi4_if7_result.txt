@@ -1,0 +1,59 @@
+ORCA IF7 all-electron: ok
+Psi4 IF7 all-electron: ok
+
+=== IF7 (all-electron iodine): QEq | ORCA Hirshfeld | ORCA Loewdin | Psi4 MBIS | Psi4 Loewdin ===
+I  QEq 1.114  H 1.035  L 1.653  MBIS 2.894  psi4L 1.652
+F  QEq -0.165  H -0.091  L -0.190  MBIS -0.379  psi4L -0.190
+F  QEq -0.165  H -0.091  L -0.190  MBIS -0.379  psi4L -0.190
+F  QEq -0.157  H -0.170  L -0.255  MBIS -0.427  psi4L -0.254
+F  QEq -0.157  H -0.171  L -0.255  MBIS -0.427  psi4L -0.254
+F  QEq -0.157  H -0.171  L -0.255  MBIS -0.427  psi4L -0.254
+F  QEq -0.157  H -0.170  L -0.255  MBIS -0.427  psi4L -0.254
+F  QEq -0.157  H -0.171  L -0.255  MBIS -0.427  psi4L -0.254
+
+=== AMENDED VERDICT (all five stars) ===
+{
+ "verdict": "OUTSIDE",
+ "problems": [],
+ "outside": [
+  "ClF3 atom 0: QEq 0.396 below 0.514",
+  "ClF3 atom 1: QEq -0.139 above -0.225",
+  "ClF3 atom 2: QEq -0.139 above -0.225",
+  "ClF5 atom 0: QEq 0.492 below 0.713",
+  "ClF5 atom 2: QEq -0.102 above -0.157",
+  "ClF5 atom 3: QEq -0.102 above -0.157",
+  "ClF5 atom 4: QEq -0.102 above -0.157",
+  "ClF5 atom 5: QEq -0.102 above -0.157",
+  "BrF5 atom 0: QEq 0.682 below 0.846"
+ ],
+ "widths": {
+  "ClF3:0": 0.441,
+  "ClF3:1": 0.145,
+  "ClF3:2": 0.145,
+  "ClF3:3": 0.152,
+  "BrF3:0": 0.324,
+  "BrF3:1": 0.11,
+  "BrF3:2": 0.11,
+  "BrF3:3": 0.117,
+  "ClF5:0": 0.723,
+  "ClF5:1": 0.14,
+  "ClF5:2": 0.146,
+  "ClF5:3": 0.146,
+  "ClF5:4": 0.146,
+  "ClF5:5": 0.146,
+  "BrF5:0": 0.759,
+  "BrF5:1": 0.144,
+  "BrF5:2": 0.154,
+  "BrF5:3": 0.154,
+  "BrF5:4": 0.154,
+  "BrF5:5": 0.154,
+  "IF7:0": 1.86,
+  "IF7:1": 0.289,
+  "IF7:2": 0.289,
+  "IF7:3": 0.257,
+  "IF7:4": 0.257,
+  "IF7:5": 0.257,
+  "IF7:6": 0.257,
+  "IF7:7": 0.257
+ }
+}

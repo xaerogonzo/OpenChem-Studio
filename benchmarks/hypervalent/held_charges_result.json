@@ -1,0 +1,360 @@
+{
+ "verdicts": {
+  "hirshfeld:gasteiger": {
+   "verdict": "INCONCLUSIVE",
+   "E_stars": null,
+   "E_controls": 0.15404248447152363,
+   "refused_stars": []
+  },
+  "hirshfeld:eem_bultinck2002_part1": {
+   "verdict": "INCONCLUSIVE",
+   "E_stars": null,
+   "E_controls": 0.4519822410973832,
+   "refused_stars": [
+    "ClF3",
+    "BrF3",
+    "ClF5",
+    "BrF5",
+    "IF7"
+   ]
+  },
+  "hirshfeld:qeq_rg1991_lambda_half_h_experimental": {
+   "verdict": "PASS",
+   "E_stars": 0.2209697698732443,
+   "E_controls": 1.2397106355092322,
+   "refused_stars": []
+  },
+  "hirshfeld:eem_ionescu2013_e_mpa_631gs_gas": {
+   "verdict": "INCONCLUSIVE",
+   "E_stars": null,
+   "E_controls": null,
+   "refused_stars": [
+    "ClF3",
+    "BrF3",
+    "ClF5",
+    "BrF5",
+    "IF7"
+   ]
+  },
+  "hirshfeld:eem_ionescu2013_e_mpa_631gss_gas": {
+   "verdict": "INCONCLUSIVE",
+   "E_stars": null,
+   "E_controls": null,
+   "refused_stars": [
+    "ClF3",
+    "BrF3",
+    "ClF5",
+    "BrF5",
+    "IF7"
+   ]
+  },
+  "loewdin:gasteiger": {
+   "verdict": "INCONCLUSIVE",
+   "E_stars": null,
+   "E_controls": 0.6513992112875353,
+   "refused_stars": []
+  },
+  "loewdin:eem_bultinck2002_part1": {
+   "verdict": "INCONCLUSIVE",
+   "E_stars": null,
+   "E_controls": 0.6666012410973832,
+   "refused_stars": [
+    "ClF3",
+    "BrF3",
+    "ClF5",
+    "BrF5",
+    "IF7"
+   ]
+  },
+  "loewdin:qeq_rg1991_lambda_half_h_experimental": {
+   "verdict": "PASS",
+   "E_stars": 0.9441567698732443,
+   "E_controls": 1.4543296355092323,
+   "refused_stars": []
+  },
+  "loewdin:eem_ionescu2013_e_mpa_631gs_gas": {
+   "verdict": "INCONCLUSIVE",
+   "E_stars": null,
+   "E_controls": null,
+   "refused_stars": [
+    "ClF3",
+    "BrF3",
+    "ClF5",
+    "BrF5",
+    "IF7"
+   ]
+  },
+  "loewdin:eem_ionescu2013_e_mpa_631gss_gas": {
+   "verdict": "INCONCLUSIVE",
+   "E_stars": null,
+   "E_controls": null,
+   "refused_stars": [
+    "ClF3",
+    "BrF3",
+    "ClF5",
+    "BrF5",
+    "IF7"
+   ]
+  }
+ },
+ "orca": {
+  "ClF3": {
+   "key": "ClF3",
+   "input_sha1": "b0b21a8885d3",
+   "hftyp": "RHF",
+   "s_squared": null,
+   "charge_sum": -8.00000000000245e-05,
+   "problems": [],
+   "hirshfeld": [
+    0.513836,
+    -0.224797,
+    -0.224788,
+    -0.064331
+   ],
+   "loewdin": [
+    0.955084,
+    -0.369559,
+    -0.369505,
+    -0.216019
+   ]
+  },
+  "BrF3": {
+   "key": "BrF3",
+   "input_sha1": "fc4eb12a430f",
+   "hftyp": "RHF",
+   "s_squared": null,
+   "charge_sum": -1.4999999999945612e-05,
+   "problems": [],
+   "hirshfeld": [
+    0.584447,
+    -0.23947,
+    -0.23943,
+    -0.105562
+   ],
+   "loewdin": [
+    0.908182,
+    -0.342659,
+    -0.342613,
+    -0.22291
+   ]
+  },
+  "ClF5": {
+   "key": "ClF5",
+   "input_sha1": "cac384e5ef99",
+   "hftyp": "RHF",
+   "s_squared": null,
+   "charge_sum": 1.0000000000148779e-06,
+   "problems": [],
+   "hirshfeld": [
+    0.712684,
+    -0.083521,
+    -0.157301,
+    -0.157268,
+    -0.15733,
+    -0.157263
+   ],
+   "loewdin": [
+    1.435871,
+    -0.223188,
+    -0.303142,
+    -0.303181,
+    -0.303186,
+    -0.303173
+   ]
+  },
+  "BrF5": {
+   "key": "BrF5",
+   "input_sha1": "b7a2dfb37ad8",
+   "hftyp": "RHF",
+   "s_squared": null,
+   "charge_sum": 2.099999999996549e-05,
+   "problems": [],
+   "hirshfeld": [
+    0.846424,
+    -0.089778,
+    -0.189158,
+    -0.189142,
+    -0.189173,
+    -0.189152
+   ],
+   "loewdin": [
+    1.370293,
+    -0.194495,
+    -0.293938,
+    -0.293941,
+    -0.293966,
+    -0.293953
+   ]
+  },
+  "IF7": {
+   "key": "IF7",
+   "input_sha1": "67956c046532",
+   "hftyp": "RHF",
+   "s_squared": null,
+   "charge_sum": 0.00019199999999999773,
+   "problems": [],
+   "hirshfeld": [
+    0.99744,
+    -0.083913,
+    -0.083907,
+    -0.165844,
+    -0.165892,
+    -0.165896,
+    -0.165862,
+    -0.165934
+   ],
+   "loewdin": [
+    2.004919,
+    -0.24129,
+    -0.241319,
+    -0.304454,
+    -0.304474,
+    -0.304475,
+    -0.304445,
+    -0.304462
+   ]
+  },
+  "CH3Cl": {
+   "key": "CH3Cl",
+   "input_sha1": "84d7473461b7",
+   "hftyp": "RHF",
+   "s_squared": null,
+   "charge_sum": -1.999999999991592e-06,
+   "problems": [],
+   "hirshfeld": [
+    -0.011438,
+    -0.110742,
+    0.04073,
+    0.040728,
+    0.04072
+   ],
+   "loewdin": [
+    -0.098397,
+    0.023877,
+    0.024845,
+    0.024847,
+    0.024827
+   ]
+  },
+  "CH3Br": {
+   "key": "CH3Br",
+   "input_sha1": "d86ee26264c5",
+   "hftyp": "RHF",
+   "s_squared": null,
+   "charge_sum": -2.0000000000054696e-06,
+   "problems": [],
+   "hirshfeld": [
+    -0.022346,
+    -0.106048,
+    0.042797,
+    0.042794,
+    0.042801
+   ],
+   "loewdin": [
+    -0.101684,
+    0.011442,
+    0.030086,
+    0.030077,
+    0.030079
+   ]
+  },
+  "CH3F": {
+   "key": "CH3F",
+   "input_sha1": "001ff1d22761",
+   "hftyp": "RHF",
+   "s_squared": null,
+   "charge_sum": 3.999999999983184e-06,
+   "problems": [],
+   "hirshfeld": [
+    0.054845,
+    -0.155236,
+    0.033467,
+    0.033463,
+    0.033465
+   ],
+   "loewdin": [
+    0.117974,
+    -0.143614,
+    0.008545,
+    0.008547,
+    0.008549
+   ]
+  },
+  "HCl": {
+   "key": "HCl",
+   "input_sha1": "24fed83f15be",
+   "hftyp": "RHF",
+   "s_squared": null,
+   "charge_sum": -1.000000000001e-06,
+   "problems": [],
+   "hirshfeld": [
+    -0.137117,
+    0.137116
+   ],
+   "loewdin": [
+    -0.047066,
+    0.047066
+   ]
+  },
+  "CF4": {
+   "key": "CF4",
+   "input_sha1": "24f4563259a7",
+   "hftyp": "RHF",
+   "s_squared": null,
+   "charge_sum": -1.5000000000028879e-05,
+   "problems": [],
+   "hirshfeld": [
+    0.405394,
+    -0.101345,
+    -0.101356,
+    -0.101364,
+    -0.101344
+   ],
+   "loewdin": [
+    0.190775,
+    -0.04768,
+    -0.047696,
+    -0.047724,
+    -0.047675
+   ]
+  },
+  "ClF": {
+   "key": "ClF",
+   "input_sha1": "109b778094b9",
+   "hftyp": "RHF",
+   "s_squared": null,
+   "charge_sum": 7.999999999994123e-06,
+   "problems": [],
+   "hirshfeld": [
+    0.105778,
+    -0.10577
+   ],
+   "loewdin": [
+    0.250743,
+    -0.250743
+   ]
+  },
+  "CCl4": {
+   "key": "CCl4",
+   "input_sha1": "38a40fc2bc15",
+   "hftyp": "RHF",
+   "s_squared": null,
+   "charge_sum": 2.000000000008939e-06,
+   "problems": [],
+   "hirshfeld": [
+    -0.044311,
+    0.177269,
+    -0.04432,
+    -0.044312,
+    -0.044324
+   ],
+   "loewdin": [
+    0.096431,
+    -0.385714,
+    0.096428,
+    0.096431,
+    0.096424
+   ]
+  }
+ }
+}
