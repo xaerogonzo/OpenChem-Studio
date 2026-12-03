@@ -1,0 +1,2 @@
+### The reply check no longer reads an offer as a claim that a card is waiting
+- A reply such as "I can request this, which would create a preview card on your screen for you to approve" is what WOULD happen, not what is showing; found on the second live run of the Claude CLI. A sentence with would, could, can, might or if is no longer a waiting-approval claim. Also adds `benchmarks/visual/ai_live_claude_cli_approval.json` and records the repeat runs and the Cursor isolation re-check in the roadmap handoff and the bridge doc.

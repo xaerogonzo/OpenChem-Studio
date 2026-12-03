@@ -43,7 +43,8 @@ class Finding:
 
 
 #: A word that turns a sentence about a waiting preview into a denial of one. A live reply said "There is no current preview waiting for your approval": the same words, the opposite claim.
-_NEGATION = re.compile(r"\b(?:no|not|nothing|none|never|without)\b|n't\b", re.IGNORECASE)
+#: Another (the Claude CLI, 2026-12-03) offered "I can request this, which would create a preview card on your screen for you to approve": what WOULD happen, not what is showing, so the offer words count too.
+_NEGATION = re.compile(r"\b(?:no|not|nothing|none|never|without|would|could|can|might|if)\b|n't\b", re.IGNORECASE)
 _SENTENCE_START = re.compile(r"[.!?\n]")
 
 

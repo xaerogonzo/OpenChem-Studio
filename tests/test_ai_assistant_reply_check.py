@@ -44,6 +44,7 @@ def test_a_present_tense_claim_that_something_waits_is_recognised(sentence):
     "The job is not waiting for approval; it was never prepared.",
     "No preview is on your screen.",
     "I haven't left a preview on your screen.",
+    "I can request this, which would create a preview card on your screen for you to approve, just like the single-point job.",
 ])
 def test_conditional_and_unrelated_sentences_are_not_claims(sentence):
     assert not claims_a_waiting_approval(sentence), sentence
