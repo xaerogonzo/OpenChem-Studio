@@ -52,9 +52,9 @@ DEFAULT_TEMPERATURE_K = 300.0
 DEFAULT_FRAME_INTERVAL = 10
 
 
-#: The largest force (kcal/mol/A) the starting structure may feel and still be integrated. Measured 2026-12-02 through the application's own conformer: every molecule tried, hypervalent ones included
-#: (PF5, PCl5, IF5, SF4), had a largest force under 100, while UFF gave the iodine(III) of PIDA and of PhICl2 3 to 5 x 10^9 (the whole of it on the iodine and its two ligand atoms), which no
-#: timestep can integrate: PIDA failed "unstable at 2 fs" and would at 0.01 fs. The bound sits far above any real starting structure and far below that.
+# The largest force (kcal/mol/A) the starting structure may feel and still be integrated. Measured 2026-12-02 through the application's own conformer: every molecule tried, hypervalent ones included
+# (PF5, PCl5, IF5, SF4), had a largest force under 100, while UFF gave the iodine(III) of PIDA and of PhICl2 3 to 5 x 10^9 (the whole of it on the iodine and its two ligand atoms), which no
+# timestep can integrate: PIDA failed "unstable at 2 fs" and would at 0.01 fs. The bound sits far above any real starting structure and far below that.
 MAX_STARTING_FORCE = 1.0e6
 
 
