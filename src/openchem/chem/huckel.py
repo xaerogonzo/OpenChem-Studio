@@ -70,6 +70,8 @@ class HuckelResult:
     total_pi_energy: float  # in beta
     homo: float | None
     lumo: float | None
+    #: Molecule atom index -> |c|^2 of the singly occupied orbital, for an odd pi-electron count (a radical); None for an even one.
+    spin_density: dict[int, float] | None = None
 
     @property
     def homo_lumo_gap(self) -> float | None:
@@ -87,6 +89,8 @@ def pi_system_atoms(mol: Chem.Mol) -> list[int]:
     for atom in mol.GetAtoms():
         if atom.GetAtomicNum() == 6 and atom.GetNumRadicalElectrons() == 1:
             indices.add(atom.GetIdx())
+    for nitrogen, oxygen in nitroxide_groups(mol):  # the N-O. pi pair: neither is in a double bond
+        indices.update((nitrogen, oxygen))
     for atom in mol.GetAtoms():
         if atom.GetIsAromatic():
             indices.add(atom.GetIdx())
@@ -95,6 +99,37 @@ def pi_system_atoms(mol: Chem.Mol) -> list[int]:
             indices.add(bond.GetBeginAtomIdx())
             indices.add(bond.GetEndAtomIdx())
     return sorted(indices)
+
+
+# Streitwieser, Molecular Orbital Theory for Organic Chemists (1961), Table 3 (p. 135), for the nitroxide group R2N-O. only: the amine-type
+# (two-electron) nitrogen h = 1.5 with k(C-N) = 0.8, the one-electron oxygen h = 1.0, and k(N-O) = 0.7. Taken as printed and fixed in
+# `benchmarks/open_shell/huckel_nitroxide.py` BEFORE the comparison with ORCA was run; no value was adjusted afterwards. alpha_X = alpha + h*beta,
+# beta_CX = k*beta, in the same sign convention as the carbon-only matrix (a larger x is a more stable orbital).
+NITROXIDE_H_N = 1.5
+NITROXIDE_H_O = 1.0
+NITROXIDE_K_CN = 0.8
+NITROXIDE_K_NO = 0.7
+
+
+def nitroxide_groups(mol: Chem.Mol) -> list[tuple[int, int]]:
+    """(nitrogen, oxygen) atom indices of every nitroxide R2N-O. in the structure: a neutral oxygen with one radical electron and one single bond,
+    to a neutral three-coordinate non-aromatic nitrogen that carries no radical electron."""
+    groups: list[tuple[int, int]] = []
+    for atom in mol.GetAtoms():
+        if atom.GetAtomicNum() != 8 or atom.GetNumRadicalElectrons() != 1 or atom.GetFormalCharge() != 0 or atom.GetTotalDegree() != 1:
+            continue
+        neighbour = atom.GetNeighbors()[0]
+        bond = mol.GetBondBetweenAtoms(atom.GetIdx(), neighbour.GetIdx())
+        if (
+            neighbour.GetAtomicNum() == 7
+            and neighbour.GetFormalCharge() == 0
+            and not neighbour.GetIsAromatic()
+            and neighbour.GetNumRadicalElectrons() == 0
+            and neighbour.GetTotalDegree() == 3
+            and bond.GetBondType() == Chem.BondType.SINGLE
+        ):
+            groups.append((neighbour.GetIdx(), atom.GetIdx()))
+    return groups
 
 
 def solve_huckel(mol: Chem.Mol, pi_electrons: int | None = None) -> HuckelResult | None:
@@ -110,13 +145,27 @@ def solve_huckel(mol: Chem.Mol, pi_electrons: int | None = None) -> HuckelResult
 
     size = len(indices)
     hamiltonian = np.zeros((size, size))
+    nitroxides = nitroxide_groups(mol)
+    nitroxide_n = {n for n, _ in nitroxides}
+    nitroxide_o = {o for _, o in nitroxides}
+    for index in nitroxide_n:
+        hamiltonian[position[index]][position[index]] = NITROXIDE_H_N
+    for index in nitroxide_o:
+        hamiltonian[position[index]][position[index]] = NITROXIDE_H_O
     for bond in mol.GetBonds():
         begin, end = bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()
         if begin in position and end in position:
             # Off-diagonal = beta for bonded pi centres, 0 otherwise; the
-            # diagonal (alpha) is taken as the zero of energy.
-            hamiltonian[position[begin]][position[end]] = 1.0
-            hamiltonian[position[end]][position[begin]] = 1.0
+            # diagonal (alpha) is taken as the zero of energy, except on the
+            # nitroxide's own N and O (Streitwieser's h and k above).
+            if {begin, end} & nitroxide_o:
+                weight = NITROXIDE_K_NO
+            elif {begin, end} & nitroxide_n:
+                weight = NITROXIDE_K_CN
+            else:
+                weight = 1.0
+            hamiltonian[position[begin]][position[end]] = weight
+            hamiltonian[position[end]][position[begin]] = weight
 
     eigenvalues, eigenvectors = np.linalg.eigh(hamiltonian)
     order = np.argsort(eigenvalues)[::-1]  # most stable (largest x) first
@@ -129,7 +178,8 @@ def solve_huckel(mol: Chem.Mol, pi_electrons: int | None = None) -> HuckelResult
     # cation got 7 instead of 6, so neither showed the closed 6-electron
     # shell that makes them aromatic -- on exactly the species someone
     # would use to check a Huckel implementation.
-    electrons = (size - Chem.GetFormalCharge(mol)) if pi_electrons is None else pi_electrons
+    # A nitroxide's amine-type nitrogen gives its lone pair to the pi system: two electrons, not one.
+    electrons = (size + len(nitroxide_n) - Chem.GetFormalCharge(mol)) if pi_electrons is None else pi_electrons
     electrons = max(0, min(electrons, 2 * size))
     occupations: list[int] = []
     remaining = electrons
@@ -155,6 +205,8 @@ def solve_huckel(mol: Chem.Mol, pi_electrons: int | None = None) -> HuckelResult
     empty = [i for i, occupation in enumerate(occupations) if occupation == 0]
     homo = float(eigenvalues[occupied[-1]]) if occupied else None
     lumo = float(eigenvalues[empty[0]]) if empty else None
+    singly = [i for i, occupation in enumerate(occupations) if occupation == 1]
+    spin = {indices[slot]: float(eigenvectors[slot, singly[0]] ** 2) for slot in range(size)} if len(singly) == 1 else None
 
     return HuckelResult(
         atom_indices=indices,
@@ -165,11 +217,14 @@ def solve_huckel(mol: Chem.Mol, pi_electrons: int | None = None) -> HuckelResult
         total_pi_energy=total_energy,
         homo=homo,
         lumo=lumo,
+        spin_density=spin,
     )
 
 
 def _heteroatoms_present(mol: Chem.Mol, indices: list[int]) -> bool:
-    return any(mol.GetAtomWithIdx(index).GetSymbol() != "C" for index in indices)
+    """Whether the pi system holds a non-carbon atom that is NOT a nitroxide's own N or O (those carry real parameters)."""
+    parametrised = {atom for pair in nitroxide_groups(mol) for atom in pair}
+    return any(mol.GetAtomWithIdx(index).GetSymbol() != "C" and index not in parametrised for index in indices)
 
 
 _NO_PI_SYSTEM = (
@@ -179,21 +234,33 @@ _NO_PI_SYSTEM = (
 
 _OPEN_SHELL = (
     "Simple Huckel gives one pi electron to each pi centre, which is right for a carbon radical centre (benzyl, "
-    "allyl) and not for a radical on a heteroatom (a nitroxide, NO, O2) or a carbene, whose pi electrons are not "
-    "one per centre. A structure with such an atom is refused rather than given a pi system without it."
+    "allyl) and, with Streitwieser's parameters, for a nitroxide R2N-O., but not for a radical on any other heteroatom "
+    "(NO, O2) or a carbene, whose pi electrons are not one per centre. A structure with such an atom, or a nitroxide "
+    "beside a second radical, is refused rather than given a pi system without it."
 )
 
 
 def open_shell_refusal(mol: Chem.Mol) -> bool:
     """Does the structure carry unpaired electrons the one-electron-per-centre rule cannot place?
 
-    A carbon with exactly one radical electron is a pi centre (see `pi_system_atoms`); any other radical atom is not.
+    A carbon with exactly one radical electron is a pi centre (see `pi_system_atoms`), and so is the oxygen of a nitroxide (it has real parameters,
+    `nitroxide_groups`); any other radical atom is not. A nitroxide together with a second radical centre is refused too: the occupation rule
+    fills an even electron count as a closed shell, which would be wrong for two unpaired electrons.
     """
+    nitroxide_oxygens = {oxygen for _, oxygen in nitroxide_groups(mol)}
+    radical_atoms = [atom for atom in mol.GetAtoms() if atom.GetNumRadicalElectrons()]
+    if nitroxide_oxygens and len(radical_atoms) > len(nitroxide_oxygens):
+        return True
     return any(
-        atom.GetNumRadicalElectrons() and not (atom.GetAtomicNum() == 6 and atom.GetNumRadicalElectrons() == 1)
-        for atom in mol.GetAtoms()
+        atom.GetIdx() not in nitroxide_oxygens and not (atom.GetAtomicNum() == 6 and atom.GetNumRadicalElectrons() == 1)
+        for atom in radical_atoms
     )
 
+
+_NITROXIDE_NOTE = (
+    "Note: the nitroxide N and O use Streitwieser's Table 3 values (h 1.5 and 1.0, k 0.8 and 0.7), taken as printed; the spin density is the "
+    "singly occupied orbital's square, a pi-only simple-Huckel figure, not a computed spin population."
+)
 
 _HETEROATOM_CAVEAT = (
     "Note: simple Huckel treats every pi centre as an identical carbon. This molecule "
@@ -252,6 +319,15 @@ def compute_huckel_analysis(
         "Orbital energies (beta): "
         + ", ".join(f"{value:+.{places}f}" for value in result.orbital_energies)
     )
+    if result.spin_density is not None:
+        shown = ", ".join(
+            f"{target.GetAtomWithIdx(index).GetSymbol()}{index + 1} {value:.{places}f}"
+            for index, value in sorted(result.spin_density.items())
+            if value >= 0.005
+        )
+        lines.append(f"Spin density of the singly occupied orbital (atom, |c|^2): {shown}")
+    if nitroxide_groups(target):
+        lines.append(_NITROXIDE_NOTE)
     lines.extend(microspecies_note(parameters))
     if _heteroatoms_present(target, result.atom_indices):
         lines.append(_HETEROATOM_CAVEAT)
