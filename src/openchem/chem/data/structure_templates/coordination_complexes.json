@@ -1,7 +1,7 @@
 {
   "id": "coordination_complexes",
   "title": "Coordination complexes",
-  "description": "Connected square-planar platinum drawings (dative N/O to Pt) insert with addFragment. Ferrocene is the explicit Fe-C sandwich molblock; Insert loads a combined document with setMolecule because addFragment empties it. Other haptic metallocenes stay out.",
+  "description": "Connected square-planar platinum drawings (dative N/O to Pt) insert with addFragment. Ferrocene, cobaltocene, and nickelocene are connected haptic sandwich molblocks; Insert loads a combined document with setMolecule because addFragment empties them. Ruthenocene and substituted sandwiches stay out.",
   "entries": [
     {
       "id": "coordination_complexes.cisplatin",
@@ -67,6 +67,28 @@
         "iron"
       ],
       "description": "Bis(cyclopentadienyl)iron. Connected drawing with ten Fe-C bonds. Insert keeps this via combined-document setMolecule (2026-12-01); addFragment still returns an empty molfile."
+    },
+    {
+      "id": "coordination_complexes.cobaltocene",
+      "name": "Cobaltocene",
+      "molblock": "\n     RDKit          2D\n\n 11 20  0  0  0  0  0  0  0  0999 V2000\n   -1.8500   -1.1500    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n   -0.7563   -0.3554    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n   -1.1740    0.9304    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n   -2.5260    0.9304    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n   -2.9437   -0.3554    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    0.0000    0.0000    0.0000 Co  0  0  0  0  0 10  0  0  0  0  0  0\n    2.5260   -0.9304    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    2.9437    0.3554    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    1.8500    1.1500    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    0.7563    0.3554    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    1.1740   -0.9304    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n  1  2  1  0\n  2  3  1  0\n  3  4  1  0\n  4  5  1  0\n  5  6  1  0\n  6  7  1  0\n  7  8  1  0\n  8  9  1  0\n  9 10  1  0\n 10 11  1  0\n  5  1  1  0\n  8  6  1  0\n  6  1  1  0\n 11  7  1  0\n  6  2  1  0\n  6  3  1  0\n  6  4  1  0\n  9  6  1  0\n 10  6  1  0\n 11  6  1  0\nM  END\n",
+      "tags": [
+        "cobaltocene",
+        "metallocene",
+        "cobalt"
+      ],
+      "description": "Bis(cyclopentadienyl)cobalt. Connected haptic drawing (C10H10Co, charge 0, no explicit radical on the metal) with ten Co-C bonds. Not PubChem CID 92884 disconnected ion-pair SMILES (InChIKey ILZSSCVGGYJLOG-UHFFFAOYSA-N). The connected representation matches ChEBI CHEBI:30678 (PXFGMRZPRDJDEK-UHFFFAOYSA-N). Insert keeps this via combined-document setMolecule."
+    },
+    {
+      "id": "coordination_complexes.nickelocene",
+      "name": "Nickelocene",
+      "molblock": "\n     RDKit          2D\n\n 11 20  0  0  0  0  0  0  0  0999 V2000\n   -1.8500   -1.1500    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n   -0.7563   -0.3554    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n   -1.1740    0.9304    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n   -2.5260    0.9304    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n   -2.9437   -0.3554    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    0.0000    0.0000    0.0000 Ni  0  0  0  0  0 10  0  0  0  0  0  0\n    2.5260   -0.9304    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    2.9437    0.3554    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    1.8500    1.1500    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    0.7563    0.3554    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    1.1740   -0.9304    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n  1  2  1  0\n  2  3  1  0\n  3  4  1  0\n  4  5  1  0\n  5  6  1  0\n  6  7  1  0\n  7  8  1  0\n  8  9  1  0\n  9 10  1  0\n 10 11  1  0\n  5  1  1  0\n  8  6  1  0\n  6  1  1  0\n 11  7  1  0\n  6  2  1  0\n  6  3  1  0\n  6  4  1  0\n  9  6  1  0\n 10  6  1  0\n 11  6  1  0\nM  END\n",
+      "tags": [
+        "nickelocene",
+        "metallocene",
+        "nickel"
+      ],
+      "description": "Bis(cyclopentadienyl)nickel. Connected haptic drawing (C10H10Ni, charge 0, no explicit radical on the metal) with ten Ni-C bonds. Not PubChem CID 62390 disconnected ion-pair SMILES (InChIKey KZPXREABEBSAQM-UHFFFAOYSA-N). The connected representation matches ChEBI CHEBI:30679 (FOOKRXHSBKEWSE-UHFFFAOYSA-N). Insert keeps this via combined-document setMolecule."
     }
   ]
 }

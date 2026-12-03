@@ -141,7 +141,8 @@ def combine_to_the_right(canvas_molblock: str, template_molblock: str) -> str:
     Measured 2026-11-30: RDKit ``CombineMols`` keeps SRU/SUP ``M  STY`` lines
     (including the SAL atom remap). Ketcher ``addFragment`` drops them.
     Measured 2026-12-01: the same combined document keeps ferrocene's ten
-    Fe–C bonds; ``addFragment`` returns an empty molfile.
+    Fe–C bonds; ``addFragment`` returns an empty molfile. Measured 2026-12-02:
+    cobaltocene and nickelocene take the same path.
     ``setMolecule`` of this combined document is the insert that keeps them.
     """
     if not canvas_molblock.strip():

@@ -195,7 +195,7 @@ Biosynthetic class uses Aniszewski 2015 as a **definitional framework** (true / 
 
 ## Organometallics and coordination
 
-Seven research records require a coordination representation. PubChem ion SMILES stay `editor_eligible` false. Display tests **have** been run (2026-11-15 and 2026-11-21, `tests/test_ketcher_coordination_roundtrip.py`): Ketcher `setMolecule` keeps connected cisplatin, transplatin, carboplatin, oxaliplatin, cis-[PtCl2(en)], and ferrocene; `addFragment` (Insert) keeps the five square-planar Pt drawings and returns an empty molfile for haptic ferrocene. Those five Pt drawings and ferrocene ship under `coordination_complexes` (ferrocene Insert uses combined-document `setMolecule`). Other haptic metallocenes stay unshipped.
+Seven research records require a coordination representation. PubChem ion SMILES stay `editor_eligible` false. Display tests **have** been run (2026-11-15, 2026-11-21, and 2026-12-02, `tests/test_ketcher_coordination_roundtrip.py`): Ketcher `setMolecule` keeps connected cisplatin, transplatin, carboplatin, oxaliplatin, cis-[PtCl2(en)], ferrocene, cobaltocene, and nickelocene; `addFragment` (Insert) keeps the five square-planar Pt drawings and returns an empty molfile for haptic sandwiches. Those five Pt drawings and the three unsubstituted sandwiches ship under `coordination_complexes` (haptic Insert uses combined-document `setMolecule`). The Co/Ni catalog entries are the connected fixtures, not the inventory's disconnected PubChem SMILES. Ruthenocene and ferrocenecarboxylic acid stay unshipped.
 
 ## Open questions
 
