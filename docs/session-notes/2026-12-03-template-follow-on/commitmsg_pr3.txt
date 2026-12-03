@@ -1,0 +1,3 @@
+Fuse a one-dummy fragment at the selected canvas atom.
+
+Ketcher addFragment leaves *. Attach uses RDKit fuse then replace_document. User fragments live in fragments.json so library.json stays complete molecules only.

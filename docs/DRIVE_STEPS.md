@@ -369,6 +369,9 @@ The `OPENCHEM_DRIVE` step catalogue, moved out of [`CLAUDE.md`](../CLAUDE.md) on
     {"do": "pinned_template", "category": "Rings", "entry": "Benzene",
      "expect": {"inserted": true, "undo_delta": 1}}
                                           the Qt pinned-category toolbar: pick a pinned shipped category menu and insert through `insert_template_molblock`.
+    {"do": "attach_fragment", "atom": 0, "path": "tests/fixtures/ketcher/methyl_fragment.mol",
+     "expect": {"smiles_equals": "Cc1ccccc1", "undo_delta": 1}}
+                                          fuse a one-dummy fixture at a molfile atom through `attach_fragment_molblock` (not `insert_template_molblock`).
                                           The window is reused: a step without `search` clears the filter, and `save` waits for
                                           Ketcher's molfile (a click-then-read missed My Templates). `redo_enabled` is
                                           `QUndoStack.canRedo()`. The `menu` step logs enabled *before* `trigger()` and

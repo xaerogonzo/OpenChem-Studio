@@ -1,0 +1,15 @@
+[
+  {"do": "smiles", "smiles": "c1ccccc1", "name": "Benzene", "after_ms": 4000},
+  {"do": "select", "molecule": "Benzene", "after_ms": 4000},
+  {"do": "wait", "after_ms": 1500},
+  {"do": "attach_fragment", "atom": 0, "path": "tests/fixtures/ketcher/methyl_fragment.mol",
+   "tag": "methyl-on-benzene", "after_ms": 2500,
+   "expect": {"smiles_equals": "Cc1ccccc1", "undo_delta": 1}},
+  {"do": "menu", "text": "Undo", "prefix": true, "in": "Edit", "after_ms": 1500},
+  {"do": "template_library", "tag": "undo-restores-benzene", "after_ms": 2500,
+   "expect": {"smiles_equals": "c1ccccc1"}},
+  {"do": "menu", "text": "Redo", "prefix": true, "in": "Edit", "after_ms": 1500},
+  {"do": "template_library", "tag": "redo-restores-toluene", "after_ms": 2500,
+   "expect": {"smiles_equals": "Cc1ccccc1"}},
+  {"do": "quit"}
+]

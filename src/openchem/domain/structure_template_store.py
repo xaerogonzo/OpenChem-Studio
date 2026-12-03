@@ -123,6 +123,8 @@ class StructureTemplateStore:
             raise
 
     def add_entry(self, entry: TemplateEntry) -> None:
+        if entry.kind is TemplateKind.FRAGMENT:
+            raise TemplateError("fragments belong in the fragment store, not library.json")
         if not entry.category_id.startswith(USER_ID_PREFIX):
             raise TemplateError("only a user category can take a new template")
         category = self._categories.get(entry.category_id)

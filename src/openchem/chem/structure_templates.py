@@ -223,6 +223,9 @@ def _shipped_entry(raw: object, category_id: str) -> TemplateEntry:
     tags_raw = raw.get("tags") or []
     if not isinstance(tags_raw, list) or not all(isinstance(t, str) for t in tags_raw):
         raise TemplateError("tags must be a list of strings")
+    kind = parse_kind(raw.get("kind"))
+    if kind is not TemplateKind.COMPLETE_MOLECULE:
+        raise TemplateError(f"{raw.get('id')}: shipped catalogs are complete molecules")
     return TemplateEntry(
         id=str(raw.get("id") or ""),
         name=str(raw.get("name") or ""),
@@ -232,7 +235,7 @@ def _shipped_entry(raw: object, category_id: str) -> TemplateEntry:
         description=raw.get("description") if isinstance(raw.get("description"), str) else "",
         tags=tuple(tags_raw),
         source=raw.get("source") if isinstance(raw.get("source"), str) else "",
-        kind=parse_kind(raw.get("kind")),
+        kind=kind,
     )
 
 

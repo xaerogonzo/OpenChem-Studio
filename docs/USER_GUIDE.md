@@ -177,8 +177,10 @@ specified stereochemistry. **Pin category** on a shipped catalog (not a heading
 and not My Templates) puts that catalog on a toolbar above the 2D editor;
 the toolbar is hidden on the 3D tabs and when nothing is pinned. **My Templates** stores the live canvas. Extra categories come from
 importing `.mol` / `.sdf` files, which are copied into the application data
-folder rather than kept as live paths. Dummy-atom (`*`) fragments are refused:
-bonding to a wildcard in the editor does not attach a substituent.
+folder rather than kept as live paths. A one-dummy (`*`) fragment from Mine ▸
+Fragments attaches at the selected atom (one undo step); Ketcher's own
+`addFragment` does not consume the dummy. Complete-molecule Insert is
+unchanged. There is no shipped functional-group fragment pack.
 
 <!-- help:peptide-sequence -->
 ### Peptide Sequence
