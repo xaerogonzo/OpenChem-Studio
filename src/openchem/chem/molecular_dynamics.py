@@ -52,6 +52,12 @@ DEFAULT_TEMPERATURE_K = 300.0
 DEFAULT_FRAME_INTERVAL = 10
 
 
+#: The largest force (kcal/mol/A) the starting structure may feel and still be integrated. Measured 2026-12-02 through the application's own conformer: every molecule tried, hypervalent ones included
+#: (PF5, PCl5, IF5, SF4), had a largest force under 100, while UFF gave the iodine(III) of PIDA and of PhICl2 3 to 5 x 10^9 (the whole of it on the iodine and its two ligand atoms), which no
+#: timestep can integrate: PIDA failed "unstable at 2 fs" and would at 0.01 fs. The bound sits far above any real starting structure and far below that.
+MAX_STARTING_FORCE = 1.0e6
+
+
 class UnstableTrajectoryError(RuntimeError):
     """The integrator diverged -- almost always an over-large timestep."""
 
@@ -142,6 +148,15 @@ def run_dynamics(
         return energy, -gradient
 
     potential, forces = potential_and_forces(positions)
+    largest = float(np.abs(forces).max()) if np.isfinite(forces).all() else math.inf
+    if not math.isfinite(potential) or largest > MAX_STARTING_FORCE:
+        worst = working.GetAtomWithIdx(int(np.abs(forces).max(axis=1).argmax())).GetSymbol() if math.isfinite(largest) else "an"
+        raise CalculationRefusal(
+            ELEMENT_OUTSIDE_PARAMETER_SET,
+            "Force field does not describe this structure",
+            f"{field_name} gives this structure an energy of {potential:.3g} kcal/mol and a largest force of {largest:.3g} kcal/mol/A, on {worst} atom, so no timestep can integrate it: "
+            "its parameters for that atom's bonding do not describe this geometry. No trajectory is run.",
+        )
     # a = F/m, with the unit conversion that makes A/fs^2 come out right.
     accelerations = forces / masses[:, None] / _AMU_A2_FS2_TO_KCAL
 
