@@ -1,12 +1,13 @@
 """Probe: do connected coordination drawings survive Ketcher addFragment and getMolfile?
 
-PubChem stores ferrocene and cisplatin as disconnected ions; these fixtures
-are connected drawings (cis- and trans-PtCl2(NH3)2 with dative N->Pt;
-carboplatin and oxaliplatin with dative N/O->Pt; cis-PtCl2(en); ferrocene
-as Fe bound to both Cp rings). Template insert uses
-``addFragment``; load uses ``setMolecule``. The first run filled
-``FINDING_ADD_FRAGMENT`` and ``FINDING_LOAD``; 2026-12-01 added
-``FINDING_COMBINED_LOAD`` for occupied-canvas insert. The assertions hold
+PubChem stores ferrocene, cobaltocene, nickelocene, and cisplatin as
+disconnected ions; these fixtures are connected drawings (cis- and
+trans-PtCl2(NH3)2 with dative N->Pt; carboplatin and oxaliplatin with
+dative N/O->Pt; cis-PtCl2(en); haptic sandwiches as M bound to both Cp
+rings). Template insert uses ``addFragment``; load uses ``setMolecule``.
+The first run filled ``FINDING_ADD_FRAGMENT`` and ``FINDING_LOAD``;
+2026-12-01 added ``FINDING_COMBINED_LOAD`` for occupied-canvas insert;
+2026-12-02 added Co/Ni fixture-keyed sandwich rows. The assertions hold
 that measurement so a Ketcher upgrade cannot silently change it.
 """
 
@@ -31,7 +32,8 @@ from tests.test_template_insert import _wait_callback
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "ketcher"
 
-METALS = frozenset({"Fe", "Pt"})
+METALS = frozenset({"Fe", "Co", "Ni", "Pt"})
+SANDWICH_METALS = frozenset({"Fe", "Co", "Ni"})
 
 # (n_fragments, metal_symbols, bonds_to_metal, dative_bonds_to_metal, cl_pt_cl)
 # cl_pt_cl is "cis" | "trans" | "unknown" | None (not cisplatin).
@@ -44,6 +46,8 @@ FIXTURE_FACTS: dict[str, Fact] = {
     "oxaliplatin.mol": (1, ("Pt",), 4, 4, None),
     "cis_ptcl2_en.mol": (1, ("Pt",), 4, 2, "cis"),
     "ferrocene.mol": (1, ("Fe",), 10, 0, None),
+    "cobaltocene.mol": (1, ("Co",), 10, 0, None),
+    "nickelocene.mol": (1, ("Ni",), 10, 0, None),
 }
 
 # Measured 2026-11-15 (cisplatin, transplatin, ferrocene) and 2026-11-21
@@ -58,6 +62,8 @@ FINDING_ADD_FRAGMENT: dict[str, Fact | tuple[str, ...] | None] = {
     "oxaliplatin.mol": (1, ("Pt",), 4, 4, None),
     "cis_ptcl2_en.mol": (1, ("Pt",), 4, 2, "cis"),
     "ferrocene.mol": (0, (), 0, 0, None),
+    "cobaltocene.mol": (0, (), 0, 0, None),
+    "nickelocene.mol": (0, (), 0, 0, None),
 }
 FINDING_LOAD: dict[str, Fact | tuple[str, ...] | None] = {
     "cisplatin_cis.mol": (1, ("Pt",), 4, 2, "cis"),
@@ -66,16 +72,40 @@ FINDING_LOAD: dict[str, Fact | tuple[str, ...] | None] = {
     "oxaliplatin.mol": (1, ("Pt",), 4, 4, None),
     "cis_ptcl2_en.mol": (1, ("Pt",), 4, 2, "cis"),
     "ferrocene.mol": (1, ("Fe",), 10, 0, None),
+    "cobaltocene.mol": (1, ("Co",), 10, 0, None),
+    "nickelocene.mol": (1, ("Ni",), 10, 0, None),
 }
 
-# n_atoms, n_bonds, Fe-C, C-C, components, carbon 5-rings, dative Fe-C
+# n_atoms, n_bonds, M-C, C-C, components, carbon 5-rings, dative M-C
 SandwichGraph = tuple[int, int, int, int, int, int, int]
-STANDALONE_FERROCENE: SandwichGraph = (11, 20, 10, 10, 1, 2, 0)
-COMBINED_FERROCENE: SandwichGraph = (11, 20, 10, 10, 1, 2, 0)
+STANDALONE_SANDWICH: SandwichGraph = (11, 20, 10, 10, 1, 2, 0)
+COMBINED_SANDWICH: SandwichGraph = (11, 20, 10, 10, 1, 2, 0)
 
-# Measured 2026-12-01: setMolecule of canvas+ferrocene (RDKit CombineMols)
-# keeps the sandwich graph. addFragment of ferrocene alone still empties.
-FINDING_COMBINED_LOAD: SandwichGraph = COMBINED_FERROCENE
+# Measured 2026-12-01 (Fe) and 2026-12-02 (Co, Ni): setMolecule of
+# canvas+sandwich (RDKit CombineMols) keeps the sandwich graph.
+FINDING_COMBINED_LOAD: dict[str, SandwichGraph] = {
+    "ferrocene.mol": COMBINED_SANDWICH,
+    "cobaltocene.mol": COMBINED_SANDWICH,
+    "nickelocene.mol": COMBINED_SANDWICH,
+}
+
+# Connected haptic identity: not the PubChem ion-pair InChIKey.
+# Formal charge 0 and zero explicit radical electrons as drawn (the molfile
+# does not encode cobaltocene's 19-electron radical).
+SandwichIdentity = tuple[str, str, int, int, str]
+SANDWICH_IDENTITY: dict[str, SandwichIdentity] = {
+    "ferrocene.mol": ("Fe", "C10H10Fe", 0, 0, "DFRHTHSZMBROSH-UHFFFAOYSA-N"),
+    "cobaltocene.mol": ("Co", "C10H10Co", 0, 0, "PXFGMRZPRDJDEK-UHFFFAOYSA-N"),
+    "nickelocene.mol": ("Ni", "C10H10Ni", 0, 0, "FOOKRXHSBKEWSE-UHFFFAOYSA-N"),
+}
+PUBCHEM_ION_PAIR_INCHIKEY = {
+    "cobaltocene.mol": "ILZSSCVGGYJLOG-UHFFFAOYSA-N",
+    "nickelocene.mol": "KZPXREABEBSAQM-UHFFFAOYSA-N",
+}
+CHEBI_CONNECTED_INCHIKEY = {
+    "cobaltocene.mol": "PXFGMRZPRDJDEK-UHFFFAOYSA-N",
+    "nickelocene.mol": "FOOKRXHSBKEWSE-UHFFFAOYSA-N",
+}
 
 
 def _angle_deg(mol: Chem.Mol, centre: int, a: int, b: int) -> float | None:
@@ -199,16 +229,16 @@ def _carbon_five_rings(mol: Chem.Mol) -> int:
     return sum(1 for ring in carbon.GetRingInfo().AtomRings() if len(ring) == 5)
 
 
-def _sandwich_graph(mol: Chem.Mol) -> SandwichGraph:
+def _sandwich_graph(mol: Chem.Mol, metal: str) -> SandwichGraph:
     mol.UpdatePropertyCache(strict=False)
-    fe_c = 0
+    metal_c = 0
     c_c = 0
     dative = 0
     for bond in mol.GetBonds():
         begin, end = bond.GetBeginAtom(), bond.GetEndAtom()
         symbols = {begin.GetSymbol(), end.GetSymbol()}
-        if symbols == {"Fe", "C"}:
-            fe_c += 1
+        if symbols == {metal, "C"}:
+            metal_c += 1
             if bond.GetBondType() == Chem.BondType.DATIVE:
                 dative += 1
         elif symbols == {"C"}:
@@ -216,7 +246,7 @@ def _sandwich_graph(mol: Chem.Mol) -> SandwichGraph:
     return (
         mol.GetNumAtoms(),
         mol.GetNumBonds(),
-        fe_c,
+        metal_c,
         c_c,
         len(Chem.GetMolFrags(mol)),
         _carbon_five_rings(mol),
@@ -224,13 +254,13 @@ def _sandwich_graph(mol: Chem.Mol) -> SandwichGraph:
     )
 
 
-def _split_canvas_and_sandwich(molblock: str) -> tuple[Chem.Mol, Chem.Mol]:
+def _split_canvas_and_sandwich(molblock: str, metal: str) -> tuple[Chem.Mol, Chem.Mol]:
     mol = Chem.MolFromMolBlock(molblock, sanitize=False, removeHs=False)
     assert mol is not None
     mol.UpdatePropertyCache(strict=False)
     frags = Chem.GetMolFrags(mol, asMols=True, sanitizeFrags=False)
-    sandwiches = [frag for frag in frags if any(a.GetSymbol() == "Fe" for a in frag.GetAtoms())]
-    canvases = [frag for frag in frags if not any(a.GetSymbol() == "Fe" for a in frag.GetAtoms())]
+    sandwiches = [frag for frag in frags if any(a.GetSymbol() == metal for a in frag.GetAtoms())]
+    canvases = [frag for frag in frags if not any(a.GetSymbol() == metal for a in frag.GetAtoms())]
     assert len(sandwiches) == 1, sandwiches
     assert len(canvases) == 1, canvases
     return canvases[0], sandwiches[0]
@@ -254,40 +284,54 @@ def _canvas_identity(mol: Chem.Mol) -> tuple[int, int, tuple[str, ...]]:
     )
 
 
-def test_fixture_ferrocene_has_two_cp_rings_and_ten_fe_c_bonds():
-    text = (FIXTURES / "ferrocene.mol").read_text(encoding="utf-8")
-    mol = Chem.MolFromMolBlock(text, sanitize=False, removeHs=False)
-    assert mol is not None
-    assert _sandwich_graph(mol) == STANDALONE_FERROCENE
+def test_sandwich_fixtures_have_connected_identity_and_graph():
+    from rdkit.Chem import rdMolDescriptors
+    from rdkit.Chem.inchi import MolToInchiKey
+
+    for name, (metal, formula, charge, radicals, inchikey) in SANDWICH_IDENTITY.items():
+        text = (FIXTURES / name).read_text(encoding="utf-8")
+        mol = Chem.MolFromMolBlock(text, sanitize=False, removeHs=False)
+        assert mol is not None, name
+        mol.UpdatePropertyCache(strict=False)
+        assert _sandwich_graph(mol, metal) == STANDALONE_SANDWICH, name
+        assert rdMolDescriptors.CalcMolFormula(mol) == formula, name
+        assert Chem.GetFormalCharge(mol) == charge, name
+        assert sum(a.GetNumRadicalElectrons() for a in mol.GetAtoms()) == radicals, name
+        assert MolToInchiKey(mol) == inchikey, name
+        if name in PUBCHEM_ION_PAIR_INCHIKEY:
+            assert inchikey != PUBCHEM_ION_PAIR_INCHIKEY[name], name
+            assert inchikey == CHEBI_CONNECTED_INCHIKEY[name], name
 
 
-def test_combine_to_the_right_keeps_the_ferrocene_sandwich_on_an_occupied_canvas():
+def test_combine_to_the_right_keeps_each_sandwich_on_an_occupied_canvas():
     methane = _methane_molblock()
-    ferrocene = (FIXTURES / "ferrocene.mol").read_text(encoding="utf-8")
-    combined = combine_to_the_right(methane, ferrocene)
-    canvas, sandwich = _split_canvas_and_sandwich(combined)
     methane_mol = Chem.MolFromMolBlock(methane, sanitize=False, removeHs=False)
     assert methane_mol is not None
-    assert _canvas_identity(canvas) == _canvas_identity(methane_mol)
-    assert _sandwich_graph(sandwich) == COMBINED_FERROCENE
+    for name, (metal, *_rest) in SANDWICH_IDENTITY.items():
+        fixture = (FIXTURES / name).read_text(encoding="utf-8")
+        combined = combine_to_the_right(methane, fixture)
+        canvas, sandwich = _split_canvas_and_sandwich(combined, metal)
+        assert _canvas_identity(canvas) == _canvas_identity(methane_mol), name
+        assert _sandwich_graph(sandwich, metal) == COMBINED_SANDWICH, name
 
 
-def test_set_molecule_of_a_combined_canvas_keeps_ferrocene_as_measured(qapp):
+def test_set_molecule_of_a_combined_canvas_keeps_each_sandwich_as_measured(qapp):
     backend = _ready_backend(qapp)
     methane = _methane_molblock()
-    ferrocene = (FIXTURES / "ferrocene.mol").read_text(encoding="utf-8")
-    combined = combine_to_the_right(methane, ferrocene)
-    backend.load_molblock(combined)
-    _wait_until(qapp, lambda: False, timeout_seconds=1.0)
-    returned = _get_molblock_sync(qapp, backend, timeout_seconds=10) or ""
-    canvas, sandwich = _split_canvas_and_sandwich(returned)
     methane_mol = Chem.MolFromMolBlock(methane, sanitize=False, removeHs=False)
     assert methane_mol is not None
-    assert _canvas_identity(canvas) == _canvas_identity(methane_mol)
-    assert _sandwich_graph(sandwich) == FINDING_COMBINED_LOAD
+    for name, (metal, *_rest) in SANDWICH_IDENTITY.items():
+        fixture = (FIXTURES / name).read_text(encoding="utf-8")
+        combined = combine_to_the_right(methane, fixture)
+        backend.load_molblock(combined)
+        _wait_until(qapp, lambda: False, timeout_seconds=1.0)
+        returned = _get_molblock_sync(qapp, backend, timeout_seconds=10) or ""
+        canvas, sandwich = _split_canvas_and_sandwich(returned, metal)
+        assert _canvas_identity(canvas) == _canvas_identity(methane_mol), name
+        assert _sandwich_graph(sandwich, metal) == FINDING_COMBINED_LOAD[name], name
 
 
-def test_insert_template_molblock_keeps_ferrocene_on_an_occupied_canvas(qapp):
+def test_insert_template_molblock_keeps_each_sandwich_on_an_occupied_canvas(qapp):
     from PySide6.QtGui import QUndoStack
 
     from openchem.domain.molecule import MoleculeModel
@@ -296,35 +340,38 @@ def test_insert_template_molblock_keeps_ferrocene_on_an_occupied_canvas(qapp):
 
     engine = ChemistryEngine()
     backend = _ready_backend(qapp)
-    undo = QUndoStack()
-    widget = MoleculeEditorWidget(engine, EventBus(), undo, backend=backend)
-    molecule = MoleculeModel(display_name="methane")
-    engine.set_structure_from_smiles(molecule, "C")
-    widget.set_molecule(molecule)
-    _wait_until(qapp, lambda: False, timeout_seconds=1.0)
-    methane = _get_molblock_sync(qapp, backend, timeout_seconds=10) or ""
-    methane_mol = Chem.MolFromMolBlock(methane, sanitize=False, removeHs=False)
-    assert methane_mol is not None
-    before = undo.count()
-    ferrocene = (FIXTURES / "ferrocene.mol").read_text(encoding="utf-8")
-    error = _wait_callback(qapp, lambda cb: widget.insert_template_molblock(ferrocene, cb))
-    assert error is None
-    _wait_until(qapp, lambda: undo.count() - before == 1, timeout_seconds=10)
-    assert undo.count() - before == 1
-    returned = _get_molblock_sync(qapp, backend, timeout_seconds=10) or ""
-    canvas, sandwich = _split_canvas_and_sandwich(returned)
-    assert _canvas_identity(canvas) == _canvas_identity(methane_mol)
-    assert _sandwich_graph(sandwich) == COMBINED_FERROCENE
-    undo.undo()
-    _wait_until(qapp, lambda: False, timeout_seconds=1.0)
-    after_undo = _get_molblock_sync(qapp, backend, timeout_seconds=10) or ""
-    undo_mol = Chem.MolFromMolBlock(after_undo, sanitize=False, removeHs=False)
-    assert undo_mol is not None
-    assert _canvas_identity(undo_mol) == _canvas_identity(methane_mol)
-    assert not any(a.GetSymbol() == "Fe" for a in undo_mol.GetAtoms())
-    undo.redo()
-    _wait_until(qapp, lambda: False, timeout_seconds=1.0)
-    after_redo = _get_molblock_sync(qapp, backend, timeout_seconds=10) or ""
-    redo_canvas, redo_sandwich = _split_canvas_and_sandwich(after_redo)
-    assert _canvas_identity(redo_canvas) == _canvas_identity(methane_mol)
-    assert _sandwich_graph(redo_sandwich) == COMBINED_FERROCENE
+    for name, (metal, *_rest) in SANDWICH_IDENTITY.items():
+        undo = QUndoStack()
+        widget = MoleculeEditorWidget(engine, EventBus(), undo, backend=backend)
+        molecule = MoleculeModel(display_name="methane")
+        engine.set_structure_from_smiles(molecule, "C")
+        widget.set_molecule(molecule)
+        _wait_until(qapp, lambda: False, timeout_seconds=1.0)
+        methane = _get_molblock_sync(qapp, backend, timeout_seconds=10) or ""
+        methane_mol = Chem.MolFromMolBlock(methane, sanitize=False, removeHs=False)
+        assert methane_mol is not None, name
+        before = undo.count()
+        fixture = (FIXTURES / name).read_text(encoding="utf-8")
+        error = _wait_callback(qapp, lambda cb, mb=fixture: widget.insert_template_molblock(mb, cb))
+        assert error is None, name
+        _wait_until(qapp, lambda b=before: undo.count() - b == 1, timeout_seconds=10)
+        assert undo.count() - before == 1, name
+        returned = _get_molblock_sync(qapp, backend, timeout_seconds=10) or ""
+        canvas, sandwich = _split_canvas_and_sandwich(returned, metal)
+        assert _canvas_identity(canvas) == _canvas_identity(methane_mol), name
+        assert _sandwich_graph(sandwich, metal) == COMBINED_SANDWICH, name
+        undo.undo()
+        _wait_until(qapp, lambda: False, timeout_seconds=1.0)
+        after_undo = _get_molblock_sync(qapp, backend, timeout_seconds=10) or ""
+        undo_mol = Chem.MolFromMolBlock(after_undo, sanitize=False, removeHs=False)
+        assert undo_mol is not None, name
+        assert _canvas_identity(undo_mol) == _canvas_identity(methane_mol), name
+        assert not any(a.GetSymbol() == metal for a in undo_mol.GetAtoms()), name
+        undo.redo()
+        _wait_until(qapp, lambda: False, timeout_seconds=1.0)
+        after_redo = _get_molblock_sync(qapp, backend, timeout_seconds=10) or ""
+        redo_canvas, redo_sandwich = _split_canvas_and_sandwich(after_redo, metal)
+        assert _canvas_identity(redo_canvas) == _canvas_identity(methane_mol), name
+        assert _sandwich_graph(redo_sandwich, metal) == COMBINED_SANDWICH, name
+        undo.undo()
+        _wait_until(qapp, lambda: False, timeout_seconds=1.0)

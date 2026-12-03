@@ -313,6 +313,8 @@ def test_first_promotion_ids_are_shipped_once_and_not_the_research_dump():
         "coordination_complexes.oxaliplatin",
         "coordination_complexes.cis_ptcl2_en",
         "coordination_complexes.ferrocene",
+        "coordination_complexes.cobaltocene",
+        "coordination_complexes.nickelocene",
     ]
     assert by_category["polymers"] == ["polymers.propane_sru", "polymers.propane_sup"]
     assert "flavonoids.flavone" in by_category["flavonoids"]
@@ -430,25 +432,30 @@ def _dative_to_pt(molblock: str) -> int:
     return n
 
 
-def test_shipped_ferrocene_is_the_measured_fixture_molblock():
-    fixture = Path("tests/fixtures/ketcher/ferrocene.mol").read_text(encoding="utf-8")
+def test_shipped_haptic_sandwiches_are_the_measured_fixture_molblocks():
     raw = json.loads((SHIPPED_DIR / "coordination_complexes.json").read_text(encoding="utf-8"))
-    entry = next(e for e in raw["entries"] if e["id"] == "coordination_complexes.ferrocene")
-    assert entry["molblock"] == fixture
     engine = ChemistryEngine()
-    prepared = molblock_for(
-        TemplateEntry(
-            id=entry["id"],
-            name=entry["name"],
-            category_id="coordination_complexes",
-            molblock=entry["molblock"],
-        ),
-        engine,
-    )
-    mol = Chem.MolFromMolBlock(prepared, sanitize=False, removeHs=False)
-    assert mol is not None
-    assert any(a.GetSymbol() == "Fe" for a in mol.GetAtoms())
-    assert mol.GetNumAtoms() == 11
+    for stem, metal in (
+        ("ferrocene", "Fe"),
+        ("cobaltocene", "Co"),
+        ("nickelocene", "Ni"),
+    ):
+        fixture = Path(f"tests/fixtures/ketcher/{stem}.mol").read_text(encoding="utf-8")
+        entry = next(e for e in raw["entries"] if e["id"] == f"coordination_complexes.{stem}")
+        assert entry["molblock"] == fixture, stem
+        prepared = molblock_for(
+            TemplateEntry(
+                id=entry["id"],
+                name=entry["name"],
+                category_id="coordination_complexes",
+                molblock=entry["molblock"],
+            ),
+            engine,
+        )
+        mol = Chem.MolFromMolBlock(prepared, sanitize=False, removeHs=False)
+        assert mol is not None, stem
+        assert any(a.GetSymbol() == metal for a in mol.GetAtoms()), stem
+        assert mol.GetNumAtoms() == 11, stem
 
 
 def test_platinum_templates_are_connected_cis_and_trans_drawings():
@@ -631,8 +638,14 @@ def _two_metals_with_four_carbons_each() -> str:
 def test_molblock_has_haptic_metal_is_per_centre_and_skips_square_planar_pt():
     fixtures = Path("tests/fixtures/ketcher")
     ferrocene = (fixtures / "ferrocene.mol").read_text(encoding="utf-8")
+    cobaltocene = (fixtures / "cobaltocene.mol").read_text(encoding="utf-8")
+    nickelocene = (fixtures / "nickelocene.mol").read_text(encoding="utf-8")
     assert molblock_has_haptic_metal(ferrocene)
     assert molblock_needs_document_insert(ferrocene)
+    assert molblock_has_haptic_metal(cobaltocene)
+    assert molblock_needs_document_insert(cobaltocene)
+    assert molblock_has_haptic_metal(nickelocene)
+    assert molblock_needs_document_insert(nickelocene)
     for name in (
         "cisplatin_cis.mol",
         "transplatin.mol",

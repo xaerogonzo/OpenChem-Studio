@@ -329,12 +329,13 @@ under `polymers`: `addFragment` still drops `M  STY` (measured 2026-11-14);
 Insert of those molblocks loads a combined document with `setMolecule`
 (measured 2026-11-30).
 Coordination: `setMolecule` keeps connected cisplatin, transplatin,
-carboplatin, oxaliplatin, cis-[PtCl2(en)], and ferrocene; `addFragment`
-keeps the five square-planar Pt drawings and empties haptic ferrocene
-(measured 2026-11-15 and 2026-11-21). Insert of ferrocene loads a combined
+carboplatin, oxaliplatin, cis-[PtCl2(en)], ferrocene, cobaltocene, and
+nickelocene; `addFragment`
+keeps the five square-planar Pt drawings and empties haptic sandwiches
+(measured 2026-11-15, 2026-11-21, and 2026-12-02). Insert of a haptic sandwich loads a combined
 document with `setMolecule` (measured 2026-12-01). Those five Pt drawings
-and ferrocene ship under `coordination_complexes`; other haptic metallocenes
-stay out.
+and the three unsubstituted sandwiches ship under `coordination_complexes`;
+ruthenocene and substituted sandwiches stay out.
 
 ### Batch mode and the analytics over it
 
@@ -2412,12 +2413,12 @@ and three were checked again recently rather than taken on trust.
   combines the canvas in RDKit and loads the document with `setMolecule`
   (`combine_to_the_right`). The two propane fixtures ship under `polymers`.
   Ketcher's own polymer mode stays. Coordination drawings: `setMolecule` keeps connected cisplatin,
-  transplatin, carboplatin, oxaliplatin, cis-[PtCl2(en)], and ferrocene;
+  transplatin, carboplatin, oxaliplatin, cis-[PtCl2(en)], ferrocene, cobaltocene, and nickelocene;
   `addFragment` keeps the five square-planar Pt drawings and returns an empty
-  molfile for haptic ferrocene (`tests/test_ketcher_coordination_roundtrip.py`).
-  Those five Pt drawings and ferrocene ship under `coordination_complexes`
-  (ferrocene Insert uses `combine_to_the_right` then `setMolecule`). Other
-  haptic metallocenes stay out. See `docs/STRUCTURE_TEMPLATE_LIBRARY_DESIGN.md`.
+  molfile for haptic sandwiches (`tests/test_ketcher_coordination_roundtrip.py`).
+  Those five Pt drawings and the three unsubstituted sandwiches ship under `coordination_complexes`
+  (haptic Insert uses `combine_to_the_right` then `setMolecule`). Ruthenocene
+  and substituted sandwiches stay out. See `docs/STRUCTURE_TEMPLATE_LIBRARY_DESIGN.md`.
 
 - **Refusals that still need work (recorded 2026-10-23).** The rule since then (Alex): a calculator refuses only what it **cannot compute**; the edge of what a
   source or a benchmark measured is a **warning**, the number computed and labelled an estimate (proton affinity and bond dissociation, #447; Hansen below three

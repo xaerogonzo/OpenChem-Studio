@@ -1,0 +1,3 @@
+Ship connected cobaltocene and nickelocene haptic sandwiches.
+
+The detector stays general; catalog entries use the connected fixtures, not PubChem ion-pair SMILES, and Insert keeps ten M–C bonds the same way ferrocene does.
