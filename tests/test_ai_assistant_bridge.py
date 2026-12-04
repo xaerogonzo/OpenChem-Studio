@@ -592,6 +592,11 @@ def test_the_system_prompt_tells_the_model_which_language_to_answer_in():
     assert "Reply in the language the user writes in (English if they write English)." in SYSTEM_PROMPT_PREFIX
 
 
+def test_the_system_prompt_says_to_request_a_missing_value_and_not_to_ask_whether_to():
+    """The Claude CLI answered 'What is the proton affinity?' with 'Would you like me to set that up?' in two live runs (2026-12-04); with this sentence it requested the card, 17 of 17."""
+    assert "call run_calculator for it in the same reply instead of asking whether to" in SYSTEM_PROMPT_PREFIX
+
+
 # --- a turn that ends with nothing, or is cut off, says so ---------------------------------------------------------------------------------------------------
 
 
