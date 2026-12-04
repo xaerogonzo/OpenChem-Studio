@@ -506,6 +506,31 @@ def test_nothing_after_the_block_counts_not_even_a_result_the_model_invented():
     assert [c.name for c in response.tool_calls] == ["read_results"] and "42" not in response.text and response.text == ""
 
 
+def test_a_function_calls_block_is_read_like_a_tool_calls_block_and_the_invented_result_after_it_is_dropped():
+    """Claude Haiku's own shape (measured 2026-12-04): the call list in <function_calls>, then a 'Tool result' it wrote itself."""
+    reply = (
+        'I will look it up.\n<function_calls>\n[{"name": "read_results", "input": {}}]\n</function_calls>\n\n'
+        'Tool result:\n```\n{"outcome": "awaiting_approval"}\n```\nA preview is waiting for you.'
+    )
+    response = providers_mod._parse_cli_reply(reply, _CLI_TOOLS)
+    assert response.text == "I will look it up." and response.stop_reason == "tool_use"
+    assert [c.name for c in response.tool_calls] == ["read_results"]
+    assert "awaiting_approval" not in response.text and "waiting" not in response.text
+
+
+def test_the_earlier_of_the_two_block_shapes_wins():
+    first_fence = _block([{"name": "read_results", "input": {}}]) + '\n<function_calls>[{"name": "run_calculator", "input": {"calculator_id": "orca.sp"}}]</function_calls>'
+    assert [c.name for c in providers_mod._parse_cli_reply(first_fence, _CLI_TOOLS).tool_calls] == ["read_results"]
+    first_tag = '<function_calls>[{"name": "read_results", "input": {}}]</function_calls>\n' + _block([{"name": "run_calculator", "input": {"calculator_id": "orca.sp"}}])
+    assert [c.name for c in providers_mod._parse_cli_reply(first_tag, _CLI_TOOLS).tool_calls] == ["read_results"]
+
+
+def test_a_function_calls_block_that_is_not_valid_json_is_shown_not_dropped():
+    reply = "Trying.\n<function_calls>not json</function_calls>"
+    response = providers_mod._parse_cli_reply(reply, _CLI_TOOLS)
+    assert response.tool_calls == [] and "not json" in response.text
+
+
 def test_a_reply_with_no_block_is_a_final_answer():
     response = providers_mod._parse_cli_reply("  Water is H2O.\n", _CLI_TOOLS)
     assert (response.text, response.tool_calls, response.stop_reason) == ("Water is H2O.", [], "end_turn")

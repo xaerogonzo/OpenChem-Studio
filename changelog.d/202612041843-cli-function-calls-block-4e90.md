@@ -1,0 +1,2 @@
+### The CLI providers read a model's <function_calls> list as a tool call
+- Claude Haiku wrote its tool calls as `<function_calls>[...]</function_calls>` and then a "Tool result" of its own, so the application ran nothing and the reply claimed an approval that did not exist (5 of 5 action prompts, reply check flagged each). `_parse_cli_reply` now reads that shape like a `tool_calls` block (the earlier of the two wins, what follows is discarded). Haiku's six-question live run went from 12 of 17 to 16 of 17.
