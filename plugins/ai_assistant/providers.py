@@ -478,6 +478,10 @@ _CLI_ISOLATION_FLAGS = ("--no-session-persistence", "--setting-sources", "", "--
 #: How a tool call is written in a reply: one fenced block, first line the tag below, then a JSON list of `{"name", "input"}`. A reply with a block is a request for tools; one without is an answer.
 _CLI_FENCE = "```tool_calls"
 _CLI_BLOCK = re.compile(r"```tool_calls[ \t]*\r?\n(.*?)```", re.DOTALL | re.IGNORECASE)
+#: The same list in the other shape a model writes when it has not kept to the protocol. Claude Haiku (2026-12-04, measured: 5 of 5 action prompts) wrote `<function_calls>[...]</function_calls>`
+#: and then a "Tool result" of its own; with no `tool_calls` block the application ran nothing and the reply claimed an approval that did not exist. Read the same way (the first block wins,
+#: what follows it is discarded), so the invented result is dropped and the real tool runs.
+_CLI_BLOCK_ALT = re.compile(r"<function_calls>\s*(.*?)\s*</function_calls>", re.DOTALL | re.IGNORECASE)
 
 
 def _cli_system_prompt(request: AIRequest, tools: list[ToolDefinition]) -> str:
@@ -510,7 +514,8 @@ def _parse_cli_reply(output: str, tools: list[ToolDefinition]) -> AIResponse:
     wrote and not a turn that vanished. A call to a tool that is not offered is not run; the others in the block are.
     """
     text = output.strip()
-    match = _CLI_BLOCK.search(text)
+    matches = [m for m in (_CLI_BLOCK.search(text), _CLI_BLOCK_ALT.search(text)) if m is not None]
+    match = min(matches, key=lambda m: m.start()) if matches else None
     if match is None:
         return AIResponse(text=text)
     try:
