@@ -57,3 +57,16 @@ ASA_H 0.00; the geometry-only ASA is already verified as `atom_sasa`).
 Five held molecules only; RDKit-accepted hypervalent molecules (SF6, PF5, XeF4, SF4) take the ordinary path and are
 covered by `ACCEPTED_RESULT.md`. Outputs were read through their first facts, not exhaustively. Nothing was compared
 with an external reference.
+
+## Outcome (2026-12-05)
+
+Tier A items 1, 2 and 3 were verified (`tests/test_hypervalent_structural.py`, 46 tests, hand oracles) and added to
+`HYPERVALENT_VERIFIED_CALCULATORS`: `stereocenters`, `stereo_descriptors`, `stereoisomers`, `ring_systems`,
+`structural_frameworks`, `functional_groups`, `torsion_table`, `tautomers`, `resonance_forms`, `polar_surface_area`.
+One real defect was found and fixed: the "not assessed" sentence of `stereo_descriptors` depended on RDKit perceiving a
+stereo element, so IF7 (seven neighbours) read "No stereo elements"; `unassessed_centres` now lists every atom over
+four neighbours (a mutation check: the unfixed code fails the IF7 tests). **Not verified, still refused:** `locants`
+(the engine answers "No IUPAC numbering available", an honest absence), `substructure_search` (its default pattern is
+a carboxylic acid; there is nothing hypervalent to test), `hbond_sites` (item 4, the definition question is open),
+and all of tiers B and C. The oracle for these ten is "nothing to find", so passing says they do not invent
+something, not that they model hypervalent chemistry.

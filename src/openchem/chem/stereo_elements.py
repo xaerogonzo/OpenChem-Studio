@@ -35,9 +35,10 @@ def perceived_elements(mol: Chem.Mol) -> list:
 
 
 def unassessed_centres(mol: Chem.Mol) -> list[int]:
-    """Atoms RDKit perceives as stereo elements that are left out for their coordination, in order."""
-    return [
-        int(element.centeredOn)
-        for element in Chem.FindPotentialStereo(mol)
-        if str(element.type).startswith("Atom_") and not is_assessed(mol, int(element.centeredOn))
-    ]
+    """Every atom whose coordination the model does not describe, in order -- whether or not RDKit perceived it.
+
+    This used to list only the atoms RDKit reported as stereo elements, so the "not assessed" sentence appeared for ClF5
+    (RDKit perceives an element there) and NOT for IF7 (seven neighbours, none perceived), which then read "no stereo
+    elements" for a centre this model says nothing about. Measured 2026-12-05 by `benchmarks/hypervalent/refused_survey.py`.
+    """
+    return [atom.GetIdx() for atom in mol.GetAtoms() if atom.GetTotalDegree() > MAX_STEREO_COORDINATION]

@@ -4866,6 +4866,7 @@
   "tests/test_hypervalent_calculators.py": 0,
   "tests/test_hypervalent_geometry.py": 5,
   "tests/test_hypervalent_orca.py": 3,
+  "tests/test_hypervalent_structural.py": 6,
   "tests/test_hypervalent_topology.py": 5,
   "tests/test_hypervalent_window.py": 2,
   "tests/test_identifiers.py": 2,
