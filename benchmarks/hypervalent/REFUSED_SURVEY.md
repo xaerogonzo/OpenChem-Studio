@@ -70,3 +70,25 @@ four neighbours (a mutation check: the unfixed code fails the IF7 tests). **Not 
 a carboxylic acid; there is nothing hypervalent to test), `hbond_sites` (item 4, the definition question is open),
 and all of tiers B and C. The oracle for these ten is "nothing to find", so passing says they do not invent
 something, not that they model hypervalent chemistry.
+
+## Second outcome (2026-12-05): the five that were left open
+
+`hbond_sites`, `locants`, `substructure_search`, `iupac_name` and `lewis_sites` are verified in
+`tests/test_hypervalent_remaining.py` (41 tests) and on the allowlist, each with a stated limit:
+
+* `hbond_sites`: 0 donors and 0 acceptors follows from the module's own definition (N, O, S and aromatic n/o/s only) and
+  equals RDKit's `CalcNumHBD`/`CalcNumHBA`. Whether fluorine on a hypervalent centre could accept a hydrogen bond is not
+  tested; the definition is a convention.
+* `locants`: no numbering is invented. Its sentence says the structure "is named by a retained name", which is the general
+  text for any structure with no numbering and is not shown to be true of these; left as it is.
+* `substructure_search`: counts follow the formula; the default pattern (a carboxylic acid) matches nothing.
+* `iupac_name`: the lookup sends `FCl(F)F`-style SMILES and reports PubChem's answer, which is held to the formula PubChem
+  returned and to the IUPAC lambda name worked out by rule (`trifluoro-lambda3-chlorane` ... `heptafluoro-lambda7-iodane`).
+  The answers are recorded in `tests/fixtures/pubchem_held_hypervalent.json` and the test never uses the network. **The
+  local naming engine still cannot name these molecules**; this verifies the lookup only, which sends the structure to NCBI
+  as for any molecule.
+* `lewis_sites`: the lone-pair counts equal a hand VSEPR table (centre 2, 2, 1, 1, 0; each fluorine 3), every fluorine is a
+  donor and never an acceptor, the centre is an acceptor (and a donor exactly when it has a lone pair), and the signs agree
+  with ORCA Hirshfeld (centre +0.51 to +1.00, fluorines negative, `held_charges_result.json`). **Not verified:** donor
+  strength, which pair donates, the size of the sigma hole; the report states those limits itself. Mutation checks: a lone
+  pair count off by one fails 7 tests, a fluorine admitted as an H-bond acceptor fails 6.

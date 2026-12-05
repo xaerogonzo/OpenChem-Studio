@@ -1003,3 +1003,9 @@ file = "tests/test_vb_decompose_budget.py"
 why = "the von Baeyer search budgets: C60 must return, adamantane must still decompose (subprocess, timeout)"
 scope = "app"
 owner = "namer"
+
+[[consumer]]
+file = "tests/test_hypervalent_remaining.py"
+why = "the iupac_name calculator on held hypervalent structures: the PubChem line is reported and the local engine says it cannot name them (no network; recorded answers)"
+scope = "app"
+owner = "app"

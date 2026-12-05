@@ -1,0 +1,32 @@
+{
+ "ClF3": {
+  "smiles_sent": "FCl(F)F",
+  "cid": 24637,
+  "formula": "ClF3",
+  "iupac_name": "trifluoro-lambda3-chlorane"
+ },
+ "BrF3": {
+  "smiles_sent": "FBr(F)F",
+  "cid": 24594,
+  "formula": "BrF3",
+  "iupac_name": "trifluoro-lambda3-bromane"
+ },
+ "ClF5": {
+  "smiles_sent": "FCl(F)(F)(F)F",
+  "cid": 61654,
+  "formula": "ClF5",
+  "iupac_name": "pentafluoro-lambda5-chlorane"
+ },
+ "BrF5": {
+  "smiles_sent": "FBr(F)(F)(F)F",
+  "cid": 24606,
+  "formula": "BrF5",
+  "iupac_name": "pentafluoro-lambda5-bromane"
+ },
+ "IF7": {
+  "smiles_sent": "FI(F)(F)(F)(F)(F)F",
+  "cid": 85645,
+  "formula": "F7I",
+  "iupac_name": "heptafluoro-lambda7-iodane"
+ }
+}
