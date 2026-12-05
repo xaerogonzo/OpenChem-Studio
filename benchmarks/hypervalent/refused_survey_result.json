@@ -1,0 +1,1695 @@
+{
+ "held": [
+  "ClF3",
+  "BrF3",
+  "ClF5",
+  "BrF5",
+  "IF7"
+ ],
+ "n_registry": 62,
+ "n_verified": 10,
+ "rows": [
+  {
+   "id": "admet_ml",
+   "category": "admet",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "self_refused",
+     "detail": "SIDECAR_NOT_CONFIGURED"
+    },
+    "BrF3": {
+     "outcome": "self_refused",
+     "detail": "SIDECAR_NOT_CONFIGURED"
+    },
+    "ClF5": {
+     "outcome": "self_refused",
+     "detail": "SIDECAR_NOT_CONFIGURED"
+    },
+    "BrF5": {
+     "outcome": "self_refused",
+     "detail": "SIDECAR_NOT_CONFIGURED"
+    },
+    "IF7": {
+     "outcome": "self_refused",
+     "detail": "SIDECAR_NOT_CONFIGURED"
+    }
+   }
+  },
+  {
+   "id": "regulatory_screen",
+   "category": "admet",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "self_refused",
+     "detail": "The regulatory screen was not run: the structure cannot be sanitised, so it cannot be scre"
+    },
+    "BrF3": {
+     "outcome": "self_refused",
+     "detail": "The regulatory screen was not run: the structure cannot be sanitised, so it cannot be scre"
+    },
+    "ClF5": {
+     "outcome": "self_refused",
+     "detail": "The regulatory screen was not run: the structure cannot be sanitised, so it cannot be scre"
+    },
+    "BrF5": {
+     "outcome": "self_refused",
+     "detail": "The regulatory screen was not run: the structure cannot be sanitised, so it cannot be scre"
+    },
+    "IF7": {
+     "outcome": "self_refused",
+     "detail": "The regulatory screen was not run: the structure cannot be sanitised, so it cannot be scre"
+    }
+   }
+  },
+  {
+   "id": "cns_mpo",
+   "category": "admet",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='wager_cns_mpo', parameters={'total': 4.0, 'scored_terms': 5, 'component_selection': 'chembl_parent"
+     }
+    },
+    "BrF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='wager_cns_mpo', parameters={'total': 3.9469000000000003, 'scored_terms': 5, 'component_selection':"
+     }
+    },
+    "ClF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='wager_cns_mpo', parameters={'total': 3.60475, 'scored_terms': 5, 'component_selection': 'chembl_pa"
+     }
+    },
+    "BrF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='wager_cns_mpo', parameters={'total': 3.5267, 'scored_terms': 5, 'component_selection': 'chembl_par"
+     }
+    },
+    "IF7": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='wager_cns_mpo', parameters={'total': 2.6729000000000003, 'scored_terms': 5, 'component_selection':"
+     }
+    }
+   }
+  },
+  {
+   "id": "bbb_descriptors",
+   "category": "admet",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='gupta_bbb_inputs', parameters={'aromatic_rings': 0.0, 'heavy_atoms': 4.0, 'mwhbn': 0.0, 'tpsa': 0."
+     }
+    },
+    "BrF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='gupta_bbb_inputs', parameters={'aromatic_rings': 0.0, 'heavy_atoms': 4.0, 'mwhbn': 0.0, 'tpsa': 0."
+     }
+    },
+    "ClF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='gupta_bbb_inputs', parameters={'aromatic_rings': 0.0, 'heavy_atoms': 6.0, 'mwhbn': 0.0, 'tpsa': 0."
+     }
+    },
+    "BrF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='gupta_bbb_inputs', parameters={'aromatic_rings': 0.0, 'heavy_atoms': 6.0, 'mwhbn': 0.0, 'tpsa': 0."
+     }
+    },
+    "IF7": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='gupta_bbb_inputs', parameters={'aromatic_rings': 0.0, 'heavy_atoms': 8.0, 'mwhbn': 0.0, 'tpsa': 0."
+     }
+    }
+   }
+  },
+  {
+   "id": "bird_aromaticity",
+   "category": "aromaticity",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "self_refused",
+     "detail": "NO_RINGS"
+    },
+    "BrF3": {
+     "outcome": "self_refused",
+     "detail": "NO_RINGS"
+    },
+    "ClF5": {
+     "outcome": "self_refused",
+     "detail": "NO_RINGS"
+    },
+    "BrF5": {
+     "outcome": "self_refused",
+     "detail": "NO_RINGS"
+    },
+    "IF7": {
+     "outcome": "self_refused",
+     "detail": "NO_RINGS"
+    }
+   }
+  },
+  {
+   "id": "homa_aromaticity",
+   "category": "aromaticity",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "self_refused",
+     "detail": "NO_RINGS"
+    },
+    "BrF3": {
+     "outcome": "self_refused",
+     "detail": "NO_RINGS"
+    },
+    "ClF5": {
+     "outcome": "self_refused",
+     "detail": "NO_RINGS"
+    },
+    "BrF5": {
+     "outcome": "self_refused",
+     "detail": "NO_RINGS"
+    },
+    "IF7": {
+     "outcome": "self_refused",
+     "detail": "NO_RINGS"
+    }
+   }
+  },
+  {
+   "id": "gasteiger_charge_at_ph",
+   "category": "charge",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "exception",
+     "detail": "InvalidStructureError: Dimorphite-DL returned no protonation state for 'FCl(F)F' at pH 7.4"
+    },
+    "BrF3": {
+     "outcome": "exception",
+     "detail": "InvalidStructureError: Dimorphite-DL returned no protonation state for 'FBr(F)F' at pH 7.4"
+    },
+    "ClF5": {
+     "outcome": "exception",
+     "detail": "InvalidStructureError: Dimorphite-DL returned no protonation state for 'FCl(F)(F)(F)F' at pH 7.4"
+    },
+    "BrF5": {
+     "outcome": "exception",
+     "detail": "InvalidStructureError: Dimorphite-DL returned no protonation state for 'FBr(F)(F)(F)F' at pH 7.4"
+    },
+    "IF7": {
+     "outcome": "exception",
+     "detail": "InvalidStructureError: Dimorphite-DL returned no protonation state for 'FI(F)(F)(F)(F)(F)F' at pH 7.4"
+    }
+   }
+  },
+  {
+   "id": "isoelectric_point",
+   "category": "charge",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "self_refused",
+     "detail": "NO_IONIZABLE_CENTRE"
+    },
+    "BrF3": {
+     "outcome": "self_refused",
+     "detail": "NO_IONIZABLE_CENTRE"
+    },
+    "ClF5": {
+     "outcome": "self_refused",
+     "detail": "NO_IONIZABLE_CENTRE"
+    },
+    "BrF5": {
+     "outcome": "self_refused",
+     "detail": "NO_IONIZABLE_CENTRE"
+    },
+    "IF7": {
+     "outcome": "self_refused",
+     "detail": "NO_IONIZABLE_CENTRE"
+    }
+   }
+  },
+  {
+   "id": "dipole_moment",
+   "category": "charge",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "self_refused",
+     "detail": "ELEMENT_OUTSIDE_PARAMETER_SET"
+    },
+    "BrF3": {
+     "outcome": "self_refused",
+     "detail": "ELEMENT_OUTSIDE_PARAMETER_SET"
+    },
+    "ClF5": {
+     "outcome": "self_refused",
+     "detail": "ELEMENT_OUTSIDE_PARAMETER_SET"
+    },
+    "BrF5": {
+     "outcome": "self_refused",
+     "detail": "ELEMENT_OUTSIDE_PARAMETER_SET"
+    },
+    "IF7": {
+     "outcome": "self_refused",
+     "detail": "ELEMENT_OUTSIDE_PARAMETER_SET"
+    }
+   }
+  },
+  {
+   "id": "crippen_mr_contrib",
+   "category": "electronic",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "number",
+     "detail": {
+      "0": 5.853,
+      "1": 1.108,
+      "2": 1.108
+     }
+    },
+    "BrF3": {
+     "outcome": "number",
+     "detail": {
+      "0": 8.927,
+      "1": 1.108,
+      "2": 1.108
+     }
+    },
+    "ClF5": {
+     "outcome": "number",
+     "detail": {
+      "0": 5.853,
+      "1": 1.108,
+      "2": 1.108
+     }
+    },
+    "BrF5": {
+     "outcome": "number",
+     "detail": {
+      "0": 8.927,
+      "1": 1.108,
+      "2": 1.108
+     }
+    },
+    "IF7": {
+     "outcome": "number",
+     "detail": {
+      "0": 14.02,
+      "1": 1.108,
+      "2": 1.108
+     }
+    }
+   }
+  },
+  {
+   "id": "polarizability",
+   "category": "electronic",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='additive_refit', parameters={'polarizability_a3': 3.5570000000000004, 'method': 'additive_refit', "
+     }
+    },
+    "BrF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='additive_refit', parameters={'polarizability_a3': 4.5955, 'method': 'additive_refit', 'component_s"
+     }
+    },
+    "ClF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='additive_refit', parameters={'polarizability_a3': 4.1738, 'method': 'additive_refit', 'component_s"
+     }
+    },
+    "BrF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='additive_refit', parameters={'polarizability_a3': 5.2123, 'method': 'additive_refit', 'component_s"
+     }
+    },
+    "IF7": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='additive_refit', parameters={'polarizability_a3': 7.9967999999999995, 'method': 'additive_refit', "
+     }
+    }
+   }
+  },
+  {
+   "id": "atomic_polarizability",
+   "category": "electronic",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "number",
+     "detail": {
+      "0": 2.3198,
+      "1": 0.4124,
+      "2": 0.4124
+     }
+    },
+    "BrF3": {
+     "outcome": "number",
+     "detail": {
+      "0": 3.3583,
+      "1": 0.4124,
+      "2": 0.4124
+     }
+    },
+    "ClF5": {
+     "outcome": "number",
+     "detail": {
+      "0": 2.2851,
+      "1": 0.3777,
+      "2": 0.3777
+     }
+    },
+    "BrF5": {
+     "outcome": "number",
+     "detail": {
+      "0": 3.3236,
+      "1": 0.3777,
+      "2": 0.3777
+     }
+    },
+    "IF7": {
+     "outcome": "number",
+     "detail": {
+      "0": 5.474,
+      "1": 0.3604,
+      "2": 0.3604
+     }
+    }
+   }
+  },
+  {
+   "id": "orbital_electronegativity",
+   "category": "electronic",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "self_refused",
+     "detail": "ELEMENT_OUTSIDE_PARAMETER_SET"
+    },
+    "BrF3": {
+     "outcome": "self_refused",
+     "detail": "ELEMENT_OUTSIDE_PARAMETER_SET"
+    },
+    "ClF5": {
+     "outcome": "self_refused",
+     "detail": "ELEMENT_OUTSIDE_PARAMETER_SET"
+    },
+    "BrF5": {
+     "outcome": "self_refused",
+     "detail": "ELEMENT_OUTSIDE_PARAMETER_SET"
+    },
+    "IF7": {
+     "outcome": "self_refused",
+     "detail": "ELEMENT_OUTSIDE_PARAMETER_SET"
+    }
+   }
+  },
+  {
+   "id": "detonation",
+   "category": "energetic",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "self_refused",
+     "detail": "Kamlet-Jacobs is stated for C/H/N/O explosives, and this structure contains Cl, F."
+    },
+    "BrF3": {
+     "outcome": "self_refused",
+     "detail": "Kamlet-Jacobs is stated for C/H/N/O explosives, and this structure contains Br, F."
+    },
+    "ClF5": {
+     "outcome": "self_refused",
+     "detail": "Kamlet-Jacobs is stated for C/H/N/O explosives, and this structure contains Cl, F."
+    },
+    "BrF5": {
+     "outcome": "self_refused",
+     "detail": "Kamlet-Jacobs is stated for C/H/N/O explosives, and this structure contains Br, F."
+    },
+    "IF7": {
+     "outcome": "self_refused",
+     "detail": "Kamlet-Jacobs is stated for C/H/N/O explosives, and this structure contains F, I."
+    }
+   }
+  },
+  {
+   "id": "oxygen_balance",
+   "category": "energetic",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "self_refused",
+     "detail": "UNCOVERED_ATOM"
+    },
+    "BrF3": {
+     "outcome": "self_refused",
+     "detail": "UNCOVERED_ATOM"
+    },
+    "ClF5": {
+     "outcome": "self_refused",
+     "detail": "UNCOVERED_ATOM"
+    },
+    "BrF5": {
+     "outcome": "self_refused",
+     "detail": "UNCOVERED_ATOM"
+    },
+    "IF7": {
+     "outcome": "self_refused",
+     "detail": "UNCOVERED_ATOM"
+    }
+   }
+  },
+  {
+   "id": "torsion_table",
+   "category": "geometry",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'component_selection': 'whole_structure', 'aggregation': 'collection', 'compon"
+     }
+    },
+    "BrF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'component_selection': 'whole_structure', 'aggregation': 'collection', 'compon"
+     }
+    },
+    "ClF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'component_selection': 'whole_structure', 'aggregation': 'collection', 'compon"
+     }
+    },
+    "BrF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'component_selection': 'whole_structure', 'aggregation': 'collection', 'compon"
+     }
+    },
+    "IF7": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'component_selection': 'whole_structure', 'aggregation': 'collection', 'compon"
+     }
+    }
+   }
+  },
+  {
+   "id": "interaction_analysis",
+   "category": "geometry",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'method': 'interactions-v5', 'component_selection': 'whole_structure', 'aggreg"
+     }
+    },
+    "BrF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'method': 'interactions-v5', 'component_selection': 'whole_structure', 'aggreg"
+     }
+    },
+    "ClF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'method': 'interactions-v5', 'component_selection': 'whole_structure', 'aggreg"
+     }
+    },
+    "BrF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'method': 'interactions-v5', 'component_selection': 'whole_structure', 'aggreg"
+     }
+    },
+    "IF7": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'method': 'interactions-v5', 'component_selection': 'whole_structure', 'aggreg"
+     }
+    }
+   }
+  },
+  {
+   "id": "molecular_dynamics",
+   "category": "geometry",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "self_refused",
+     "detail": "ELEMENT_OUTSIDE_PARAMETER_SET"
+    },
+    "BrF3": {
+     "outcome": "self_refused",
+     "detail": "ELEMENT_OUTSIDE_PARAMETER_SET"
+    },
+    "ClF5": {
+     "outcome": "self_refused",
+     "detail": "ELEMENT_OUTSIDE_PARAMETER_SET"
+    },
+    "BrF5": {
+     "outcome": "self_refused",
+     "detail": "ELEMENT_OUTSIDE_PARAMETER_SET"
+    },
+    "IF7": {
+     "outcome": "self_refused",
+     "detail": "ELEMENT_OUTSIDE_PARAMETER_SET"
+    }
+   }
+  },
+  {
+   "id": "steric_analysis",
+   "category": "geometry",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "self_refused",
+     "detail": "NO_DONOR_ATOM"
+    },
+    "BrF3": {
+     "outcome": "self_refused",
+     "detail": "NO_DONOR_ATOM"
+    },
+    "ClF5": {
+     "outcome": "self_refused",
+     "detail": "NO_DONOR_ATOM"
+    },
+    "BrF5": {
+     "outcome": "self_refused",
+     "detail": "NO_DONOR_ATOM"
+    },
+    "IF7": {
+     "outcome": "self_refused",
+     "detail": "NO_DONOR_ATOM"
+    }
+   }
+  },
+  {
+   "id": "alignment_3d",
+   "category": "geometry",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "self_refused",
+     "detail": "INPUT_REQUIRED"
+    },
+    "BrF3": {
+     "outcome": "self_refused",
+     "detail": "INPUT_REQUIRED"
+    },
+    "ClF5": {
+     "outcome": "self_refused",
+     "detail": "INPUT_REQUIRED"
+    },
+    "BrF5": {
+     "outcome": "self_refused",
+     "detail": "INPUT_REQUIRED"
+    },
+    "IF7": {
+     "outcome": "self_refused",
+     "detail": "INPUT_REQUIRED"
+    }
+   }
+  },
+  {
+   "id": "lewis_sites",
+   "category": "lewis",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='lewis_sites', parameters={'component_selection': 'each_component', 'aggregation': 'collection', 'c"
+     }
+    },
+    "BrF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='lewis_sites', parameters={'component_selection': 'each_component', 'aggregation': 'collection', 'c"
+     }
+    },
+    "ClF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='lewis_sites', parameters={'component_selection': 'each_component', 'aggregation': 'collection', 'c"
+     }
+    },
+    "BrF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='lewis_sites', parameters={'component_selection': 'each_component', 'aggregation': 'collection', 'c"
+     }
+    },
+    "IF7": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='lewis_sites', parameters={'component_selection': 'each_component', 'aggregation': 'collection', 'c"
+     }
+    }
+   }
+  },
+  {
+   "id": "lewis_adduct",
+   "category": "lewis",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "self_refused",
+     "detail": "INPUT_REQUIRED"
+    },
+    "BrF3": {
+     "outcome": "self_refused",
+     "detail": "INPUT_REQUIRED"
+    },
+    "ClF5": {
+     "outcome": "self_refused",
+     "detail": "INPUT_REQUIRED"
+    },
+    "BrF5": {
+     "outcome": "self_refused",
+     "detail": "INPUT_REQUIRED"
+    },
+    "IF7": {
+     "outcome": "self_refused",
+     "detail": "INPUT_REQUIRED"
+    }
+   }
+  },
+  {
+   "id": "crippen_logp_contrib",
+   "category": "lipophilicity",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "number",
+     "detail": {
+      "0": 0.6895,
+      "1": 0.4202,
+      "2": 0.4202
+     }
+    },
+    "BrF3": {
+     "outcome": "number",
+     "detail": {
+      "0": 0.8456,
+      "1": 0.4202,
+      "2": 0.4202
+     }
+    },
+    "ClF5": {
+     "outcome": "number",
+     "detail": {
+      "0": 0.6895,
+      "1": 0.4202,
+      "2": 0.4202
+     }
+    },
+    "BrF5": {
+     "outcome": "number",
+     "detail": {
+      "0": 0.8456,
+      "1": 0.4202,
+      "2": 0.4202
+     }
+    },
+    "IF7": {
+     "outcome": "number",
+     "detail": {
+      "0": 0.8857,
+      "1": 0.4202,
+      "2": 0.4202
+     }
+    }
+   }
+  },
+  {
+   "id": "logd",
+   "category": "lipophilicity",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'pH': 7.4, 'ionization_cross_check': 'not configured', 'ionization_cross_check"
+     }
+    },
+    "BrF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'pH': 7.4, 'ionization_cross_check': 'not configured', 'ionization_cross_check"
+     }
+    },
+    "ClF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'pH': 7.4, 'ionization_cross_check': 'not configured', 'ionization_cross_check"
+     }
+    },
+    "BrF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'pH': 7.4, 'ionization_cross_check': 'not configured', 'ionization_cross_check"
+     }
+    },
+    "IF7": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'pH': 7.4, 'ionization_cross_check': 'not configured', 'ionization_cross_check"
+     }
+    }
+   }
+  },
+  {
+   "id": "locants",
+   "category": "naming",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "PerAtomDataset(provenance=Provenance(created_by='core', method='iupac-namer', parameters={'scale': 'categorical', 'decimal_places': 0, 'include_element': False,"
+     }
+    },
+    "BrF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "PerAtomDataset(provenance=Provenance(created_by='core', method='iupac-namer', parameters={'scale': 'categorical', 'decimal_places': 0, 'include_element': False,"
+     }
+    },
+    "ClF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "PerAtomDataset(provenance=Provenance(created_by='core', method='iupac-namer', parameters={'scale': 'categorical', 'decimal_places': 0, 'include_element': False,"
+     }
+    },
+    "BrF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "PerAtomDataset(provenance=Provenance(created_by='core', method='iupac-namer', parameters={'scale': 'categorical', 'decimal_places': 0, 'include_element': False,"
+     }
+    },
+    "IF7": {
+     "outcome": "number",
+     "detail": {
+      "repr": "PerAtomDataset(provenance=Provenance(created_by='core', method='iupac-namer', parameters={'scale': 'categorical', 'decimal_places': 0, 'include_element': False,"
+     }
+    }
+   }
+  },
+  {
+   "id": "iupac_name",
+   "category": "naming",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='PubChem', parameters={'sources': [{'source': 'PubChem', 'kind': 'exact'}], 'component_selection': "
+     }
+    },
+    "BrF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='PubChem', parameters={'sources': [{'source': 'PubChem', 'kind': 'exact'}], 'component_selection': "
+     }
+    },
+    "ClF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='PubChem', parameters={'sources': [{'source': 'PubChem', 'kind': 'exact'}], 'component_selection': "
+     }
+    },
+    "BrF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='PubChem', parameters={'sources': [{'source': 'PubChem', 'kind': 'exact'}], 'component_selection': "
+     }
+    },
+    "IF7": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='PubChem', parameters={'sources': [{'source': 'PubChem', 'kind': 'exact'}], 'component_selection': "
+     }
+    }
+   }
+  },
+  {
+   "id": "nmr_database",
+   "category": "nmr",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "self_refused",
+     "detail": "DATABASE_NOT_BUILT"
+    },
+    "BrF3": {
+     "outcome": "self_refused",
+     "detail": "DATABASE_NOT_BUILT"
+    },
+    "ClF5": {
+     "outcome": "self_refused",
+     "detail": "DATABASE_NOT_BUILT"
+    },
+    "BrF5": {
+     "outcome": "self_refused",
+     "detail": "DATABASE_NOT_BUILT"
+    },
+    "IF7": {
+     "outcome": "self_refused",
+     "detail": "DATABASE_NOT_BUILT"
+    }
+   }
+  },
+  {
+   "id": "pka",
+   "category": "pka",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "self_refused",
+     "detail": "SIDECAR_NOT_CONFIGURED"
+    },
+    "BrF3": {
+     "outcome": "self_refused",
+     "detail": "SIDECAR_NOT_CONFIGURED"
+    },
+    "ClF5": {
+     "outcome": "self_refused",
+     "detail": "SIDECAR_NOT_CONFIGURED"
+    },
+    "BrF5": {
+     "outcome": "self_refused",
+     "detail": "SIDECAR_NOT_CONFIGURED"
+    },
+    "IF7": {
+     "outcome": "self_refused",
+     "detail": "SIDECAR_NOT_CONFIGURED"
+    }
+   }
+  },
+  {
+   "id": "ionisable_sites",
+   "category": "pka",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "self_refused",
+     "detail": "SIDECAR_NOT_CONFIGURED"
+    },
+    "BrF3": {
+     "outcome": "self_refused",
+     "detail": "SIDECAR_NOT_CONFIGURED"
+    },
+    "ClF5": {
+     "outcome": "self_refused",
+     "detail": "SIDECAR_NOT_CONFIGURED"
+    },
+    "BrF5": {
+     "outcome": "self_refused",
+     "detail": "SIDECAR_NOT_CONFIGURED"
+    },
+    "IF7": {
+     "outcome": "self_refused",
+     "detail": "SIDECAR_NOT_CONFIGURED"
+    }
+   }
+  },
+  {
+   "id": "pka_microspecies",
+   "category": "pka",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "self_refused",
+     "detail": "NO_IONIZABLE_CENTRE"
+    },
+    "BrF3": {
+     "outcome": "self_refused",
+     "detail": "NO_IONIZABLE_CENTRE"
+    },
+    "ClF5": {
+     "outcome": "self_refused",
+     "detail": "NO_IONIZABLE_CENTRE"
+    },
+    "BrF5": {
+     "outcome": "self_refused",
+     "detail": "NO_IONIZABLE_CENTRE"
+    },
+    "IF7": {
+     "outcome": "self_refused",
+     "detail": "NO_IONIZABLE_CENTRE"
+    }
+   }
+  },
+  {
+   "id": "major_microspecies",
+   "category": "pka",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "StructureSetResult(provenance=Provenance(created_by='core', method='dimorphite_dl', parameters={'component_selection': 'chembl_parent', 'aggregation': 'collecti"
+     }
+    },
+    "BrF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "StructureSetResult(provenance=Provenance(created_by='core', method='dimorphite_dl', parameters={'component_selection': 'chembl_parent', 'aggregation': 'collecti"
+     }
+    },
+    "ClF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "StructureSetResult(provenance=Provenance(created_by='core', method='dimorphite_dl', parameters={'component_selection': 'chembl_parent', 'aggregation': 'collecti"
+     }
+    },
+    "BrF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "StructureSetResult(provenance=Provenance(created_by='core', method='dimorphite_dl', parameters={'component_selection': 'chembl_parent', 'aggregation': 'collecti"
+     }
+    },
+    "IF7": {
+     "outcome": "number",
+     "detail": {
+      "repr": "StructureSetResult(provenance=Provenance(created_by='core', method='dimorphite_dl', parameters={'component_selection': 'chembl_parent', 'aggregation': 'collecti"
+     }
+    }
+   }
+  },
+  {
+   "id": "huckel_analysis",
+   "category": "quantum",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "self_refused",
+     "detail": "NO_PI_SYSTEM"
+    },
+    "BrF3": {
+     "outcome": "self_refused",
+     "detail": "NO_PI_SYSTEM"
+    },
+    "ClF5": {
+     "outcome": "self_refused",
+     "detail": "NO_PI_SYSTEM"
+    },
+    "BrF5": {
+     "outcome": "self_refused",
+     "detail": "NO_PI_SYSTEM"
+    },
+    "IF7": {
+     "outcome": "self_refused",
+     "detail": "NO_PI_SYSTEM"
+    }
+   }
+  },
+  {
+   "id": "huckel_pi_density",
+   "category": "quantum",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "self_refused",
+     "detail": "NO_PI_SYSTEM"
+    },
+    "BrF3": {
+     "outcome": "self_refused",
+     "detail": "NO_PI_SYSTEM"
+    },
+    "ClF5": {
+     "outcome": "self_refused",
+     "detail": "NO_PI_SYSTEM"
+    },
+    "BrF5": {
+     "outcome": "self_refused",
+     "detail": "NO_PI_SYSTEM"
+    },
+    "IF7": {
+     "outcome": "self_refused",
+     "detail": "NO_PI_SYSTEM"
+    }
+   }
+  },
+  {
+   "id": "solubility",
+   "category": "solubility",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='ESOL (Delaney 2004)', parameters={'model': 'esol', 'model_status': 'available', 'model_version': '"
+     }
+    },
+    "BrF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='ESOL (Delaney 2004)', parameters={'model': 'esol', 'model_status': 'available', 'model_version': '"
+     }
+    },
+    "ClF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='ESOL (Delaney 2004)', parameters={'model': 'esol', 'model_status': 'available', 'model_version': '"
+     }
+    },
+    "BrF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='ESOL (Delaney 2004)', parameters={'model': 'esol', 'model_status': 'available', 'model_version': '"
+     }
+    },
+    "IF7": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='ESOL (Delaney 2004)', parameters={'model': 'esol', 'model_status': 'available', 'model_version': '"
+     }
+    }
+   }
+  },
+  {
+   "id": "hansen_solubility",
+   "category": "solubility",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "self_refused",
+     "detail": "NOT_A_STRUCTURE"
+    },
+    "BrF3": {
+     "outcome": "self_refused",
+     "detail": "NOT_A_STRUCTURE"
+    },
+    "ClF5": {
+     "outcome": "self_refused",
+     "detail": "NOT_A_STRUCTURE"
+    },
+    "BrF5": {
+     "outcome": "self_refused",
+     "detail": "NOT_A_STRUCTURE"
+    },
+    "IF7": {
+     "outcome": "self_refused",
+     "detail": "NOT_A_STRUCTURE"
+    }
+   }
+  },
+  {
+   "id": "stereocenters",
+   "category": "stereochemistry",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "PerAtomDataset(provenance=Provenance(created_by='core', method='iupac-namer-perception', parameters={'scale': 'categorical', 'decimal_places': 0, 'include_unass"
+     }
+    },
+    "BrF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "PerAtomDataset(provenance=Provenance(created_by='core', method='iupac-namer-perception', parameters={'scale': 'categorical', 'decimal_places': 0, 'include_unass"
+     }
+    },
+    "ClF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "PerAtomDataset(provenance=Provenance(created_by='core', method='iupac-namer-perception', parameters={'scale': 'categorical', 'decimal_places': 0, 'include_unass"
+     }
+    },
+    "BrF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "PerAtomDataset(provenance=Provenance(created_by='core', method='iupac-namer-perception', parameters={'scale': 'categorical', 'decimal_places': 0, 'include_unass"
+     }
+    },
+    "IF7": {
+     "outcome": "number",
+     "detail": {
+      "repr": "PerAtomDataset(provenance=Provenance(created_by='core', method='iupac-namer-perception', parameters={'scale': 'categorical', 'decimal_places': 0, 'include_unass"
+     }
+    }
+   }
+  },
+  {
+   "id": "stereo_descriptors",
+   "category": "stereochemistry",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='rdkit_cip', parameters={'component_selection': 'each_component', 'aggregation': 'collection', 'com"
+     }
+    },
+    "BrF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='rdkit_cip', parameters={'component_selection': 'each_component', 'aggregation': 'collection', 'com"
+     }
+    },
+    "ClF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='rdkit_cip', parameters={'component_selection': 'each_component', 'aggregation': 'collection', 'com"
+     }
+    },
+    "BrF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='rdkit_cip', parameters={'component_selection': 'each_component', 'aggregation': 'collection', 'com"
+     }
+    },
+    "IF7": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='rdkit_cip', parameters={'component_selection': 'each_component', 'aggregation': 'collection', 'com"
+     }
+    }
+   }
+  },
+  {
+   "id": "stereoisomers",
+   "category": "structures",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "StructureSetResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'only_unassigned': True, 'component_selection': 'each_component', 'aggre"
+     }
+    },
+    "BrF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "StructureSetResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'only_unassigned': True, 'component_selection': 'each_component', 'aggre"
+     }
+    },
+    "ClF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "StructureSetResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'only_unassigned': True, 'component_selection': 'each_component', 'aggre"
+     }
+    },
+    "BrF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "StructureSetResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'only_unassigned': True, 'component_selection': 'each_component', 'aggre"
+     }
+    },
+    "IF7": {
+     "outcome": "number",
+     "detail": {
+      "repr": "StructureSetResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'only_unassigned': True, 'component_selection': 'each_component', 'aggre"
+     }
+    }
+   }
+  },
+  {
+   "id": "tautomers",
+   "category": "structures",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "StructureSetResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'rdkit_version': '2025.09.6', 'score_function': 'TautomerEnumerator.Scor"
+     }
+    },
+    "BrF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "StructureSetResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'rdkit_version': '2025.09.6', 'score_function': 'TautomerEnumerator.Scor"
+     }
+    },
+    "ClF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "StructureSetResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'rdkit_version': '2025.09.6', 'score_function': 'TautomerEnumerator.Scor"
+     }
+    },
+    "BrF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "StructureSetResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'rdkit_version': '2025.09.6', 'score_function': 'TautomerEnumerator.Scor"
+     }
+    },
+    "IF7": {
+     "outcome": "number",
+     "detail": {
+      "repr": "StructureSetResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'rdkit_version': '2025.09.6', 'score_function': 'TautomerEnumerator.Scor"
+     }
+    }
+   }
+  },
+  {
+   "id": "resonance_forms",
+   "category": "structures",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "StructureSetResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'flags': 'Major contributors', 'component_selection': 'each_component', "
+     }
+    },
+    "BrF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "StructureSetResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'flags': 'Major contributors', 'component_selection': 'each_component', "
+     }
+    },
+    "ClF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "StructureSetResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'flags': 'Major contributors', 'component_selection': 'each_component', "
+     }
+    },
+    "BrF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "StructureSetResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'flags': 'Major contributors', 'component_selection': 'each_component', "
+     }
+    },
+    "IF7": {
+     "outcome": "number",
+     "detail": {
+      "repr": "StructureSetResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'flags': 'Major contributors', 'component_selection': 'each_component', "
+     }
+    }
+   }
+  },
+  {
+   "id": "markush_enumeration",
+   "category": "structures",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "self_refused",
+     "detail": "INPUT_REQUIRED"
+    },
+    "BrF3": {
+     "outcome": "self_refused",
+     "detail": "INPUT_REQUIRED"
+    },
+    "ClF5": {
+     "outcome": "self_refused",
+     "detail": "INPUT_REQUIRED"
+    },
+    "BrF5": {
+     "outcome": "self_refused",
+     "detail": "INPUT_REQUIRED"
+    },
+    "IF7": {
+     "outcome": "self_refused",
+     "detail": "INPUT_REQUIRED"
+    }
+   }
+  },
+  {
+   "id": "structural_frameworks",
+   "category": "structures",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "StructureSetResult(provenance=Provenance(created_by='core', method='murcko', parameters={'component_selection': 'each_component', 'aggregation': 'collection', '"
+     }
+    },
+    "BrF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "StructureSetResult(provenance=Provenance(created_by='core', method='murcko', parameters={'component_selection': 'each_component', 'aggregation': 'collection', '"
+     }
+    },
+    "ClF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "StructureSetResult(provenance=Provenance(created_by='core', method='murcko', parameters={'component_selection': 'each_component', 'aggregation': 'collection', '"
+     }
+    },
+    "BrF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "StructureSetResult(provenance=Provenance(created_by='core', method='murcko', parameters={'component_selection': 'each_component', 'aggregation': 'collection', '"
+     }
+    },
+    "IF7": {
+     "outcome": "number",
+     "detail": {
+      "repr": "StructureSetResult(provenance=Provenance(created_by='core', method='murcko', parameters={'component_selection': 'each_component', 'aggregation': 'collection', '"
+     }
+    }
+   }
+  },
+  {
+   "id": "functional_groups",
+   "category": "substructure",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "PerAtomDataset(provenance=Provenance(created_by='core', method='openchem-structural-features-v3', parameters={'scale': 'categorical', 'decimal_places': 0, 'labe"
+     }
+    },
+    "BrF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "PerAtomDataset(provenance=Provenance(created_by='core', method='openchem-structural-features-v3', parameters={'scale': 'categorical', 'decimal_places': 0, 'labe"
+     }
+    },
+    "ClF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "PerAtomDataset(provenance=Provenance(created_by='core', method='openchem-structural-features-v3', parameters={'scale': 'categorical', 'decimal_places': 0, 'labe"
+     }
+    },
+    "BrF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "PerAtomDataset(provenance=Provenance(created_by='core', method='openchem-structural-features-v3', parameters={'scale': 'categorical', 'decimal_places': 0, 'labe"
+     }
+    },
+    "IF7": {
+     "outcome": "number",
+     "detail": {
+      "repr": "PerAtomDataset(provenance=Provenance(created_by='core', method='openchem-structural-features-v3', parameters={'scale': 'categorical', 'decimal_places': 0, 'labe"
+     }
+    }
+   }
+  },
+  {
+   "id": "substructure_search",
+   "category": "substructure",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "number",
+     "detail": {
+      "0": 0.0,
+      "1": 0.0,
+      "2": 0.0
+     }
+    },
+    "BrF3": {
+     "outcome": "number",
+     "detail": {
+      "0": 0.0,
+      "1": 0.0,
+      "2": 0.0
+     }
+    },
+    "ClF5": {
+     "outcome": "number",
+     "detail": {
+      "0": 0.0,
+      "1": 0.0,
+      "2": 0.0
+     }
+    },
+    "BrF5": {
+     "outcome": "number",
+     "detail": {
+      "0": 0.0,
+      "1": 0.0,
+      "2": 0.0
+     }
+    },
+    "IF7": {
+     "outcome": "number",
+     "detail": {
+      "0": 0.0,
+      "1": 0.0,
+      "2": 0.0
+     }
+    }
+   }
+  },
+  {
+   "id": "surface_analysis",
+   "category": "surface",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'solvent_radius': 1.4, 'radii': 'bondi1964+mantina2009 (rdkit for other elemen"
+     }
+    },
+    "BrF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'solvent_radius': 1.4, 'radii': 'bondi1964+mantina2009 (rdkit for other elemen"
+     }
+    },
+    "ClF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'solvent_radius': 1.4, 'radii': 'bondi1964+mantina2009 (rdkit for other elemen"
+     }
+    },
+    "BrF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'solvent_radius': 1.4, 'radii': 'bondi1964+mantina2009 (rdkit for other elemen"
+     }
+    },
+    "IF7": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'solvent_radius': 1.4, 'radii': 'bondi1964+mantina2009 (rdkit for other elemen"
+     }
+    }
+   }
+  },
+  {
+   "id": "polar_surface_area",
+   "category": "surface",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='rdkit+dimorphite_dl', parameters={'pH': 7.4, 'component_selection': 'chembl_parent', 'aggregation'"
+     }
+    },
+    "BrF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='rdkit+dimorphite_dl', parameters={'pH': 7.4, 'component_selection': 'chembl_parent', 'aggregation'"
+     }
+    },
+    "ClF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='rdkit+dimorphite_dl', parameters={'pH': 7.4, 'component_selection': 'chembl_parent', 'aggregation'"
+     }
+    },
+    "BrF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='rdkit+dimorphite_dl', parameters={'pH': 7.4, 'component_selection': 'chembl_parent', 'aggregation'"
+     }
+    },
+    "IF7": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='rdkit+dimorphite_dl', parameters={'pH': 7.4, 'component_selection': 'chembl_parent', 'aggregation'"
+     }
+    }
+   }
+  },
+  {
+   "id": "griffin_hlb",
+   "category": "surface",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "self_refused",
+     "detail": "NO_POLYOXYETHYLENE"
+    },
+    "BrF3": {
+     "outcome": "self_refused",
+     "detail": "NO_POLYOXYETHYLENE"
+    },
+    "ClF5": {
+     "outcome": "self_refused",
+     "detail": "NO_POLYOXYETHYLENE"
+    },
+    "BrF5": {
+     "outcome": "self_refused",
+     "detail": "NO_POLYOXYETHYLENE"
+    },
+    "IF7": {
+     "outcome": "self_refused",
+     "detail": "NO_POLYOXYETHYLENE"
+    }
+   }
+  },
+  {
+   "id": "joback_properties",
+   "category": "thermophysical",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "self_refused",
+     "detail": "NOT_A_STRUCTURE"
+    },
+    "BrF3": {
+     "outcome": "self_refused",
+     "detail": "NOT_A_STRUCTURE"
+    },
+    "ClF5": {
+     "outcome": "self_refused",
+     "detail": "NOT_A_STRUCTURE"
+    },
+    "BrF5": {
+     "outcome": "self_refused",
+     "detail": "NOT_A_STRUCTURE"
+    },
+    "IF7": {
+     "outcome": "self_refused",
+     "detail": "NOT_A_STRUCTURE"
+    }
+   }
+  },
+  {
+   "id": "tsei_projection",
+   "category": "topology",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "number",
+     "detail": {
+      "0": 1.4527,
+      "1": 1.9135,
+      "2": 1.9135
+     }
+    },
+    "BrF3": {
+     "outcome": "number",
+     "detail": {
+      "0": 1.1156,
+      "1": 2.1945,
+      "2": 2.1945
+     }
+    },
+    "ClF5": {
+     "outcome": "number",
+     "detail": {
+      "0": 2.4212,
+      "1": 2.0345,
+      "2": 2.0345
+     }
+    },
+    "BrF5": {
+     "outcome": "number",
+     "detail": {
+      "0": 1.8593,
+      "1": 2.2875,
+      "2": 2.2875
+     }
+    },
+    "IF7": {
+     "outcome": "number",
+     "detail": {
+      "0": 1.9201,
+      "1": 2.6675,
+      "2": 2.6675
+     }
+    }
+   }
+  },
+  {
+   "id": "ring_systems",
+   "category": "topology",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "PerAtomDataset(provenance=Provenance(created_by='core', method='iupac-namer-perception', parameters={'scale': 'categorical', 'decimal_places': 0, 'label_mode': "
+     }
+    },
+    "BrF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "PerAtomDataset(provenance=Provenance(created_by='core', method='iupac-namer-perception', parameters={'scale': 'categorical', 'decimal_places': 0, 'label_mode': "
+     }
+    },
+    "ClF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "PerAtomDataset(provenance=Provenance(created_by='core', method='iupac-namer-perception', parameters={'scale': 'categorical', 'decimal_places': 0, 'label_mode': "
+     }
+    },
+    "BrF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "PerAtomDataset(provenance=Provenance(created_by='core', method='iupac-namer-perception', parameters={'scale': 'categorical', 'decimal_places': 0, 'label_mode': "
+     }
+    },
+    "IF7": {
+     "outcome": "number",
+     "detail": {
+      "repr": "PerAtomDataset(provenance=Provenance(created_by='core', method='iupac-namer-perception', parameters={'scale': 'categorical', 'decimal_places': 0, 'label_mode': "
+     }
+    }
+   }
+  },
+  {
+   "id": "hbond_vs_ph",
+   "category": "topology",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "PhCurveResult(provenance=Provenance(created_by='core', method='dimorphite_dl', parameters={'component_selection': 'chembl_parent', 'aggregation': 'collection', "
+     }
+    },
+    "BrF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "PhCurveResult(provenance=Provenance(created_by='core', method='dimorphite_dl', parameters={'component_selection': 'chembl_parent', 'aggregation': 'collection', "
+     }
+    },
+    "ClF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "PhCurveResult(provenance=Provenance(created_by='core', method='dimorphite_dl', parameters={'component_selection': 'chembl_parent', 'aggregation': 'collection', "
+     }
+    },
+    "BrF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "PhCurveResult(provenance=Provenance(created_by='core', method='dimorphite_dl', parameters={'component_selection': 'chembl_parent', 'aggregation': 'collection', "
+     }
+    },
+    "IF7": {
+     "outcome": "number",
+     "detail": {
+      "repr": "PhCurveResult(provenance=Provenance(created_by='core', method='dimorphite_dl', parameters={'component_selection': 'chembl_parent', 'aggregation': 'collection', "
+     }
+    }
+   }
+  },
+  {
+   "id": "hbond_sites",
+   "category": "topology",
+   "per_molecule": {
+    "ClF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'definition': 'rdkit-hbd-hba', 'major_microspecies': False, 'component_selecti"
+     }
+    },
+    "BrF3": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'definition': 'rdkit-hbd-hba', 'major_microspecies': False, 'component_selecti"
+     }
+    },
+    "ClF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'definition': 'rdkit-hbd-hba', 'major_microspecies': False, 'component_selecti"
+     }
+    },
+    "BrF5": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'definition': 'rdkit-hbd-hba', 'major_microspecies': False, 'component_selecti"
+     }
+    },
+    "IF7": {
+     "outcome": "number",
+     "detail": {
+      "repr": "ReportResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'definition': 'rdkit-hbd-hba', 'major_microspecies': False, 'component_selecti"
+     }
+    }
+   }
+  }
+ ]
+}

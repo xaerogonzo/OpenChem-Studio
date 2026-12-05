@@ -350,6 +350,10 @@ HYPERVALENT_VERIFIED_CALCULATORS = frozenset(
         # QEq ONLY: the calculator itself refuses every other method on a held structure (`geometry_charges.REFUSE_HELD_HYPERVALENT_METHOD`), and
         # QEq carries its measured error with the result (`benchmarks/hypervalent/held_charges.py`).
         "geometry_partial_charge",
+        # Structural answers with a hand oracle on ClF3, BrF3, ClF5, BrF5 and IF7 (no ring, no rotatable bond, no stereogenic centre, a single
+        # structure in a tautomer set, zero TPSA): `tests/test_hypervalent_structural.py`, chosen by `benchmarks/hypervalent/REFUSED_SURVEY.md`.
+        "stereocenters", "stereo_descriptors", "stereoisomers", "ring_systems", "structural_frameworks", "functional_groups",
+        "torsion_table", "tautomers", "resonance_forms", "polar_surface_area",
     }
 )
 

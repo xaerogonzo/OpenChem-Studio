@@ -1,0 +1,53 @@
+registry=62 verified=10 surveyed=52
+admet_ml                               self_refused             SIDECAR_NOT_CONFIGURED
+regulatory_screen                      self_refused             The regulatory screen was not run: the structure cannot be sanitised, so it cannot be scre
+cns_mpo                                number                   {'repr': "ReportResult(provenance=Provenance(created_by='core', method='wager_cns_mpo', parameters={'total': 4.0, 'scored_terms': 5, 'component_selection': 'chembl_parent"}
+bbb_descriptors                        number                   {'repr': "ReportResult(provenance=Provenance(created_by='core', method='gupta_bbb_inputs', parameters={'aromatic_rings': 0.0, 'heavy_atoms': 4.0, 'mwhbn': 0.0, 'tpsa': 0."}
+bird_aromaticity                       self_refused             NO_RINGS
+homa_aromaticity                       self_refused             NO_RINGS
+gasteiger_charge_at_ph                 exception                InvalidStructureError: Dimorphite-DL returned no protonation state for 'FCl(F)F' at pH 7.4
+isoelectric_point                      self_refused             NO_IONIZABLE_CENTRE
+dipole_moment                          self_refused             ELEMENT_OUTSIDE_PARAMETER_SET
+crippen_mr_contrib                     number                   {0: 5.853, 1: 1.108, 2: 1.108}
+polarizability                         number                   {'repr': "ReportResult(provenance=Provenance(created_by='core', method='additive_refit', parameters={'polarizability_a3': 3.5570000000000004, 'method': 'additive_refit', "}
+atomic_polarizability                  number                   {0: 2.3198, 1: 0.4124, 2: 0.4124}
+orbital_electronegativity              self_refused             ELEMENT_OUTSIDE_PARAMETER_SET
+detonation                             self_refused             Kamlet-Jacobs is stated for C/H/N/O explosives, and this structure contains Cl, F.
+oxygen_balance                         self_refused             UNCOVERED_ATOM
+torsion_table                          number                   {'repr': "ReportResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'component_selection': 'whole_structure', 'aggregation': 'collection', 'compon"}
+interaction_analysis                   number                   {'repr': "ReportResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'method': 'interactions-v5', 'component_selection': 'whole_structure', 'aggreg"}
+molecular_dynamics                     self_refused             ELEMENT_OUTSIDE_PARAMETER_SET
+steric_analysis                        self_refused             NO_DONOR_ATOM
+alignment_3d                           self_refused             INPUT_REQUIRED
+lewis_sites                            number                   {'repr': "ReportResult(provenance=Provenance(created_by='core', method='lewis_sites', parameters={'component_selection': 'each_component', 'aggregation': 'collection', 'c"}
+lewis_adduct                           self_refused             INPUT_REQUIRED
+crippen_logp_contrib                   number                   {0: 0.6895, 1: 0.4202, 2: 0.4202}
+logd                                   number                   {'repr': "ReportResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'pH': 7.4, 'ionization_cross_check': 'not configured', 'ionization_cross_check"}
+locants                                number                   {'repr': "PerAtomDataset(provenance=Provenance(created_by='core', method='iupac-namer', parameters={'scale': 'categorical', 'decimal_places': 0, 'include_element': False,"}
+iupac_name                             number                   {'repr': "ReportResult(provenance=Provenance(created_by='core', method='PubChem', parameters={'sources': [{'source': 'PubChem', 'kind': 'exact'}], 'component_selection': "}
+nmr_database                           self_refused             DATABASE_NOT_BUILT
+pka                                    self_refused             SIDECAR_NOT_CONFIGURED
+ionisable_sites                        self_refused             SIDECAR_NOT_CONFIGURED
+pka_microspecies                       self_refused             NO_IONIZABLE_CENTRE
+major_microspecies                     number                   {'repr': "StructureSetResult(provenance=Provenance(created_by='core', method='dimorphite_dl', parameters={'component_selection': 'chembl_parent', 'aggregation': 'collecti"}
+huckel_analysis                        self_refused             NO_PI_SYSTEM
+huckel_pi_density                      self_refused             NO_PI_SYSTEM
+solubility                             number                   {'repr': "ReportResult(provenance=Provenance(created_by='core', method='ESOL (Delaney 2004)', parameters={'model': 'esol', 'model_status': 'available', 'model_version': '"}
+hansen_solubility                      self_refused             NOT_A_STRUCTURE
+stereocenters                          number                   {'repr': "PerAtomDataset(provenance=Provenance(created_by='core', method='iupac-namer-perception', parameters={'scale': 'categorical', 'decimal_places': 0, 'include_unass"}
+stereo_descriptors                     number                   {'repr': "ReportResult(provenance=Provenance(created_by='core', method='rdkit_cip', parameters={'component_selection': 'each_component', 'aggregation': 'collection', 'com"}
+stereoisomers                          number                   {'repr': "StructureSetResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'only_unassigned': True, 'component_selection': 'each_component', 'aggre"}
+tautomers                              number                   {'repr': "StructureSetResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'rdkit_version': '2025.09.6', 'score_function': 'TautomerEnumerator.Scor"}
+resonance_forms                        number                   {'repr': "StructureSetResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'flags': 'Major contributors', 'component_selection': 'each_component', "}
+markush_enumeration                    self_refused             INPUT_REQUIRED
+structural_frameworks                  number                   {'repr': "StructureSetResult(provenance=Provenance(created_by='core', method='murcko', parameters={'component_selection': 'each_component', 'aggregation': 'collection', '"}
+functional_groups                      number                   {'repr': "PerAtomDataset(provenance=Provenance(created_by='core', method='openchem-structural-features-v3', parameters={'scale': 'categorical', 'decimal_places': 0, 'labe"}
+substructure_search                    number                   {0: 0.0, 1: 0.0, 2: 0.0}
+surface_analysis                       number                   {'repr': "ReportResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'solvent_radius': 1.4, 'radii': 'bondi1964+mantina2009 (rdkit for other elemen"}
+polar_surface_area                     number                   {'repr': "ReportResult(provenance=Provenance(created_by='core', method='rdkit+dimorphite_dl', parameters={'pH': 7.4, 'component_selection': 'chembl_parent', 'aggregation'"}
+griffin_hlb                            self_refused             NO_POLYOXYETHYLENE
+joback_properties                      self_refused             NOT_A_STRUCTURE
+tsei_projection                        number                   {0: 1.4527, 1: 1.9135, 2: 1.9135}
+ring_systems                           number                   {'repr': "PerAtomDataset(provenance=Provenance(created_by='core', method='iupac-namer-perception', parameters={'scale': 'categorical', 'decimal_places': 0, 'label_mode': "}
+hbond_vs_ph                            number                   {'repr': "PhCurveResult(provenance=Provenance(created_by='core', method='dimorphite_dl', parameters={'component_selection': 'chembl_parent', 'aggregation': 'collection', "}
+hbond_sites                            number                   {'repr': "ReportResult(provenance=Provenance(created_by='core', method='rdkit', parameters={'definition': 'rdkit-hbd-hba', 'major_microspecies': False, 'component_selecti"}
