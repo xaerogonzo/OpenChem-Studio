@@ -354,6 +354,10 @@ HYPERVALENT_VERIFIED_CALCULATORS = frozenset(
         # structure in a tautomer set, zero TPSA): `tests/test_hypervalent_structural.py`, chosen by `benchmarks/hypervalent/REFUSED_SURVEY.md`.
         "stereocenters", "stereo_descriptors", "stereoisomers", "ring_systems", "structural_frameworks", "functional_groups",
         "torsion_table", "tautomers", "resonance_forms", "polar_surface_area",
+        # The last five the survey left open, each against an oracle that is not the calculator (`tests/test_hypervalent_remaining.py`):
+        # the H-bond definition, no invented locant, formula counts, the recorded PubChem name against the lambda rule, and the
+        # Lewis lone-pair arithmetic plus the signs of ORCA's Hirshfeld charges. Strength and which pair donates are NOT verified.
+        "hbond_sites", "locants", "substructure_search", "iupac_name", "lewis_sites",
     }
 )
 
