@@ -35,6 +35,8 @@ sources. Two decisions here are ours, and both follow the paper's text:
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
 from rdkit import Chem
@@ -63,6 +65,48 @@ COMPONENT_CHOICE_PROP = "ocs_component_choice"
 #: for the label to say the choice is close and so a guess. Choline salicylate (7 and 10) is the case that
 #: sets it; sodium acetate (1 and 4) is not. It changes a sentence, never which component is taken.
 COMPARABLE_SIZE = 0.5
+
+#: ChEMBL's solvent list, the same file GetParent reads. Pure-component methods
+#: (Joback, Hansen, solubility) strip these before refusing a remaining salt.
+_SOLVENTS_FILE = Path(__file__).resolve().parent.parent / "vendor" / "chembl_structure_pipeline" / "solvents.smi"
+
+
+@lru_cache(maxsize=1)
+def _listed_solvents() -> tuple[tuple[str, Chem.Mol], ...]:
+    """`(name, SMARTS mol)` rows from ChEMBL's `solvents.smi`, matching GetParent's parser."""
+    rows: list[tuple[str, Chem.Mol]] = []
+    for line in _SOLVENTS_FILE.read_text(encoding="utf-8").splitlines():
+        if not line or line[0] == "#":
+            continue
+        parts = line.strip().split("\t")
+        if len(parts) != 2:
+            continue
+        pattern = Chem.MolFromSmarts(parts[1])
+        if pattern is None:
+            continue
+        rows.append((parts[0], pattern))
+    return tuple(rows)
+
+
+def _fragment_matches_listed_solvent(frag: Chem.Mol) -> bool:
+    """ChEMBL's solvent match: same atom and bond counts, then a SMARTS substructure hit.
+
+    The fragment is prepared the way `get_fragment_parent_mol` prepares it
+    (explicit H dropped, aromaticity perceived) so water of crystallisation
+    matches WATER the same way a hydrate does in GetParent.
+    """
+    prepared = Chem.RemoveHs(Chem.Mol(frag), sanitize=False)
+    prepared.UpdatePropertyCache(strict=False)
+    Chem.SetAromaticity(prepared)
+    n_atoms, n_bonds = prepared.GetNumAtoms(), prepared.GetNumBonds()
+    for _name, solvent in _listed_solvents():
+        if (
+            n_atoms == solvent.GetNumAtoms()
+            and n_bonds == solvent.GetNumBonds()
+            and prepared.HasSubstructMatch(solvent)
+        ):
+            return True
+    return False
 
 
 @dataclass(frozen=True)
@@ -283,6 +327,45 @@ def _chosen_component(mol: Chem.Mol, fragments: tuple[tuple[int, ...], ...], cho
     )
 
 
+def _pure_component(mol: Chem.Mol, fragments: tuple[tuple[int, ...], ...], name: str, note: str) -> Selection:
+    """One remaining species for a pure-component method, or the salt/mixture refusal.
+
+    Listed solvents (ChEMBL's `solvents.smi`) are dropped first: caffeine hydrate
+    is caffeine plus water of crystallisation, and Joback/Hansen/solubility answer
+    for caffeine. A salt still has more than one non-solvent component, and is
+    refused -- a salt's boiling point is not its parent's. The person's choice,
+    when it names a drawing component, is the species meant and comes first.
+    """
+    if mol.HasProp(COMPONENT_CHOICE_PROP):
+        picked = _chosen_component(mol, fragments, mol.GetProp(COMPONENT_CHOICE_PROP))
+        if picked is not None:
+            return picked
+    pieces = Chem.GetMolFrags(mol, asMols=True)
+    kept = [i for i, piece in enumerate(pieces) if not _fragment_matches_listed_solvent(piece)]
+    if len(kept) == 1:
+        component = kept[0]
+        smiles = Chem.MolToSmiles(pieces[component])
+        left_out = tuple(sorted(Chem.MolToSmiles(p) for i, p in enumerate(pieces) if i != component))
+        solvents = ", ".join(sorted(set(left_out))) or "listed solvents"
+        return Selection(
+            mol=_stamp(Chem.Mol(pieces[component]), tuple(fragments[component])),
+            drawing_atoms=tuple(fragments[component]),
+            components=(component,),
+            parent_smiles=smiles,
+            note=(
+                f"Computed on {smiles}, this drawing's listed solvents left out ({solvents}). "
+                f"{name} is stated for a single pure substance."
+            ),
+            left_out=left_out,
+        )
+    raise _refuse(
+        MULTICOMPONENT_UNSUPPORTED,
+        "Salt or mixture: not a pure component",
+        f"{name} is stated for a single pure substance, and this structure has "
+        f"{len(fragments)} components. {note}".strip(),
+    )
+
+
 def select(mol: Chem.Mol, scope: CalculatorScope, name: str) -> Selection:
     """Apply `scope` to `mol`, or raise the refusal it implies.
 
@@ -293,12 +376,7 @@ def select(mol: Chem.Mol, scope: CalculatorScope, name: str) -> Selection:
     if scope.selection is ComponentSelection.CHEMBL_PARENT and len(fragments) > 1:
         selection = _chembl_parent(mol, name)
     elif scope.selection is ComponentSelection.REFUSE_MULTICOMPONENT and len(fragments) > 1:
-        raise _refuse(
-            MULTICOMPONENT_UNSUPPORTED,
-            "Salt or mixture: not a pure component",
-            f"{name} is stated for a single pure substance, and this structure has "
-            f"{len(fragments)} components. {scope.note}".strip(),
-        )
+        selection = _pure_component(mol, fragments, name, scope.note)
     else:
         selection = Selection(mol=_stamp(Chem.Mol(mol), None), drawing_atoms=None, components=everything)
     if scope.domain is MethodDomain.ORGANIC and not any(
@@ -322,7 +400,12 @@ def scope_parameters(scope: CalculatorScope, selection: Selection) -> dict[str, 
     if selection.parent_smiles:
         recorded["parent_smiles"] = selection.parent_smiles
     if selection.note:
-        recorded["component_choice"] = "chosen" if selection.chosen else "largest"
+        if selection.chosen:
+            recorded["component_choice"] = "chosen"
+        elif "listed solvents" in selection.note:
+            recorded["component_choice"] = "solvents_stripped"
+        else:
+            recorded["component_choice"] = "largest"
         recorded["components_left_out"] = list(selection.left_out)
     return recorded
 

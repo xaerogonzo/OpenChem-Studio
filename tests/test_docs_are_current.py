@@ -561,10 +561,6 @@ DEFERRALS: list[Deferral] = [
         ),
     ),
     Deferral(
-        claim="a hydrate is refused by the pure-component methods",
-        unbuilt=lambda: _parent_refuses("Cn1cnc2c1c(=O)n(C)c(=O)n2C.O", "refuse_multicomponent"),
-    ),
-    Deferral(
         claim="a parent-scoped per-atom calculator cannot add hydrogens",
         # Unbuilt while `read_back` still refuses a key past the parent.
         unbuilt=lambda: "cannot be scoped CHEMBL_PARENT"

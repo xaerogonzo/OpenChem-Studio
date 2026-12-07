@@ -1316,12 +1316,13 @@ had to choose, below). What that leaves out, measured on the panel in
   `METAL_CONTAINING_UNSUPPORTED`: ferrocene drawn as Fe2+ and two
   cyclopentadienides is the panel's case, and the ligand ions' numbers would
   describe a different compound from the complex that was drawn.
-- **Solubility, Joback and Hansen refuse anything with more than one
-  component, hydrates included.** Their reason is about salts (a salt is a
-  different substance from its parent, with its own solubility and boiling
-  point), but it also refuses caffeine drawn with its water of
-  crystallisation, where the water is a solvent and the answer wanted is
-  caffeine's.
+- **Solubility, Joback and Hansen refuse a salt or mixture, not a hydrate.**
+  A salt is a different substance from its parent, with its own solubility
+  and boiling point. Listed solvents (ChEMBL's solvent list: water of
+  crystallisation, ethanol, DMSO, ...) are stripped first, so caffeine hydrate
+  is computed on caffeine and the result says so. A salt hydrate is still a
+  salt once the water is gone. "Compute on:" still names a component of a salt
+  when the person picks one.
 - **Per-atom contributions and the molecular value describe different
   structures on a salt.** Crippen's and the additive polarizability per-atom increments are
   atom-local table look-ups, so they are given for every atom drawn, the

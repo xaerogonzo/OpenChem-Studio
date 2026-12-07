@@ -2348,19 +2348,20 @@ _EACH_CONTRIBUTION = CalculatorScope(
 _EACH_ATOMIC_POLARIZABILITY = CalculatorScope(
     ComponentSelection.EACH_COMPONENT, Aggregation.PER_ATOM, MethodDomain.METHOD_SPECIFIC,
     note="the atom-additive increments, each atom's own")
-#: Solubility refuses a salt: its own pH correction models the salt forming.
+#: Solubility refuses a salt: its own pH correction models the salt forming. A hydrate first loses listed solvents.
 _PURE_SOLUBILITY = CalculatorScope(
     ComponentSelection.REFUSE_MULTICOMPONENT, Aggregation.COLLECTION, MethodDomain.METHOD_SPECIFIC,
     note=("A salt or mixture is already the species the pH correction models forming, so applying "
-          "it again would answer a different question. Draw the single parent compound instead."))
-#: Joback refuses a salt: a pure component's properties, which a salt is not.
+          "it again would answer a different question. Draw the single parent compound instead. "
+          "Listed solvents (water of crystallisation) are stripped first."))
+#: Joback refuses a salt: a pure component's properties, which a salt is not. A hydrate first loses listed solvents.
 _PURE_JOBACK = CalculatorScope(
     ComponentSelection.REFUSE_MULTICOMPONENT, Aggregation.COLLECTION, MethodDomain.METHOD_SPECIFIC,
-    note="Joback estimates properties of a pure component; a salt's boiling point is not its parent's.")
-#: Hansen refuses a salt: group contributions for a pure liquid.
+    note="Joback estimates properties of a pure component; a salt's boiling point is not its parent's. Listed solvents are stripped first.")
+#: Hansen refuses a salt: group contributions for a pure liquid. A hydrate first loses listed solvents.
 _PURE_HANSEN = CalculatorScope(
     ComponentSelection.REFUSE_MULTICOMPONENT, Aggregation.COLLECTION, MethodDomain.METHOD_SPECIFIC,
-    note="Stefanis-Panayiotou group contributions describe a pure liquid.")
+    note="Stefanis-Panayiotou group contributions describe a pure liquid. Listed solvents are stripped first.")
 #: What the drawn substance is: formula, mass, name, regulatory status.
 _WHOLE_SUBSTANCE = CalculatorScope(
     ComponentSelection.WHOLE_STRUCTURE, Aggregation.COLLECTION,
