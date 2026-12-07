@@ -2456,9 +2456,7 @@ and three were checked again recently rather than taken on trust.
      can be a warning, because there is no number to label.
   4. **Group coverage**: Joback has no group for a ring tertiary nitrogen and several other environments, Hansen (Stefanis-Panayiotou) none for silicon and
      some N and O environments. A later group-contribution table (or the same authors' extensions) would have to be read first.
-  5. **Solubility of an ampholyte**: the intrinsic estimate is now shown, but its pH profile, the value at a pH and the BCS screen are withheld, because
-     Henderson-Hasselbalch puts a zwitterion's minimum in the wrong place. A species-weighted model (each microspecies' own intrinsic solubility) would lift it.
-     Solubility as a whole also still carries its measured base bias, reported and not corrected.
+  5. **Solubility of an ampholyte: species-weighted profile (2026-12-07).** The independent-site Henderson-Hasselbalch product is not used (it treats the uncharged tautomer as the solid). With numeric pKa values the pH profile, the value at a pH and the BCS screen are S(pH) = Σ α_j S0_j, each S0_j the same baseline model on Dimorphite-DL's structure for that macroscopic species; the ICH window is scanned because the curve is not monotone. Without pKa the intrinsic estimate is still shown and the profile is withheld. ESOL/AqSolDB on ions remains an extrapolation, named on the result. Solubility as a whole also still carries its measured base bias, reported and not corrected.
   6. **Benchmarks that would widen a LIMITED scope**: proton affinity beyond ten heavy atoms (**held-out set FROZEN 2026-11-24**, six Hunter-Lias bases of 11 to 20 heavy atoms, `benchmarks/proton_affinity/PREREGISTRATION_HELDOUT.md`; not run), bond dissociation beyond nine
      and for S-H (thiyl radicals keep an imaginary mode), Si-H and P-H classes. Until then those run with the warning. **Restart protocol v3** (preregistered and FROZEN 2026-10-28 in
      `benchmarks/restart_v3/`) has now been run, and none of it widened a scope: Arm C (six F/Cl C-H bonds) PASSED (mean absolute 0.94 kcal/mol), and Arm D (four S-H bonds, the one

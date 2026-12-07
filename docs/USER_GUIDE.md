@@ -3306,13 +3306,15 @@ it is installed, and you can **type your own** into the pKa field
 (`3.49`, or `4.8, 9.4` for a diprotic) — a measured pKa always beats a
 predicted one, and a manual entry overrides the predictor.
 
-**An ampholyte gets its intrinsic estimate and no pH curve; a salt is refused.**
-A zwitterion's un-ionized form *is* the zwitterion, which is highly soluble, so
-Henderson–Hasselbalch puts the minimum in the wrong place: for an ampholyte the
-result shows the model's intrinsic solubility, and a first row says the pH
-profile, the value at a pH and the BCS screen are not computed and why. A drawn
-salt is already the species the correction models forming, so it is refused
-rather than given a plausible curve for a different compound.
+**An ampholyte gets a species-weighted pH curve when pKa values are available; a salt is refused.**
+The independent-site Henderson–Hasselbalch product would treat the uncharged
+tautomer as the undissolved form and put the minimum in the wrong place. The
+profile instead uses each protonation state's own predicted solubility, weighted
+by how much of that state is present at that pH, and names that this is an
+extrapolation of ESOL/AqSolDB onto charged structures. Without pKa values you
+still get the intrinsic estimate and a row saying why the curve is withheld. A
+drawn salt is already the species the correction models forming, so it is
+refused rather than given a plausible curve for a different compound.
 
 ### The BCS line is a screen, not a classification
 

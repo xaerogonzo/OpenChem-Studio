@@ -21,6 +21,8 @@ from openchem.chem.logd import (
 from openchem.domain.common import CacheState
 from openchem.chem.pka_providers import PKaResolution, PKaStatus
 from openchem.chem.solubility import (
+    AMPHOLYTE_NOTE,
+    AMPHOLYTE_NEEDS_PKA_NOTE,
     AQSOLDB,
     BCS_PH_HIGH,
     BCS_PH_LOW,
@@ -44,11 +46,13 @@ from openchem.chem.solubility import (
     SolubilityCategory,
     adjustment_limit,
     bcs_high_solubility_screen,
+    ampholyte_species_logs,
     classify_ionization,
     compute_solubility,
     dose_number,
     esol_logs,
     evaluate_solubility_window,
+    species_weighted_logs,
     intrinsic_category,
     logs_at_ph,
     logs_to_mg_per_ml,
@@ -65,6 +69,11 @@ IBUPROFEN = "CC(C)Cc1ccc(cc1)C(C)C(=O)O"
 PROPRANOLOL = "CC(C)NCC(O)COc1cccc2ccccc12"
 CAFFEINE = "Cn1cnc2c1c(=O)n(C)c(=O)n2C"
 GLYCINE = "NCC(=O)O"
+#: Literature macroscopic pKa (CRC / textbooks). Tests must not depend on the sidecar.
+GLYCINE_PKA = "2.34, 9.60"
+PHENYLALANINE = "NC(Cc1ccccc1)C(=O)O"
+PHENYLALANINE_ZWITTERION = "[NH3+]C(Cc1ccccc1)C(=O)[O-]"
+PHENYLALANINE_PKA = "2.20, 9.31"
 ASPIRIN_SODIUM = "[Na+].CC(=O)Oc1ccccc1C(=O)[O-]"
 DICLOFENAC = "OC(=O)Cc1ccccc1Nc1c(Cl)cccc1Cl"
 
@@ -393,11 +402,27 @@ def test_the_window_minimum_sits_at_an_endpoint_for_an_acid_and_for_a_base():
     assert base.minimum_ph == BCS_PH_HIGH
 
 
-def test_an_ampholyte_may_not_reach_the_window_evaluation():
-    """Its profile is not monotone, so the endpoint shortcut would be
-    wrong. Refused loudly rather than answered wrongly."""
+def test_an_ampholyte_window_without_species_logs_still_raises():
+    """The endpoint shortcut is wrong for a mixed-polarity curve. Calling
+    without species_logs must not silently evaluate two points."""
     with pytest.raises(ValueError, match="not monotone"):
         evaluate_solubility_window(-3.5, [2.3, 9.6], [True, False], IonizationClass.AMPHOLYTE)
+
+
+def test_an_ampholyte_window_is_scanned_and_not_an_endpoint_shortcut():
+    """Phenylalanine's species-weighted S in the ICH window is lowest at the
+    acidic end (cation vs zwitterion), not at an assumed IEP minimum from one S0.
+    Glycine hits the miscibility ceiling across the window, so it cannot show this."""
+    pkas = [2.20, 9.31]
+    target = mol(PHENYLALANINE)
+    species = ampholyte_species_logs(target, pkas, ESOL, None)
+    assert species is not None and len(species) == 3
+    window = evaluate_solubility_window(
+        esol_logs(target), pkas, [True, False], IonizationClass.AMPHOLYTE,
+        species_logs=species, molecular_weight=165.19,
+    )
+    assert window.minimum_ph == pytest.approx(BCS_PH_LOW)
+    assert window.minimum_logs < window.logs_high
 
 
 def test_the_cited_salt_limit_un_saturates_propranolol_s_window():
@@ -629,19 +654,66 @@ def test_a_neutral_molecule_gets_a_flat_curve_rather_than_a_failure():
     assert "does not vary" in chart.title
 
 
-def test_an_ampholyte_gets_its_intrinsic_estimate_and_no_ph_profile_with_the_reason_named():
-    """Was refused whole. The intrinsic estimate does not depend on Henderson-Hasselbalch, so it is shown; the pH profile, the value at a
-    pH and the BCS screen all do, and for a zwitterion they would be another compound's curve, so they are withheld and the row says why
-    (Alex, 2026-10-23: an edge is a warning, but what would mislead is still not shown)."""
+def test_an_ampholyte_without_pka_keeps_its_intrinsic_estimate_and_names_why_the_profile_is_withheld():
+    """No fractions without pKa, so no species-weighted curve. The intrinsic
+    number does not depend on that, and is still shown."""
     report = compute_solubility(mol(GLYCINE), "u", {})
     assert report.cache_state is CacheState.COMPLETED and not report.error
     labels = [fact.label for fact in report.facts]
-    assert labels[0] == "pH profile" and "ampholyte" in report.facts[0].display_value
-    assert any("zwitterion" in item.lower() for item in report.facts[0].evidence)
-    assert not report.charts, "no curve for an ampholyte: HH would draw a different compound's"
+    assert labels[0] == "pH profile"
+    assert report.facts[0].value == "not computed (an ampholyte)"
+    assert not report.charts
     screen = next(fact for fact in report.facts if fact.label == "BCS high-solubility screening estimate")
-    assert "ampholyte" in screen.display_value
-    assert "AMPHOLYTE" in report.limitations[0] and "caveat" in report.provenance.parameters
+    assert "UNDETERMINED" in screen.display_value
+    assert report.limitations[0] == AMPHOLYTE_NEEDS_PKA_NOTE
+    assert "caveat" in report.provenance.parameters
+
+
+def test_species_weighted_logs_is_linear_in_solubility_not_in_log_s():
+    """A 50/50 mix of logS 0 and 1 is log10(5.5), not 0.5. Averaging logS
+    would invent a geometric mean that is not the dissolved concentration."""
+    assert species_weighted_logs((0.0, 1.0), [0.5, 0.5]) == pytest.approx(math.log10(5.5))
+    assert species_weighted_logs((1.2, 1.2, 1.2), [0.2, 0.5, 0.3]) == pytest.approx(1.2)
+
+
+def test_an_ampholyte_with_pka_gets_a_species_weighted_profile_near_the_zwitterion():
+    """The independent-site product at the IEP is several log units above the
+    uncharged tautomer. Species-weighted S uses the zwitterion's own predicted
+    S0, which is the point of lifting the profile. Phenylalanine stays under
+    the miscibility ceiling, so the number is the chemistry rather than the cap."""
+    from openchem.chem.logd import ionization_log_factor
+
+    target = mol(PHENYLALANINE)
+    zwitterion = esol_logs(mol(PHENYLALANINE_ZWITTERION))
+    uncharged = esol_logs(target)
+    product = uncharged + ionization_log_factor(5.75, [2.20, 9.31], [True, False])
+    report = compute_solubility(target, "u", {"pka_values": PHENYLALANINE_PKA, "pH": 5.75, "dose_mg": 250})
+    assert report.cache_state is CacheState.COMPLETED and not report.error
+    assert report.charts, "the species-weighted curve is the thing this work adds"
+    log_s = next(
+        fact for fact in report.facts
+        if fact.label == "Predicted solubility at pH 5.75" and fact.units == "log mol/L"
+    )
+    value = float(log_s.value)
+    assert value == pytest.approx(zwitterion, abs=0.15)
+    assert abs(value - zwitterion) < abs(value - uncharged)
+    assert abs(value - zwitterion) < abs(value - product)
+    assert AMPHOLYTE_NOTE in report.limitations
+    screen = next(fact for fact in report.facts if fact.label == "BCS high-solubility screening estimate")
+    assert screen.display_value == "PASS"
+
+
+def test_glycine_with_pka_still_draws_a_curve_and_hits_the_miscibility_ceiling():
+    """Glycine's zwitterion ESOL is above 1000 mg/mL, so the profile is the
+    ceiling rather than 10^2 mol/L. That is the existing bound, not a refusal."""
+    report = compute_solubility(mol(GLYCINE), "u", {"pka_values": GLYCINE_PKA, "pH": 5.97})
+    assert report.charts
+    log_s = next(
+        fact for fact in report.facts
+        if fact.label == "Predicted solubility at pH 5.97" and fact.units == "log mol/L"
+    )
+    ceiling = mg_per_ml_to_logs(MISCIBILITY_CEILING_MG_PER_ML, 75.07)
+    assert float(log_s.value) == pytest.approx(ceiling, abs=0.02)
 
 
 def test_a_salt_is_refused_and_told_to_draw_the_parent():

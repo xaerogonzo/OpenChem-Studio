@@ -3336,8 +3336,7 @@ CALCULATOR_DEFINITIONS: list[CalculatorDefinition] = [
             "Predicted intrinsic aqueous solubility in logS, mg/mL and mol/L, its "
             "Low/Moderate/High category, the value at a chosen pH, an ICH M9 "
             "high-solubility screening estimate, and the solubility-versus-pH curve "
-            "across the range you choose. An ampholyte gets its intrinsic estimate only, with the pH profile withheld and the reason "
-            "shown; a salt is refused rather than modelled; a molecule with no ionizable centre gets a flat line, "
+            "across the range you choose. An ampholyte gets a species-weighted pH profile (each protonation state's own predicted S0) when pKa values are available, otherwise the intrinsic estimate only with the reason shown; a salt is refused rather than modelled; a molecule with no ionizable centre gets a flat line, "
             "which is an answer rather than a failure."
         ),
         execution=RegistryExecution(compute=compute_solubility),

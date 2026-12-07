@@ -642,7 +642,7 @@ The three Hansen partial solubility parameters -- dispersion, polar and hydrogen
 <!-- help:calc-solubility -->
 ### Solubility
 
-Predicted intrinsic aqueous solubility in logS, mg/mL and mol/L, its Low/Moderate/High category, the value at a chosen pH, an ICH M9 high-solubility screening estimate, and the solubility-versus-pH curve across the range you choose. An ampholyte gets its intrinsic estimate only, with the pH profile withheld and the reason shown; a salt is refused rather than modelled; a molecule with no ionizable centre gets a flat line, which is an answer rather than a failure.
+Predicted intrinsic aqueous solubility in logS, mg/mL and mol/L, its Low/Moderate/High category, the value at a chosen pH, an ICH M9 high-solubility screening estimate, and the solubility-versus-pH curve across the range you choose. An ampholyte gets a species-weighted pH profile (each protonation state's own predicted S0) when pKa values are available, otherwise the intrinsic estimate only with the reason shown; a salt is refused rather than modelled; a molecule with no ionizable centre gets a flat line, which is an answer rather than a failure.
 
 Also known as **Solubility vs pH** -- retired and folded in here. Folded into Solubility, which reported the same nine facts and the same curve points and already honoured the pH range it now offers.
 
