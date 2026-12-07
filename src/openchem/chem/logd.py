@@ -129,8 +129,9 @@ def ionization_log_factor(ph: float, pkas: list[float], is_acid: list[bool]) -> 
 
     **THIS IS NOT A GENERAL IONIZATION ENGINE.** It is the independent-site
     HH factor and nothing more. An ampholyte's real speciation is not this
-    (see `chem/solubility.py`, which refuses them rather than calling this
-    and believing the answer), and neither is a cooperative system's.
+    (see `chem/solubility.py`, which weights each macroscopic species by its
+    own predicted S0 rather than calling this and believing the product),
+    and neither is a cooperative system's.
 
     Shared deliberately by logD and solubility, which apply it with
     OPPOSITE SIGN -- ionization removes partitioning and adds solubility:

@@ -516,13 +516,18 @@ logD, the logD curve, CNS MPO and BBB descriptors as well as solubility.
 The reference is Avdeef 2007 Table 1
 ([10.1016/j.addr.2007.05.008](https://doi.org/10.1016/j.addr.2007.05.008)).
 
-**Ampholytes and salts are refused, not modelled.** Henderson–Hasselbalch
-assumes the undissolved species is the one with no site ionized. A
-zwitterion's un-ionized form *is* the zwitterion, which is highly soluble,
-so the model puts the solubility minimum in the wrong place and would
-report a plausible curve for a different compound. A drawn salt or mixture
-is already the species the pH correction models forming, so applying it
-again answers a question nobody asked.
+**Ampholytes use a species-weighted pH profile, not the independent-site
+Henderson–Hasselbalch product.** That product treats the uncharged tautomer
+as the undissolved form. A zwitterion's net-neutral form *is* the
+zwitterion, so the product puts the minimum in the wrong place. The profile
+is S(pH) = Σ α_j(pH) · S0_j: each macroscopic species' predicted intrinsic
+solubility (the same baseline model on Dimorphite-DL's structure at a pH
+where that species peaks), weighted by the Henderson–Hasselbalch fractions
+from the pKa values on the result. ESOL and AqSolDB were fitted mostly on
+neutrals, so an ion's S0 is an extrapolation — the curve is shown and that
+limit is named. Without numeric pKa values the intrinsic estimate is still
+shown and the profile is withheld. A drawn salt or mixture is already the
+species the pH correction models forming, so it is still refused.
 
 **The BCS line is a screening estimate and never a classification.** ICH
 M9 requires solubility established *experimentally* over pH 1.2–6.8 at

@@ -76,6 +76,7 @@ from openchem.chem.gutmann import donicity_for
 from openchem.chem.open_shell import is_open_shell
 from openchem.chem.calculator_options import DEFAULT_PH, ph_grid_from
 from openchem.chem.logd import assign_site_polarity, classify_ionizable_centres, ionization_log_factor
+from openchem.chem.ph_curves import microspecies_fractions
 from openchem.chem.pka_providers import PKaResolution, PKaStatus
 from openchem.domain.calculator import MULTICOMPONENT_UNSUPPORTED, SIDECAR_NOT_CONFIGURED
 from openchem.domain.refusal_kinds import (
@@ -494,13 +495,14 @@ def classify_ionization(mol: Chem.Mol, resolution: PKaResolution) -> IonizationC
     whose real curve was simply never computed. Only an explicit
     `NO_IONIZABLE_CENTRES` gets NEUTRAL.
 
-    **AN AMPHOLYTE IS REFUSED RATHER THAN MODELLED.** `compute_logd_curve`
-    already records Henderson-Hasselbalch under-predicting zwitterions;
-    for solubility the error runs the OTHER way and is worse. HH assumes
-    the species that stays undissolved is the one with no site ionized --
-    but a zwitterion's un-ionized form is the zwitterion itself, which is
-    highly soluble, so the model puts the solubility minimum in the wrong
-    place and reports a plausible curve for a different compound.
+    **AN AMPHOLYTE IS NOT THE INDEPENDENT-SITE PRODUCT.** That product
+    treats the uncharged tautomer as the undissolved form; a zwitterion's
+    net-neutral form *is* the zwitterion, so the product puts the minimum
+    in the wrong place. The pH profile uses `species_weighted_logs` instead
+    (each macroscopic species' own predicted S0, weighted by `microspecies_fractions`).
+    Classification still names the molecule an ampholyte so the report can
+    say so, and so a missing pKa still withholds the curve rather than
+    drawing a flat line.
 
     **A MIXTURE IS REFUSED BEFORE ANYTHING ELSE IS ASKED.** `[Na+].[drug-]`
     is already the salt whose formation the pH correction is supposed to be
@@ -721,6 +723,97 @@ def profile(
     return [logs_at_ph(baseline_logs, ph, pkas, is_acid, limit) for ph in ph_values]
 
 
+#: How far from the extreme pKa a representative pH sits when picking Dimorphite-DL's
+#: structure for the fully protonated or fully deprotonated species.
+SPECIES_PH_MARGIN = 3.0
+
+
+def species_representative_ph(pkas: list[float]) -> list[float]:
+    """One pH per macroscopic species, where that species is the majority.
+
+    Species 0 is fully protonated (below the lowest pKa); species `j` has
+    lost `j` protons. Midpoints between consecutive sorted pKa values, and
+    `SPECIES_PH_MARGIN` beyond the ends, then clamped to 0-14 because that
+    is Dimorphite-DL's range. Length is `len(pkas) + 1`.
+    """
+    if not pkas:
+        return [DEFAULT_PH]
+    ordered = sorted(pkas)
+    points = [ordered[0] - SPECIES_PH_MARGIN]
+    points.extend(0.5 * (low + high) for low, high in zip(ordered, ordered[1:]))
+    points.append(ordered[-1] + SPECIES_PH_MARGIN)
+    return [min(14.0, max(0.0, ph)) for ph in points]
+
+
+def species_weighted_logs(species_logs: list[float] | tuple[float, ...], fractions: list[float]) -> float:
+    """log10 of Σ α_j · 10^{logS0_j}.
+
+    Linear in solubility, not in logS: averaging logS would invent a
+    geometric mean that is not the dissolved concentration of anything.
+    `fractions` is `microspecies_fractions` (sums to 1). A length mismatch
+    RAISES rather than dropping a species, for the same reason
+    `ionization_log_factor` refuses a pKa without a polarity flag.
+    """
+    if len(species_logs) != len(fractions):
+        raise ValueError(
+            f"{len(species_logs)} species logS0 values against {len(fractions)} fractions -- "
+            "each macroscopic species needs its own predicted S0."
+        )
+    total = 0.0
+    for logs, fraction in zip(species_logs, fractions):
+        if fraction <= 0.0:
+            continue
+        total += fraction * (10.0 ** min(float(logs), 12.0))
+    if total <= 0.0:
+        return min(float(logs) for logs in species_logs)
+    return math.log10(total)
+
+
+def ampholyte_logs_at_ph(
+    species_logs: list[float] | tuple[float, ...],
+    pkas: list[float],
+    ph: float,
+    *,
+    molecular_weight: float | None = None,
+) -> float:
+    """Species-weighted logS at `ph`, capped at the pure-compound ceiling."""
+    value = species_weighted_logs(species_logs, microspecies_fractions(ph, pkas))
+    if molecular_weight is None or molecular_weight <= 0:
+        return value
+    ceiling = mg_per_ml_to_logs(MISCIBILITY_CEILING_MG_PER_ML, molecular_weight)
+    return min(value, ceiling)
+
+
+def ampholyte_species_logs(
+    mol: Chem.Mol,
+    pkas: list[float],
+    model: str,
+    interpreter_path: str | None,
+) -> tuple[float, ...] | None:
+    """Predicted logS0 of each macroscopic species, or None if any structure fails.
+
+    Structures come from Dimorphite-DL at `species_representative_ph`; the
+    baseline model is whatever the report is already using. One failed
+    species withholds the whole profile rather than mixing a missing S0
+    with fractions that still sum to 1.
+    """
+    from openchem.chem.pka_providers import protonate_at_ph
+
+    logs: list[float] = []
+    try:
+        for ph in species_representative_ph(pkas):
+            species = protonate_at_ph(mol, ph)
+            estimate = model_logs0(species, model, interpreter_path)
+            if estimate.status is not ModelStatus.AVAILABLE or estimate.logs0 is None:
+                return None
+            logs.append(float(estimate.logs0))
+    except Exception:  # noqa: BLE001 - a missing ladder is a withheld profile, not a crash
+        return None
+    if len(logs) != len(pkas) + 1:
+        return None
+    return tuple(logs)
+
+
 # --- the ICH M9 screening window --------------------------------------
 
 #: ICH M9's window [source:ich_m9] for the high-solubility criterion. **A MODULE CONSTANT,
@@ -733,19 +826,20 @@ BCS_PH_HIGH = 6.8
 #: ICH M9's reference volume, in mL.
 BCS_VOLUME_ML = 250.0
 
+#: Step used to scan the ICH window for an ampholyte. Acids and bases are monotone, so
+#: they still evaluate only the two endpoints; an ampholyte's minimum can sit between them.
+BCS_AMPHOLYTE_STEP = 0.1
+
 
 @dataclass(frozen=True)
 class WindowEvaluation:
     """The model's solubility across the ICH window.
 
-    **THE MINIMUM IS AT AN ENDPOINT, BY CONSTRUCTION.** For every regime
-    this module supports the adjustment is monotone in pH -- an acid's
-    terms all rise with pH, a base's all fall, a neutral molecule has none
-    -- so the sum is monotone and its extremum over a closed interval is at
-    one end. Ampholytes, the one mixed-polarity case, are refused before
-    reaching here. That is a statement about THIS model's domain, not a
-    claim about chemistry, and it is why this evaluates two points instead
-    of scanning a grid that could step over a minimum.
+    **THE MINIMUM IS AT AN ENDPOINT FOR AN ACID OR A BASE.** Their
+    adjustment is monotone in pH, so the extremum over a closed interval
+    is at one end and this evaluates two points. An ampholyte is not
+    monotone: the species-weighted curve can sit lowest between the
+    endpoints, so that branch scans the ICH window at `BCS_AMPHOLYTE_STEP`.
     """
 
     ph_low: float
@@ -775,11 +869,34 @@ def evaluate_solubility_window(
     is_acid: list[bool],
     ionization: IonizationClass,
     limit: float | None = None,
+    species_logs: tuple[float, ...] | None = None,
+    molecular_weight: float | None = None,
 ) -> WindowEvaluation:
     if ionization is IonizationClass.AMPHOLYTE:
-        raise ValueError(
-            "An ampholyte's profile is not monotone, so its window minimum is not at an "
-            "endpoint. Ampholytes are refused upstream and must not reach this function."
+        if not species_logs:
+            raise ValueError(
+                "An ampholyte's profile is not monotone, so its window minimum is not at an "
+                "endpoint. Pass species_logs to scan the ICH window, or withhold the screen."
+            )
+        count = int(round((BCS_PH_HIGH - BCS_PH_LOW) / BCS_AMPHOLYTE_STEP)) + 1
+        grid = [BCS_PH_LOW + i * BCS_AMPHOLYTE_STEP for i in range(count)]
+        values = [
+            ampholyte_logs_at_ph(species_logs, pkas, ph, molecular_weight=molecular_weight)
+            for ph in grid
+        ]
+        uncapped = [species_weighted_logs(species_logs, microspecies_fractions(ph, pkas)) for ph in grid]
+        minimum_logs, minimum_ph = min(zip(values, grid))
+        floor = min(species_logs)
+        return WindowEvaluation(
+            ph_low=BCS_PH_LOW,
+            ph_high=BCS_PH_HIGH,
+            logs_low=values[0],
+            logs_high=values[-1],
+            minimum_logs=minimum_logs,
+            minimum_ph=minimum_ph,
+            fully_limited=False,
+            baseline_logs=floor,
+            uncapped_minimum_logs=min(uncapped),
         )
     low = ph_adjustment(BCS_PH_LOW, pkas, is_acid, limit)
     high = ph_adjustment(BCS_PH_HIGH, pkas, is_acid, limit)
@@ -831,8 +948,8 @@ class BcsReason(Enum):
     # refusal that names the wrong cause sends the reader to fix the wrong
     # thing.
     NON_AQUEOUS_SOLVENT = "ICH M9 is defined on aqueous media"
-    #: Henderson-Hasselbalch puts an ampholyte's minimum in the wrong place, and the screen is the minimum over the window.
-    AMPHOLYTE = "an ampholyte's pH profile is not modelled"
+    #: Used when the molecule is an ampholyte but the species-weighted profile could not be built (no pKa, or a protonation structure failed).
+    AMPHOLYTE = "an ampholyte's pH profile could not be modelled"
     #: The baseline model is known to overpredict for this molecule (`esol_domain_warning`), and the screen is
     #: built on it.
     BASELINE_OUT_OF_DOMAIN = "the baseline model is known to overpredict for this molecule"
@@ -1013,21 +1130,41 @@ _BCS_NOTE = (
     "permeability is a separate measurement."
 )
 
-_ZWITTERION_NOTE = (
-    "Henderson-Hasselbalch assumes the undissolved species is the one with no site ionized. "
-    "A zwitterion's un-ionized form IS the zwitterion, which is highly soluble, so the model "
-    "puts the solubility minimum in the wrong place. Refused rather than reported."
+#: On the result WHEN the species-weighted pH profile is shown. The independent-site product is the thing this replaces.
+AMPHOLYTE_NOTE = (
+    "AN AMPHOLYTE: this molecule has both acidic and basic centres. The pH profile is S(pH) = sum of "
+    "each macroscopic species' predicted S0 weighted by its Henderson-Hasselbalch fraction, not the "
+    "independent-site product that would treat the uncharged tautomer as the undissolved form. "
+    "ESOL and AqSolDB were fitted mostly on neutrals, so an ion's S0 is an extrapolation "
+    "(Crippen logP of a formal charge): the curve's shape is offered and its magnitude on charged "
+    "species is not a measured accuracy. Fractions come from the pKa values on this result; "
+    "structures come from Dimorphite-DL; the two models can disagree. Avdeef's salt-precipitation "
+    "cap is not applied -- each ion's predicted S0 already bounds that side."
 )
 
-#: What an ampholyte's result says instead of a pH profile. The intrinsic estimate is the model's own number and does not depend on
-#: Henderson-Hasselbalch, so it is shown; the profile, the value at a pH and the ICH M9 screen all do, and they are withheld, because
-#: for a zwitterion they would be a plausible curve for a different compound (Alex, 2026-10-23: a source's edge is a warning, but what
-#: would mislead is still not shown). Until then the whole result was refused, the intrinsic number with it.
-AMPHOLYTE_NOTE = (
-    "AN AMPHOLYTE: this molecule has both acidic and basic centres. The intrinsic solubility below is the model's estimate for the "
-    "neutral structure as drawn; the pH profile, the value at a chosen pH and the BCS screen are NOT computed, because "
-    + _ZWITTERION_NOTE.replace(" Refused rather than reported.", "")
+#: Intrinsic estimate only: no numeric pKa, so there are no fractions to weight.
+AMPHOLYTE_NEEDS_PKA_NOTE = (
+    "AN AMPHOLYTE: this molecule has both acidic and basic centres. The intrinsic solubility is the "
+    "model's estimate for the structure as drawn. The pH profile, the value at a chosen pH and the "
+    "BCS screen need numeric pKa values -- type them, or set up pkasolver under Tools > External Tools."
 )
+
+#: pKa in hand, but Dimorphite-DL (or the baseline model) could not score every macroscopic species.
+AMPHOLYTE_NO_SPECIES_NOTE = (
+    "AN AMPHOLYTE: this molecule has both acidic and basic centres. The intrinsic solubility is the "
+    "model's estimate for the structure as drawn. The pH profile is withheld because a protonation "
+    "structure for each macroscopic species could not be built from this drawing."
+)
+
+
+def _ampholyte_limitation(analysis: SolubilityAnalysis) -> str:
+    if analysis.ionization is not IonizationClass.AMPHOLYTE:
+        return ""
+    if analysis.varies_with_ph:
+        return AMPHOLYTE_NOTE
+    if not analysis.pkas:
+        return AMPHOLYTE_NEEDS_PKA_NOTE
+    return AMPHOLYTE_NO_SPECIES_NOTE
 
 
 def _fact(
@@ -1114,6 +1251,9 @@ class SolubilityAnalysis:
     domain_warning: str = ""
     #: Why the baseline means less for a structure with unpaired electrons (`open_shell_warning`), or "". Its own field: the domain warning above says ESOL runs HIGH, and on radicals it was measured to run LOW.
     open_shell_note: str = ""
+    #: Predicted logS0 of each macroscopic species for an ampholyte profile, fully protonated first.
+    #: Empty when the molecule is not an ampholyte, or when the profile is withheld.
+    species_logs: tuple[float, ...] = ()
 
     @property
     def baseline_logs(self) -> float | None:
@@ -1137,9 +1277,14 @@ class SolubilityAnalysis:
         non-aqueous solvent gets an intrinsic solubility and no pH story
         at all rather than a curve that would look authoritative and mean
         nothing."""
-        return self.solvent.is_water and self.ionization in (
-            IonizationClass.ACID,
-            IonizationClass.BASE,
+        if not self.solvent.is_water:
+            return False
+        if self.ionization in (IonizationClass.ACID, IonizationClass.BASE):
+            return True
+        return (
+            self.ionization is IonizationClass.AMPHOLYTE
+            and bool(self.pkas)
+            and bool(self.species_logs)
         )
 
     @property
@@ -1238,8 +1383,8 @@ def analyse_solubility(
     pKa, and which ionization regime applies.
 
     Refusals are returned rather than raised, because a refusal is an
-    answer -- "this is an ampholyte and the model does not cover it" is
-    information, where a traceback is not.
+    answer -- "this drawing is a salt" is information, where a traceback
+    is not.
     """
     parameters = parameters or {}
     empty = ModelEstimate(model=ESOL, status=ModelStatus.UNAVAILABLE)
@@ -1273,8 +1418,13 @@ def analyse_solubility(
 
     ionization = classify_ionization(mol, resolution)
     pkas, is_acid = ([], [])
+    species_logs: tuple[float, ...] = ()
     if ionization in (IonizationClass.ACID, IonizationClass.BASE):
         pkas, is_acid = assign_site_polarity(mol, list(resolution.values))
+    elif ionization is IonizationClass.AMPHOLYTE and resolution.status is PKaStatus.FOUND:
+        pkas, is_acid = assign_site_polarity(mol, list(resolution.values))
+        built = ampholyte_species_logs(mol, pkas, model, interpreter)
+        species_logs = built or ()
 
     # A non-aqueous solvent is reached by lookup on BOTH sides, so it can
     # fail in ways water never does -- an unmeasured compound, or two
@@ -1310,7 +1460,7 @@ def analyse_solubility(
             domain_warning=warning, open_shell_note=radical_note,
         )
     if ionization is IonizationClass.AMPHOLYTE and estimate.status is ModelStatus.AVAILABLE:
-        # COMPUTED: the intrinsic estimate only; `compute_solubility` withholds everything Henderson-Hasselbalch would draw.
+        # Intrinsic always; the pH profile is added in `compute_solubility` when `species_logs` is filled.
         pass
     elif ionization is IonizationClass.UNSUPPORTED:
         if not is_single_component(mol):
@@ -1339,6 +1489,7 @@ def analyse_solubility(
         solvent=solvent, estimate=estimate, resolution=resolution, ionization=ionization,
         molecular_weight=Descriptors.MolWt(mol), pkas=pkas, is_acid=is_acid, refusal=refusal,
         refusal_code=refusal_code, shift=shift, domain_warning=warning, open_shell_note=radical_note,
+        species_logs=species_logs,
     )
 
 
@@ -1380,6 +1531,7 @@ def _provenance(analysis: SolubilityAnalysis, parameters: dict) -> Provenance:
             "pka_method": analysis.resolution.method,
             "pka_input_text": analysis.resolution.input_text,
             "ionization_class": analysis.ionization.value,
+            "species_logs": list(analysis.species_logs),
             "solvent": analysis.solvent.key,
             "domain_warning": ESOL_DOMAIN_WARNING if analysis.domain_warning else "",
             "open_shell_note": OPEN_SHELL_RECORD_CODE if analysis.open_shell_note else "",
@@ -1559,6 +1711,26 @@ def _ph_facts(analysis: SolubilityAnalysis, ph: float) -> list[Fact]:
             )
             for unit in DISPLAY_UNITS
         ]
+    if analysis.species_logs:
+        value = ampholyte_logs_at_ph(
+            analysis.species_logs, analysis.pkas, ph, molecular_weight=mw,
+        )
+        species = ", ".join(f"{logs:.2f}" for logs in analysis.species_logs)
+        return [
+            _fact(
+                f"Predicted solubility at pH {ph:g}",
+                in_unit(value, unit, mw), format_in_unit(value, unit, mw),
+                units=unit_symbol(unit),
+                rendering=UNIT_KEYS[unit],
+                evidence=(
+                    f"Species-weighted S = Σ α_j S0_j at pH {ph:g}: {value:.2f} logS. "
+                    f"Species logS0 (fully protonated first): {species}.",
+                    AMPHOLYTE_NOTE,
+                ),
+                limitations=(AMPHOLYTE_NOTE,),
+            )
+            for unit in DISPLAY_UNITS
+        ]
     limit = analysis.limit
     adjustment = ph_adjustment(ph, analysis.pkas, analysis.is_acid, limit.log_units)
     value = baseline + adjustment.applied
@@ -1734,7 +1906,6 @@ def compute_solubility(
             molecule_uuid=molecule_uuid,
             cache_state=CacheState.FAILED,
             error=analysis.refusal or "No solubility model could be applied.",
-            # An ampholyte is outside Henderson-Hasselbalch: a limit, not a fault.
             inapplicable=analysis.refusal_code in _INAPPLICABLE_REFUSALS,
             provenance=replace(
                 provenance, parameters={**provenance.parameters, **_refusal_record(analysis)}
@@ -1743,14 +1914,15 @@ def compute_solubility(
 
     ph = float(parameters.get("pH", DEFAULT_PH))
     ampholyte = analysis.ionization is IonizationClass.AMPHOLYTE
+    ampholyte_note = _ampholyte_limitation(analysis)
 
     facts = _baseline_facts(analysis)
-    if ampholyte:
+    if ampholyte and not analysis.varies_with_ph:
         # A ROW, FIRST, for the reason the ESOL warning below is one: a report-level limitation alone is easy to miss.
         facts.insert(0, _fact(
             "pH profile", "not computed (an ampholyte)",
-            "Not computed: an ampholyte's solubility minimum is not where Henderson-Hasselbalch puts it",
-            evidence=(AMPHOLYTE_NOTE,),
+            "Not computed: numeric pKa values and a protonation structure for each species are required",
+            evidence=(ampholyte_note,) if ampholyte_note else (),
             detail=Detail.STANDARD,
         ))
     if analysis.domain_warning:
@@ -1776,7 +1948,7 @@ def compute_solubility(
             detail=Detail.STANDARD,
         ))
     facts += _gutmann_facts(analysis.solvent.key)
-    if not ampholyte:
+    if not ampholyte or analysis.varies_with_ph:
         facts += _ph_facts(analysis, ph)
     facts += _model_facts(
         analysis, mol, admet_interpreter_path,
@@ -1788,7 +1960,7 @@ def compute_solubility(
     # one thing it said that this did not. Empty outside water and empty
     # when nothing reached the cap, so a molecule that never saturates
     # gains no row.
-    if analysis.baseline_logs is not None and analysis.solvent.is_water and not ampholyte:
+    if analysis.baseline_logs is not None and analysis.solvent.is_water and analysis.varies_with_ph and not analysis.species_logs:
         facts += limit_facts(analysis, solubility_profile(analysis, parameters)[0])
 
     # **A FACT-LEVEL LIMITATION IS A TOOLTIP, AND A TOOLTIP IS NOT TELLING
@@ -1798,14 +1970,16 @@ def compute_solubility(
     # and were invisible on screen -- found by grabbing the panel, with
     # every test green. They are carried in BOTH places: on the fact for
     # the tooltip and the export, and here so they are actually read.
-    limitations = [*((AMPHOLYTE_NOTE,) if ampholyte else ()), *_domain_limitation(analysis), _BCS_NOTE]
+    limitations = [*((ampholyte_note,) if ampholyte_note else ()), *_domain_limitation(analysis), _BCS_NOTE]
     limitations.extend(_base_bias_limitation(analysis))
     if not analysis.solvent.is_water and analysis.shift is not None:
         limitations.extend(_NON_AQUEOUS_ACCURACY_LIMITATIONS)
     dose_mg = parameters.get("dose_mg")
     dose = float(dose_mg) if dose_mg not in (None, "") else None
-    if ampholyte:
-        screen = BcsScreen.undetermined(BcsReason.AMPHOLYTE)
+    if ampholyte and not analysis.varies_with_ph:
+        screen = BcsScreen.undetermined(
+            BcsReason.PKAS_UNAVAILABLE if not analysis.pkas else BcsReason.AMPHOLYTE
+        )
         window = None
     elif analysis.domain_warning:
         # A regulatory-shaped PASS built on a baseline known to run high is the one output here that could do
@@ -1827,6 +2001,8 @@ def compute_solubility(
             # The DISPLAYED minimum honours the bound; the verdict does not
             # read it at all (see `bcs_high_solubility_screen`).
             limit=analysis.limit.log_units,
+            species_logs=analysis.species_logs or None,
+            molecular_weight=analysis.molecular_weight,
         )
         screen = bcs_high_solubility_screen(window, dose, analysis.molecular_weight)
 
@@ -1878,7 +2054,9 @@ def compute_solubility(
             analysis.molecular_weight,
         ),
         limitations=tuple(limitations),
-        provenance=replace(provenance, parameters={**provenance.parameters, "caveat": AMPHOLYTE_NOTE}) if ampholyte else provenance,
+        provenance=replace(
+            provenance, parameters={**provenance.parameters, "caveat": ampholyte_note}
+        ) if ampholyte_note else provenance,
     )
 
 
@@ -1906,13 +2084,22 @@ def solubility_profile(
     if unit not in DISPLAY_UNITS:
         unit = LOG_S
     grid = ph_grid_from(parameters)
-    values = profile(
-        analysis.baseline_logs,
-        grid,
-        analysis.pkas,
-        analysis.is_acid,
-        analysis.limit.log_units,
-    )
+    if analysis.species_logs:
+        values = [
+            ampholyte_logs_at_ph(
+                analysis.species_logs, analysis.pkas, ph,
+                molecular_weight=analysis.molecular_weight,
+            )
+            for ph in grid
+        ]
+    else:
+        values = profile(
+            analysis.baseline_logs,
+            grid,
+            analysis.pkas,
+            analysis.is_acid,
+            analysis.limit.log_units,
+        )
     label = f"Solubility ({unit_symbol(unit)})"
     return grid, {label: [in_unit(v, unit, analysis.molecular_weight) for v in values]}
 
@@ -1984,8 +2171,8 @@ def solubility_chart(analysis, parameters: dict | None = None):
 
     if analysis.refusal or analysis.baseline_logs is None or not analysis.solvent.is_water:
         return None
-    if analysis.ionization is IonizationClass.AMPHOLYTE:
-        return None  # the curve Henderson-Hasselbalch would draw for a zwitterion is a different compound's (AMPHOLYTE_NOTE)
+    if analysis.ionization is IonizationClass.AMPHOLYTE and not analysis.species_logs:
+        return None
     renderings = []
     for unit in DISPLAY_UNITS:
         grid, series = solubility_profile(analysis, parameters, unit)
