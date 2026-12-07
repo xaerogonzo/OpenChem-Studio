@@ -1097,12 +1097,13 @@ document may cite a file or a test that does not exist.
   and ChEMBL's metal exclusion. Not built: naming the component in the window.
   See SCIENTIFIC_LIMITATIONS, "Salts, hydrates and mixtures".
 
-- **OPEN** -- a hydrate is refused by the pure-component methods.
-  Solubility, Joback and Hansen are scoped `REFUSE_MULTICOMPONENT` because
-  a salt is a different substance from its parent -- a reason that does not
-  cover water of crystallisation, so caffeine hydrate is refused where
-  caffeine's answer is the one wanted. The fix is to strip listed solvents
-  (ChEMBL's solvent list is already vendored) before that refusal.
+- **SETTLED** -- a hydrate is no longer refused by the pure-component methods
+  (2026-12-07). Solubility, Joback and Hansen stay `REFUSE_MULTICOMPONENT`
+  for a salt (a salt is a different substance from its parent). Listed
+  solvents (ChEMBL's `solvents.smi`, the same list GetParent uses) are
+  stripped first, so caffeine hydrate is computed on caffeine and the result
+  says the solvents were left out. A salt hydrate is still a salt after the
+  water is gone. The person's "Compute on:" choice still overrides the refusal.
 
 - **OPEN** -- a parent-scoped per-atom calculator cannot add hydrogens.
   `components.read_back` maps a parent's heavy atoms back onto the drawing,

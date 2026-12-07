@@ -202,6 +202,60 @@ def test_the_label_travels_with_the_result_into_its_caveat_and_its_limitations()
     assert plain.limitations == ("old",) and "caveat" not in plain.provenance.parameters
 
 
+def test_a_hydrate_is_the_parent_for_a_pure_component_method():
+    """Caffeine hydrate is caffeine plus water of crystallisation. Joback is
+    stated for a pure substance; the water is a listed solvent, not a second
+    species the boiling point is of."""
+    scope = CalculatorScope(ComponentSelection.REFUSE_MULTICOMPONENT, Aggregation.COLLECTION)
+    hydrate = Chem.MolFromSmiles("Cn1cnc2c1c(=O)n(C)c(=O)n2C.O")
+    selection = components.select(hydrate, scope, "Joback")
+    caffeine = Chem.MolToSmiles(Chem.MolFromSmiles("Cn1cnc2c1c(=O)n(C)c(=O)n2C"))
+    assert Chem.MolToSmiles(selection.mol) == caffeine
+    assert "listed solvents" in selection.note and "O" in selection.left_out
+    assert components.scope_parameters(scope, selection)["component_choice"] == "solvents_stripped"
+
+
+def test_an_ethanol_solvate_strips_the_listed_solvent_the_same_way():
+    scope = CalculatorScope(ComponentSelection.REFUSE_MULTICOMPONENT, Aggregation.COLLECTION)
+    selection = components.select(Chem.MolFromSmiles("Cn1cnc2c1c(=O)n(C)c(=O)n2C.CCO"), scope, "Hansen")
+    caffeine = Chem.MolToSmiles(Chem.MolFromSmiles("Cn1cnc2c1c(=O)n(C)c(=O)n2C"))
+    assert Chem.MolToSmiles(selection.mol) == caffeine
+    assert any("CCO" == s or "CCO" in s for s in selection.left_out)
+
+
+def test_a_salt_is_still_refused_by_a_pure_component_method():
+    """Sodium acetate is not acetic acid. Stripping solvents must not become GetParent."""
+    scope = CalculatorScope(ComponentSelection.REFUSE_MULTICOMPONENT, Aggregation.COLLECTION)
+    with pytest.raises(CalculationRefusal) as caught:
+        components.select(Chem.MolFromSmiles("[Na+].CC(=O)[O-]"), scope, "Joback")
+    assert caught.value.code == MULTICOMPONENT_UNSUPPORTED
+    assert "pure" in caught.value.detail.lower() or "Salt" in caught.value.summary
+
+
+def test_a_salt_hydrate_is_still_a_salt_after_water_is_stripped():
+    scope = CalculatorScope(ComponentSelection.REFUSE_MULTICOMPONENT, Aggregation.COLLECTION)
+    with pytest.raises(CalculationRefusal) as caught:
+        components.select(Chem.MolFromSmiles("[Na+].CC(=O)[O-].O"), scope, "Solubility")
+    assert caught.value.code == MULTICOMPONENT_UNSUPPORTED
+
+
+def test_choosing_the_organic_of_a_salt_overrides_the_pure_component_refusal():
+    """The picker is the fact about which species is meant; Joback then answers for that piece."""
+    from openchem.chem.engine import ChemistryEngine
+    from openchem.domain.molecule import MoleculeModel
+
+    mol = Chem.MolFromSmiles("[Na+].CC(=O)[O-]")
+    model = MoleculeModel(
+        molblock=Chem.MolToMolBlock(mol),
+        canonical_smiles=Chem.MolToSmiles(mol),
+        component_choice="CC(=O)[O-]",
+    )
+    scope = CalculatorScope(ComponentSelection.REFUSE_MULTICOMPONENT, Aggregation.COLLECTION)
+    selection = components.select(ChemistryEngine().mol_from_model(model), scope, "Joback")
+    assert selection.chosen
+    assert Chem.MolToSmiles(selection.mol) == "CC(=O)O"
+
+
 def test_a_single_charged_component_is_not_neutralised():
     """Bento et al. apply GetParent only to multicomponent input; the
     vendored function would turn a drawn zwitterion into neutral glycine."""

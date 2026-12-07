@@ -1,0 +1,2 @@
+### Hydrates no longer block Joback, Hansen or solubility
+- **A hydrate of a listed solvent is computed on the parent; a salt is still refused.** Solubility, Joback and Hansen stay scoped as pure-component methods because a salt is a different substance from its parent. They now drop ChEMBL's solvent list (the same `solvents.smi` GetParent uses) first, so caffeine hydrate is caffeine and the result says the solvents were left out. A salt hydrate is still a salt after the water is gone. "Compute on:" still names a component when the person picks one.

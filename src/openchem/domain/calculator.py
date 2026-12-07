@@ -236,7 +236,9 @@ class ComponentSelection(str, Enum):
     #: [source:chembl_schema]).
     CHEMBL_PARENT = "chembl_parent"
     #: More than one component is refused: the method is stated for a pure
-    #: single substance and a salt is a different substance.
+    #: single substance and a salt is a different substance. Listed solvents
+    #: (ChEMBL's solvent list) are stripped first, so a hydrate is the parent
+    #: plus water of crystallisation and the parent is what is computed.
     REFUSE_MULTICOMPONENT = "refuse_multicomponent"
 
 
