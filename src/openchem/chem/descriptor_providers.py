@@ -80,6 +80,7 @@ from openchem.chem.energetics import compute_detonation, compute_oxygen_balance
 from openchem.chem.aromaticity import compute_aromaticity, compute_bird_index
 from openchem.chem.hansen import compute_hansen
 from openchem.chem.joback import compute_joback
+from openchem.chem.stein_brown import compute_stein_brown
 from openchem.chem.huckel import compute_huckel_analysis, compute_pi_electron_density
 from openchem.chem.lewis import compute_lewis_sites
 from openchem.chem.lewis_adduct import (
@@ -2358,6 +2359,10 @@ _PURE_SOLUBILITY = CalculatorScope(
 _PURE_JOBACK = CalculatorScope(
     ComponentSelection.REFUSE_MULTICOMPONENT, Aggregation.COLLECTION, MethodDomain.METHOD_SPECIFIC,
     note="Joback estimates properties of a pure component; a salt's boiling point is not its parent's. Listed solvents are stripped first.")
+#: Stein-Brown is the same pure-component scope as Joback: Tb of one liquid, not of a salt.
+_PURE_STEIN_BROWN = CalculatorScope(
+    ComponentSelection.REFUSE_MULTICOMPONENT, Aggregation.COLLECTION, MethodDomain.METHOD_SPECIFIC,
+    note="Stein-Brown estimates the boiling point of a pure component. Listed solvents are stripped first.")
 #: Hansen refuses a salt: group contributions for a pure liquid. A hydrate first loses listed solvents.
 _PURE_HANSEN = CalculatorScope(
     ComponentSelection.REFUSE_MULTICOMPONENT, Aggregation.COLLECTION, MethodDomain.METHOD_SPECIFIC,
@@ -3970,6 +3975,37 @@ CALCULATOR_DEFINITIONS: list[CalculatorDefinition] = [
                 maximum=1500.0,
             ),
         ],
+    ),
+    CalculatorDefinition(
+        calculator_id="stein_brown_tb",
+        scope=_PURE_STEIN_BROWN,
+        display_name="Boiling Point (Stein-Brown)",
+        category="thermophysical",
+        description=(
+            "Normal boiling point from the structure alone, by Stein and Brown's "
+            "85-group extension of Joback's boiling-point equation, including the "
+            "paper's nonlinear correction. Additive over a COMPLETE decomposition: "
+            "a structure carrying an atom in no Stein-Brown group is refused with "
+            "the atom named rather than given a partial sum. This is boiling point "
+            "only -- it does not fill Joback's other ten properties, and a ring "
+            "tertiary amine Joback refuses can still have a Stein-Brown Tb."
+        ),
+        execution=RegistryExecution(compute=compute_stein_brown),
+        preflight=coverage_hooks.stein_brown_coverage,
+        prediction_basis="empirical",
+        support=CalculatorSupport(
+            SupportStage.LIMITED,
+            Visibility.HIDDEN,
+            support_reason=(
+                "One property from a 85-group table, with a published mean absolute "
+                "error of 15.5 K on the Aldrich fitting set and 20.4 K on the HODOC "
+                "holdout, and a long error tail. Hidden by default so it is not read "
+                "as a replacement for Joback's eleven properties."
+            ),
+            scope_note="molecules whose every atom falls in one of Stein and Brown's 85 groups",
+        ),
+        tags=["thermophysical", "boiling", "stein-brown", "group contribution"],
+        parameters=[decimal_places_parameter(1)],
     ),
     # ---- Polarizability and orbital electronegativity ----------------
     CalculatorDefinition(

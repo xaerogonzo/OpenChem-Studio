@@ -1,5 +1,5 @@
 <!-- GENERATED FROM docs/sources.toml -- do not edit -->
-<!-- SOURCE SHA256: 107504cf0405f53d832a661e22cbe3bdd349a9de1ff5fb9e75808896e19583f3 -->
+<!-- SOURCE SHA256: 1020df8b556a71f0589cb5ace6a56158678304a38ba96d6ffa7b94d2134de133 -->
 
 # Sources
 
@@ -441,6 +441,7 @@ Title and DOI first; the `key` is what prose and code cite (`[source:key]`) and 
 | Efficient Calculation of Exact Mass Isotopic Distributions | [10.1016/j.jasms.2007.05.016](https://doi.org/10.1016/j.jasms.2007.05.016) | [`snider2007`](#snider2007) | literature | reference only | citation |
 | Space groups and their descriptions | [10.1107/97809553602060000922](https://doi.org/10.1107/97809553602060000922) | [`souvignier2016`](#souvignier2016) | literature | shipped | citation |
 | Prediction of Hansen Solubility Parameters with a New Group-Contribution Method | [10.1007/s10765-008-0415-z](https://doi.org/10.1007/s10765-008-0415-z) | [`stefanis2008`](#stefanis2008) | literature | shipped | citation + claim |
+| Estimation of Normal Boiling Points from Group Contributions | [10.1021/ci00019a016](https://doi.org/10.1021/ci00019a016) | [`stein1994`](#stein1994) | literature | shipped | citation + claim |
 | A study of the valence shell electronic states of pyrimidine and pyrazine by photoabsorption spectroscopy and time-dependent density functional theory calculations | [10.1088/0953-4075/44/7/075203](https://doi.org/10.1088/0953-4075/44/7/075203) | [`stener2011`](#stener2011) | literature | shipped | citation + claim |
 | Prediction of organic homolytic bond dissociation enthalpies at near chemical accuracy with sub-second computational cost | [10.1038/s41467-020-16201-z](https://doi.org/10.1038/s41467-020-16201-z) | [`stjohn2020`](#stjohn2020) | literature | reference only | citation + claim |
 | Abraham model correlations for estimating solute transfer of neutral molecules into anhydrous acetic acid from water and from the gas phase | [10.1016/j.molliq.2015.08.042](https://doi.org/10.1016/j.molliq.2015.08.042) | [`stovall2015`](#stovall2015) | literature | shipped | citation + claim |
@@ -4871,6 +4872,43 @@ Tc 4.8 K, Pc 2.1 bar, Vc 7.5 cm3/mol, dHf 8.4 kJ/mol, dGf 8.4 kJ/mol,
 dHvap 1.27 kJ/mol, dHfus 2.0 kJ/mol. The paper says outright that Tb and
 especially Tf "are not accurate and should be considered as only very
 approximate".
+
+### stein1994 — Estimation of Normal Boiling Points from Group Contributions
+
+<a id="stein1994"></a>
+
+> S. E. Stein & R. L. Brown, 'Estimation of Normal Boiling Points from Group Contributions', Journal of Chemical Information and Computer Sciences 1994, 34, 581-587.
+
+| | |
+| --- | --- |
+| Identifier | [10.1021/ci00019a016](https://doi.org/10.1021/ci00019a016) |
+| Status | shipped |
+| Verification | citation + claim |
+| Verified | 2026-12-08 |
+| Local copy | `stein1994.pdf` (not checked) |
+| Used by | `src/openchem/chem/stein_brown.py`, `src/openchem/chem/data/stein_brown_groups.json`, `tests/test_stein_brown_table.py`, `tests/test_stein_brown_fragmenter.py`, `docs/explainers/stein_brown.md`, `docs/JOBACK_COVERAGE_DESIGN.md`, `docs/LITERATURE_LOG.md` |
+
+Table 1's 85-group Delta Tb column and equations (1)-(2) on p582. Shipped as
+a boiling-point calculator only. Table 1 also prints Delta theta and Delta Pc
+(for Lee-Kesler); those columns are not used.
+
+**TRANSCRIBED FROM A 300 dpi RENDER, NOT THE TEXT LAYER.** The PDF is an
+Acrobat Capture scan. Its OCR garbles Table 1 (plausible wrong digits). Same
+bar as joback1987.
+
+**citation_and_claim BECAUSE THE TABLE AND THE TWO EQUATIONS WERE READ FROM
+THE PAGE IMAGE.** The paper does not walk a molecule. Acceptance is the 85
+printed Delta Tb values plus eq. 1/2 applied to a complete decomposition
+(benzene is 6 x aaCH -> uncorrected 369.38 K). Parentheticals in Table 1 are
+the Joback-start (SIc) increments and are stored as joback_sic where printed;
+they are not the Stein-Brown sum.
+
+**NOT A JOBACK EXTENSION IN THIS APPLICATION.** Joback and Reid 1987 stays 41
+groups and eleven properties. Ring >N- is Stein-Brown's own 32.77 K row, not
+Joback's non-ring 11.74 K.
+
+Paper errors quoted on the result: Aldrich MAE 15.5 K (fitting set), HODOC
+MAE 20.4 K (holdout).
 
 ### klapotke2017 — Chemistry of High-Energy Materials
 

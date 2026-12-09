@@ -422,6 +422,19 @@ Not downloaded: D. Young's spin-contamination page (ccl.net), the source of the 
 
 Searched and not found: a primary measured aqueous solubility of plain TEMPO (two supplier listings disagree by about 60 times: about 0.15 g/L and about 9 g/L, the second unvalidated), of DPPH or of a nitronyl nitroxide; the Yalkowsky handbook and the Lange organic table were searched by name and formula.
 
+## Joback group coverage (2026-12-08)
+
+The Joback calculator already refuses a ring tertiary amine and anything past divalent sulfur. Filling those rows from the non-ring twin is forbidden in `joback.py`. This pass looked for a **published** later table.
+
+| file | what it is | read for | depth | outcome | registry key |
+|---|---|---|---|---|---|
+| `joback1987.pdf` | Joback and Reid, Chem. Eng. Commun. 57, 233 (1987) | whether Table III has `>N— (ring)` | tables (already shipped) | it does not; nitrogen has `>NH (ring)` and `—N= (ring)` only | `joback1987` |
+| `stein1994.pdf` | Stein and Brown, J. Chem. Inf. Comput. Sci. 34, 581 (1994) [source:stein1994] | Table 1 ΔTb (85 groups) and eqs 1–2 | 300 dpi render of pp. 2–3 (OCR layer garbles the table) | 85 ΔTb values transcribed; eq. 2 is `Tb − 94.84 + 0.5577 Tb − 0.0007705 Tb²` (≤700 K) else `Tb + 282.7 − 0.5209 Tb`. No molecule worked example. Δθ/ΔPc printed including `>Nr-` matching non-ring Joback-like values — **not shipped**. Tb-only calculator. | `stein1994` |
+| Nannoolal M.Sc. (DDBST PDF, 2004), Table A-5 | reprint of Stein–Brown groups | whether a secondary table even names ring `>N—` | scan of extracted text | it lists `>N- (r)` 32.77 K vs `>N-` 25.78 K, and `>SO` / `>SO2`; **not used as numbers** | none |
+| Boddu and Redner, *Energetic Materials: Thermophysical Properties*, CRC 2010, pp. 84–91 and 205–206 | handbook chapter that cites Stein–Brown | equations and what they claim about ring `>N—` | those pages | Eq. 5.9 is Joback’s Tb sum; the correction lines are typeset so 5.10/11.18 may be the wrong temperature branch; p. 205 says Stein–Brown added ring `>N—` and that its Tc and Pc equal the non-ring row. Secondary; not a transcription source | none |
+
+Not used: mapping Joback’s non-ring `>N—` (tb 11.74 K) onto piperidines; Candidate C (41 groups refit on the mp/bp development split) already failed its gate. Marrero–Gani first-order covers some of the same molecules and is a different method (already scored NOT EVALUABLE for leakage).
+
 ## How to use this
 
 Before searching for a reference for a tautomer system, look here. A paper listed as "not an energy

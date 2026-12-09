@@ -35,7 +35,8 @@ calculator with such a scope, with no new rule written for any of them. It never
 `COVERED` from the scope alone, because the calculator may refuse for its own reasons.
 
 **Loosening a refusal loosens the indicator.** Each hook calls the calculator's own refusal
-function (Griffin's `griffin_hlb`, Hansen's `fragment`, Joback's `fragment`, the oxygen
+function (Griffin's `griffin_hlb`, Hansen's `fragment`, Joback's `fragment`, Stein-Brown's
+`fragment`, the oxygen
 balance, proton affinity's and BDE's `check_scope`) and reads the verdict off its result.
 None keeps a copy of a rule. When a refusal becomes a warning in the calculator, the hook,
 which reads the same function, moves with it.
