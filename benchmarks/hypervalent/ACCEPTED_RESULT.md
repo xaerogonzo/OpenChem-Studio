@@ -8,7 +8,7 @@ Measurement only. Nothing in the application was changed. Scripts: `accepted_sca
 
 ## What the application shows for the seven stars (SF6, PF5, XeF4, XeF2, SF4, IF5, PCl5)
 
-Census classes over 63 columns (62 calculators plus the always-on set) x 7 molecules: 288 ready, 104 limit, 21 needs-input, 28 needs-setup, 0 fault, 0 errors logged. The columns where a star gets a class no ordinary control gets: `gasteiger_charge_at_ph`, `orbital_electronegativity` (refused where Gasteiger is undefined, by the non-finite guard), `polarizability` and `atomic_polarizability` (refused for xenon; the WP4 warning is on the rest), `tsei_projection` (xenon), `molecular_dynamics`. One FAULT among the three embedded centres: `molecular_dynamics` on PIDA, "the simulation became unstable at 2 fs".
+Census classes over 64 columns (63 calculators plus the always-on set) x 7 molecules: 288 ready, 104 limit, 21 needs-input, 28 needs-setup, 0 fault, 0 errors logged. The columns where a star gets a class no ordinary control gets: `gasteiger_charge_at_ph`, `orbital_electronegativity` (refused where Gasteiger is undefined, by the non-finite guard), `polarizability` and `atomic_polarizability` (refused for xenon; the WP4 warning is on the rest), `tsei_projection` (xenon), `molecular_dynamics`. One FAULT among the three embedded centres: `molecular_dynamics` on PIDA, "the simulation became unstable at 2 fs".
 
 ## Findings that have a reference
 

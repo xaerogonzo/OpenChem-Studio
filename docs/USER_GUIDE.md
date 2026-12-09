@@ -926,7 +926,7 @@ the thing that needs the room.
 
 The Properties panel is where a calculation is **started**, and the
 [Results](#results) panel is where one is **read**. It has **22 collapsible
-categories** covering **62 registered calculators**; Identity is open by
+categories** covering **63 registered calculators**; Identity is open by
 default. **Expand all** and **Collapse all** under the Find box open or fold
 every category and every workflow section that currently lives in Properties.
 They change only which headings are open: they do not run anything, and they
