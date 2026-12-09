@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from rdkit import Chem
 
-from openchem.chem import aromaticity, bond_dissociation, hansen, hlb, joback, proton_affinity
+from openchem.chem import aromaticity, bond_dissociation, hansen, hlb, joback, proton_affinity, stein_brown
 from openchem.chem.energetics import OxygenBalanceRefusal, calculator_balance
 from openchem.chem.energetics import refusal_text as oxygen_balance_refusal_text
 from openchem.domain.structure_coverage import Coverage
@@ -41,6 +41,12 @@ def joback_coverage(mol: Chem.Mol) -> Coverage | None:
     """Joback: the refusal of `fragment` itself, which `compute_joback` also reads."""
     result = joback.fragment(mol)
     return Coverage.covered() if result.applicable else Coverage.refuses(joback.refusal_text(result))
+
+
+def stein_brown_coverage(mol: Chem.Mol) -> Coverage | None:
+    """Stein-Brown: the refusal of `fragment` itself, which `compute_stein_brown` also reads."""
+    result = stein_brown.fragment(mol)
+    return Coverage.covered() if result.applicable else Coverage.refuses(stein_brown.refusal_text(result))
 
 
 def hansen_coverage(mol: Chem.Mol) -> Coverage | None:

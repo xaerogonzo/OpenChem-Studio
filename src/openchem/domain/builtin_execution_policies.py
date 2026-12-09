@@ -69,7 +69,8 @@ _INSTANT = (
     "major_microspecies", "mass_spectrum", "nmr_database", "orbital_electronegativity",
     "oxidation_states", "oxygen_balance", "polar_surface_area", "polarizability",
     "regulatory_screen", "ring_systems", "stereo_descriptors", "stereocenters",
-    "steric_analysis", "structural_frameworks", "substance_analysis", "substructure_search",
+    "stein_brown_tb", "steric_analysis", "structural_frameworks", "substance_analysis",
+    "substructure_search",
     "surface_analysis", "topology_analysis", "topology_distance_degree",
     "topology_eccentricity", "torsion_table", "tsei_projection",
 )

@@ -121,7 +121,7 @@ to retry.
 
 ## 4. Two execution classes
 
-* **Registry-run** (62 calculators): `DescriptorService.run_calculator`, as above. Phase 1 can
+* **Registry-run** (63 calculators): `DescriptorService.run_calculator`, as above. Phase 1 can
   start these.
 * **Service-run** (10): never through `compute()`. Phase 1 ships a **preview adapter only**: it
   reads the service's requirements (is the executable configured, what method and basis, which

@@ -4712,6 +4712,49 @@ approximate".
 """
 
 [[source]]
+key = "stein1994"
+kind = "literature"
+citation = "S. E. Stein & R. L. Brown, 'Estimation of Normal Boiling Points from Group Contributions', Journal of Chemical Information and Computer Sciences 1994, 34, 581-587."
+identifier_type = "doi"
+identifier = "10.1021/ci00019a016"
+status = "shipped"
+used_by = [
+    "src/openchem/chem/stein_brown.py",
+    "src/openchem/chem/data/stein_brown_groups.json",
+    "tests/test_stein_brown_table.py",
+    "tests/test_stein_brown_fragmenter.py",
+    "docs/explainers/stein_brown.md",
+    "docs/JOBACK_COVERAGE_DESIGN.md",
+    "docs/LITERATURE_LOG.md",
+]
+local = "stein1994.pdf"
+verification = "citation_and_claim"
+verified_date = 2026-12-08
+note = """
+Table 1's 85-group Delta Tb column and equations (1)-(2) on p582. Shipped as
+a boiling-point calculator only. Table 1 also prints Delta theta and Delta Pc
+(for Lee-Kesler); those columns are not used.
+
+**TRANSCRIBED FROM A 300 dpi RENDER, NOT THE TEXT LAYER.** The PDF is an
+Acrobat Capture scan. Its OCR garbles Table 1 (plausible wrong digits). Same
+bar as joback1987.
+
+**citation_and_claim BECAUSE THE TABLE AND THE TWO EQUATIONS WERE READ FROM
+THE PAGE IMAGE.** The paper does not walk a molecule. Acceptance is the 85
+printed Delta Tb values plus eq. 1/2 applied to a complete decomposition
+(benzene is 6 x aaCH -> uncorrected 369.38 K). Parentheticals in Table 1 are
+the Joback-start (SIc) increments and are stored as joback_sic where printed;
+they are not the Stein-Brown sum.
+
+**NOT A JOBACK EXTENSION IN THIS APPLICATION.** Joback and Reid 1987 stays 41
+groups and eleven properties. Ring >N- is Stein-Brown's own 32.77 K row, not
+Joback's non-ring 11.74 K.
+
+Paper errors quoted on the result: Aldrich MAE 15.5 K (fitting set), HODOC
+MAE 20.4 K (holdout).
+"""
+
+[[source]]
 key = "klapotke2017"
 kind = "literature"
 citation = "T. M. Klapoetke, 'Chemistry of High-Energy Materials', 4th edition, De Gruyter, Berlin/Boston, 2017. ISBN 978-3-11-053631-7."

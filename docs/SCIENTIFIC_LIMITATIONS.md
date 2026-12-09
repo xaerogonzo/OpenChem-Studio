@@ -749,6 +749,22 @@ sublimation — tens of kJ/mol on exactly the compounds where it matters — and
 that gap is why the detonation calculator below refuses rather than chaining
 onto this one.
 
+## Boiling point (Stein–Brown)
+
+**A group-contribution estimate of the normal boiling point only**, not a
+measurement and not Joback. Stein and Brown (1994) extend Joback’s boiling-point
+equation to 85 groups, including a ring tertiary amine and sulfoxide/sulfone,
+then apply a nonlinear correction. The other ten Joback properties are not
+estimated this way.
+
+**The paper’s own mean absolute error is 15.5 K** on its Aldrich fitting set
+and **20.4 K** on the HODOC holdout. That is a mean, not a bound: the error
+tail is long, and perfluorinated compounds are called out as worse.
+
+**A molecule containing a group Stein–Brown does not tabulate is refused by
+name**, never given a partial sum. Joback’s refusals are unchanged: a ring
+tertiary amine still has no Joback answer.
+
 ---
 
 ## Hansen solubility parameters
@@ -2343,7 +2359,7 @@ and a molecular atom that share index 7 are not the same object.
 ### Which calculators a crystal is offered, and why it is none of them
 
 Every calculator declares the structure kinds it applies to, and the
-default is molecule-only. Today **none of the 62 registered calculators
+default is molecule-only. Today **none of the 63 registered calculators
 declares a crystal**, so the crystal report says so outright rather than
 implying some subset applies. (The one calculation that *is* about a periodic
 solid — EQeq partial charges, below — is a section of that report rather than

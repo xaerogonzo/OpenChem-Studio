@@ -5420,6 +5420,8 @@
   "tests/test_spatial_result_dialog.py": 7,
   "tests/test_spectrum_overlay.py": 1,
   "tests/test_status_chip_routes.py": 1,
+  "tests/test_stein_brown_fragmenter.py": 1,
+  "tests/test_stein_brown_table.py": 4,
   "tests/test_stereo_elements.py": 7,
   "tests/test_stereochemistry_change.py": 5,
   "tests/test_steric.py": 5,
