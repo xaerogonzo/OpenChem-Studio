@@ -52,6 +52,7 @@ def test_every_shipped_category_loads_with_unique_ids_and_complete_molecules():
         "flavonoids",
         "vitamins",
         "functional_groups",
+        "functional_group_fragments",
         "polycycles",
         "peptide_building_blocks",
         "allotropes",
@@ -62,7 +63,27 @@ def test_every_shipped_category_loads_with_unique_ids_and_complete_molecules():
     assert all(c.origin is TemplateOrigin.SHIPPED for c in categories)
     entry_ids = [e.id for c in categories for e in c.entries]
     assert len(entry_ids) == len(set(entry_ids))
-    assert all(e.kind is TemplateKind.COMPLETE_MOLECULE for c in categories for e in c.entries)
+    by_id = {c.id: c for c in categories}
+    assert all(
+        e.kind is TemplateKind.COMPLETE_MOLECULE
+        for c in categories
+        for e in c.entries
+        if c.id != "functional_group_fragments"
+    )
+    fragments = by_id["functional_group_fragments"]
+    assert fragments.entries
+    assert all(e.kind is TemplateKind.FRAGMENT for e in fragments.entries)
+    from openchem.chem.fragment_fuse import hydrogen_capped_inchikey
+
+    pinned = json.loads(
+        (Path(__file__).resolve().parent / "fixtures" / "functional_group_fragment_hcap.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert {e.id for e in fragments.entries} == set(pinned)
+    engine = ChemistryEngine()
+    for entry in fragments.entries:
+        assert hydrogen_capped_inchikey(smiles=entry.smiles, engine=engine) == pinned[entry.id]
     for entry in (e for c in categories for e in c.entries):
         has_smiles = bool(entry.smiles and entry.smiles.strip())
         has_molblock = bool(entry.molblock and entry.molblock.strip())
@@ -193,6 +214,8 @@ def test_every_shipped_category_sits_in_exactly_one_dialog_group():
     by_group = {title: [c.id for c in cats] for title, cats in trees}
     assert by_group["Scaffolds"][0] == "rings"
     assert "amino_acids" in by_group["Building blocks"]
+    blocks = by_group["Building blocks"]
+    assert blocks.index("functional_groups") + 1 == blocks.index("functional_group_fragments")
     assert "alkaloids" in by_group["Natural products"]
     assert by_group["Laboratory"] == ["solvents_reagents", "coordination_complexes", "polymers"]
 
@@ -483,13 +506,21 @@ def test_platinum_templates_are_connected_cis_and_trans_drawings():
 
 
 def test_every_shipped_entry_makes_a_2d_molblock_without_dummy_atoms():
+    from openchem.chem.fragment_fuse import fragment_molblock_from_entry
+
     engine = ChemistryEngine()
     for category in load_shipped(engine):
         for entry in category.entries:
-            molblock = molblock_for(entry, engine)
-            mol = engine.mol_from_molblock(molblock)
+            if entry.kind is TemplateKind.FRAGMENT:
+                molblock = fragment_molblock_from_entry(entry, engine)
+                mol = Chem.MolFromMolBlock(molblock, sanitize=False, removeHs=False)
+                assert mol is not None
+                assert sum(1 for atom in mol.GetAtoms() if atom.GetAtomicNum() == 0) == 1
+            else:
+                molblock = molblock_for(entry, engine)
+                mol = engine.mol_from_molblock(molblock)
+                assert all(atom.GetAtomicNum() > 0 for atom in mol.GetAtoms())
             assert mol.GetNumConformers() == 1
-            assert all(atom.GetAtomicNum() > 0 for atom in mol.GetAtoms())
             assert bounds_2d(molblock) is not None
 
 

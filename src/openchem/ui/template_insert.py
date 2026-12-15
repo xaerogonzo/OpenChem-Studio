@@ -5,8 +5,14 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 
 from openchem.chem.engine import ChemistryEngine
+from openchem.chem.fragment_fuse import fragment_molblock_from_entry
 from openchem.chem.structure_templates import load_shipped, molblock_for
-from openchem.domain.structure_template import TemplateCategory, TemplateError, TemplateEntry
+from openchem.domain.structure_template import (
+    TemplateCategory,
+    TemplateError,
+    TemplateEntry,
+    TemplateKind,
+)
 
 
 def entry_by_id(
@@ -27,15 +33,21 @@ def insert_template_by_id(
     callback: Callable[[str | None], None],
     categories: Sequence[TemplateCategory] | None = None,
 ) -> None:
-    """Resolve ``entry_id``, build its molblock, and call ``insert_template_molblock``."""
+    """Resolve ``entry_id`` and insert by kind: place complete molecules, attach fragments."""
     catalog = tuple(categories) if categories is not None else load_shipped(engine)
     entry = entry_by_id(entry_id, catalog)
     if entry is None:
         callback(f"No template {entry_id}")
         return
     try:
-        molblock = molblock_for(entry, engine)
+        if entry.kind is TemplateKind.FRAGMENT:
+            molblock = fragment_molblock_from_entry(entry, engine)
+        else:
+            molblock = molblock_for(entry, engine)
     except TemplateError as exc:
         callback(str(exc))
         return
-    editor.insert_template_molblock(molblock, callback)
+    if entry.kind is TemplateKind.FRAGMENT:
+        editor.attach_fragment_molblock(molblock, callback)
+    else:
+        editor.insert_template_molblock(molblock, callback)

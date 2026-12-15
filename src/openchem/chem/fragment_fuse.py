@@ -11,7 +11,8 @@ from rdkit import Chem
 from rdkit.Chem import rdDepictor
 from rdkit.Geometry import Point3D
 
-from openchem.domain.structure_template import TemplateError
+from openchem.chem.engine import ChemistryEngine
+from openchem.domain.structure_template import TemplateEntry, TemplateError, TemplateKind
 
 SUPPORTED_ATTACHMENT_BONDS = frozenset({Chem.BondType.SINGLE})
 
@@ -27,6 +28,79 @@ def fragment_molblock_for(molblock: str) -> str:
         rdDepictor.Compute2DCoords(mol)
     del dummy, neighbour, bond
     return Chem.MolToMolBlock(mol)
+
+
+def fragment_molblock_from_entry(
+    entry: TemplateEntry,
+    engine: ChemistryEngine | None = None,
+) -> str:
+    """Drawable one-dummy molblock for a fragment template. Dummy is kept."""
+    if entry.kind is not TemplateKind.FRAGMENT:
+        raise FragmentAttachError(f"{entry.id}: only fragment templates can be fused")
+    smiles = (entry.smiles or "").strip()
+    molblock = entry.molblock or ""
+    if bool(smiles) == bool(molblock.strip()):
+        raise FragmentAttachError(f"{entry.id}: a fragment needs exactly one of smiles or molblock")
+    if smiles:
+        engine = engine or ChemistryEngine()
+        try:
+            mol = engine.mol_from_smiles(smiles)
+        except Exception as exc:
+            raise FragmentAttachError(f"{entry.id}: the fragment SMILES could not be read") from exc
+        if mol.GetNumConformers() == 0:
+            rdDepictor.Compute2DCoords(mol)
+        molblock = Chem.MolToMolBlock(mol)
+    return fragment_molblock_for(molblock)
+
+
+def hydrogen_capped_mol(
+    *,
+    smiles: str | None = None,
+    molblock: str | None = None,
+    engine: ChemistryEngine | None = None,
+) -> Chem.Mol:
+    """Copy of a valid fragment with the dummy replaced by hydrogen. For identity only."""
+    has_smiles = bool(smiles and smiles.strip())
+    has_molblock = bool(molblock and molblock.strip())
+    if has_smiles == has_molblock:
+        raise FragmentAttachError("a fragment needs exactly one of smiles or molblock")
+    if has_smiles:
+        engine = engine or ChemistryEngine()
+        try:
+            parsed = engine.mol_from_smiles(smiles.strip())
+        except Exception as exc:
+            raise FragmentAttachError("the fragment SMILES could not be read") from exc
+        if parsed.GetNumConformers() == 0:
+            rdDepictor.Compute2DCoords(parsed)
+        source = Chem.MolToMolBlock(parsed)
+    else:
+        source = molblock or ""
+    fragment, dummy_idx, _neighbour, _bond = _parse_fragment(source)
+    capped = Chem.Mol(fragment)
+    capped.GetAtomWithIdx(dummy_idx).SetAtomicNum(1)
+    try:
+        Chem.SanitizeMol(capped)
+    except Exception as exc:
+        raise FragmentAttachError("the hydrogen-capped fragment is valence-invalid") from exc
+    if any(atom.GetAtomicNum() == 0 for atom in capped.GetAtoms()):
+        raise FragmentAttachError("a dummy atom remained after hydrogen capping")
+    return capped
+
+
+def hydrogen_capped_inchikey(
+    *,
+    smiles: str | None = None,
+    molblock: str | None = None,
+    engine: ChemistryEngine | None = None,
+) -> str:
+    """InChIKey of the hydrogen-capped fragment. Hard-fails if identity cannot be formed."""
+    from rdkit.Chem.inchi import MolToInchiKey
+
+    capped = hydrogen_capped_mol(smiles=smiles, molblock=molblock, engine=engine)
+    key = MolToInchiKey(capped)
+    if not key:
+        raise FragmentAttachError("the hydrogen-capped fragment has no InChIKey")
+    return key
 
 
 def fuse_fragment(

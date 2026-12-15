@@ -7,10 +7,15 @@ from PySide6.QtCore import Qt
 from openchem.chem.engine import ChemistryEngine
 from openchem.chem.structure_templates import molblock_for
 from openchem.domain.molecule import MoleculeModel
+from openchem.chem.fragment_fuse import fragment_molblock_from_entry
+from openchem.domain.fragment_store import FragmentStore
 from openchem.domain.structure_template import (
+    MY_FRAGMENTS_ID,
     MY_TEMPLATES_ID,
+    TemplateCategory,
     TemplateEntry,
     TemplateKind,
+    TemplateOrigin,
 )
 from openchem.domain.structure_template_store import StructureTemplateStore
 from openchem.ui.dialogs.template_library_dialog import TemplateLibraryDialog
@@ -21,6 +26,7 @@ class _RecordingEditor:
         self._molecule = MoleculeModel(display_name="Benzene")
         self._molblock = molblock
         self.inserted: list[str] = []
+        self.attached: list[str] = []
         self.insert_error: str | None = None
 
     def get_molblock(self, callback) -> None:
@@ -31,7 +37,7 @@ class _RecordingEditor:
         callback(self.insert_error)
 
     def attach_fragment_molblock(self, molblock: str, callback) -> None:
-        self.inserted.append(molblock)
+        self.attached.append(molblock)
         callback(self.insert_error)
 
 
@@ -116,6 +122,13 @@ def test_global_search_is_not_limited_to_the_selected_category(qapp, tmp_path):
     assert names and any("adenine" in name for name in names)
 
 
+def test_insert_tooltip_names_both_kinds(qapp, tmp_path):
+    dialog, _host, _store, _engine = _dialog(tmp_path)
+    tip = dialog._insert.toolTip()
+    assert "right" in tip.casefold()
+    assert "selected atom" in tip.casefold()
+
+
 def test_insert_hands_the_molblock_to_the_editor(qapp, tmp_path):
     dialog, host, _store, _engine = _dialog(tmp_path)
     dialog._search.setText("pyridine")
@@ -162,6 +175,64 @@ def test_a_user_template_can_be_removed(qapp, tmp_path):
     assert dialog._remove.isEnabled()
     dialog._remove.click()
     assert store.entries() == ()
+
+
+def test_smiles_fragment_preview_and_insert_use_attach(qapp, tmp_path):
+    dialog, host, _store, engine = _dialog(tmp_path)
+    entry = TemplateEntry(
+        id="functional_group_fragments.methyl",
+        name="Methyl fragment",
+        category_id="functional_group_fragments",
+        smiles="*C",
+        kind=TemplateKind.FRAGMENT,
+    )
+    dialog._shipped = (
+        *dialog._shipped,
+        TemplateCategory(
+            id="functional_group_fragments",
+            title="Functional group fragments",
+            origin=TemplateOrigin.SHIPPED,
+            entries=(entry,),
+        ),
+    )
+    dialog._search.setText("Methyl fragment")
+    assert dialog._templates.count() == 1
+    assert dialog._preview_view.renderer() is not None
+    dialog._insert.click()
+    assert host.attached and not host.inserted
+    assert host.attached[0] == fragment_molblock_from_entry(entry, engine)
+    assert dialog._status.text() == "Inserted."
+
+
+def test_user_fragment_insert_still_attaches(qapp, tmp_path):
+    engine = ChemistryEngine()
+    drawn = fragment_molblock_from_entry(
+        TemplateEntry(
+            id="x",
+            name="x",
+            category_id="functional_group_fragments",
+            smiles="*C",
+            kind=TemplateKind.FRAGMENT,
+        ),
+        engine,
+    )
+    store = StructureTemplateStore(tmp_path)
+    fragments = FragmentStore(tmp_path)
+    fragments.add_entry(
+        TemplateEntry(
+            id=f"{MY_FRAGMENTS_ID}:methyl",
+            name="My methyl",
+            category_id=MY_FRAGMENTS_ID,
+            molblock=drawn,
+            kind=TemplateKind.FRAGMENT,
+        )
+    )
+    host = _RecordingEditor()
+    dialog = TemplateLibraryDialog(host, engine, store=store, fragments=fragments)
+    _select_category(dialog, MY_FRAGMENTS_ID)
+    dialog._search.setText("My methyl")
+    dialog._insert.click()
+    assert host.attached and not host.inserted
 
 
 def _molblock(smiles: str) -> str:

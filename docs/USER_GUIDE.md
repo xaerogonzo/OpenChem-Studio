@@ -171,16 +171,19 @@ acid + amine, not zwitterions, not abbreviated residues, and not a peptide
 builder), Fmoc/Boc building blocks, nucleic acids (free bases and named
 nucleosides), and named sugar anomers.
 The left list is nested under headings (Scaffolds, Building blocks, Laboratory,
-Natural products, Elements, Mine). Insert places the selected molecule to the
-right of the drawing as one undo step, with up/down (wedge/hash) bonds for
-specified stereochemistry. **Pin category** on a shipped catalog (not a heading
-and not My Templates) puts that catalog on a toolbar above the 2D editor;
-the toolbar is hidden on the 3D tabs and when nothing is pinned. **My Templates** stores the live canvas. Extra categories come from
+Natural products, Elements, Mine). Complete-molecule Insert places the selected
+molecule to the right of the drawing as one undo step, with up/down (wedge/hash)
+bonds for specified stereochemistry. **Functional group fragments** (Building
+blocks) are one-dummy substituents: Insert attaches them at the selected atom
+and is refused if nothing is selected. That catalog does not replace the
+complete-molecule Functional groups examples. **Pin category** on a shipped
+catalog (not a heading and not My Templates) puts that catalog on a toolbar
+above the 2D editor; the toolbar is hidden on the 3D tabs and when nothing is
+pinned. **My Templates** stores the live canvas. Extra categories come from
 importing `.mol` / `.sdf` files, which are copied into the application data
 folder rather than kept as live paths. A one-dummy (`*`) fragment from Mine ▸
-Fragments attaches at the selected atom (one undo step); Ketcher's own
-`addFragment` does not consume the dummy. Complete-molecule Insert is
-unchanged. There is no shipped functional-group fragment pack.
+Fragments attaches at the selected atom the same way; Ketcher's own
+`addFragment` does not consume the dummy.
 
 <!-- help:peptide-sequence -->
 ### Peptide Sequence

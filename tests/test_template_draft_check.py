@@ -77,6 +77,52 @@ def test_a_dummy_atom_is_refused(tmp_path: Path):
     assert any("dummy" in r for r in report["rows"][0]["reasons"])
 
 
+def test_a_fragment_dummy_is_ok_on_the_designated_category(tmp_path: Path):
+    path = tmp_path / "draft.json"
+    path.write_text(
+        json.dumps(
+            {
+                "kind": "fragment",
+                "entries": [
+                    {
+                        "id": "pentyl_draft_probe",
+                        "name": "Pentyl draft probe",
+                        "smiles": "*CCCCC",
+                        "category_id": "functional_group_fragments",
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    report = draft.check_drafts(path)
+    assert report["counts"].get("ok") == 1
+    assert report["rows"][0]["inchikey"]
+
+
+def test_two_dummy_fragment_is_refused(tmp_path: Path):
+    path = tmp_path / "draft.json"
+    path.write_text(
+        json.dumps(
+            {
+                "entries": [
+                    {
+                        "id": "linker",
+                        "name": "Methylene linker",
+                        "smiles": "*C*",
+                        "category_id": "functional_group_fragments",
+                        "kind": "fragment",
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    report = draft.check_drafts(path)
+    assert report["rows"][0]["status"] == "refused"
+    assert any("topology" in r or "dummy" in r for r in report["rows"][0]["reasons"])
+
+
 def test_a_new_named_molecule_with_stereo_is_ok(tmp_path: Path):
     path = tmp_path / "draft.json"
     path.write_text(

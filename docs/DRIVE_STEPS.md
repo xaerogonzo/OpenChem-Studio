@@ -364,11 +364,12 @@ The `OPENCHEM_DRIVE` step catalogue, moved out of [`CLAUDE.md`](../CLAUDE.md) on
      "expect": {"inserted": true, "smiles_contains": ".", "undo_delta": 1, "status": "Inserted."}}
                                           Structure > Template Library through its REAL controls: `search`, `category` (a leaf
                                           title such as Rings, not a heading), `entry`,
-                                          `press` insert/save/remove/pin (`name` skips the My Templates prompt), `expect` the live
+                                          `press` insert/save/remove/pin (`name` skips the My Templates prompt), optional
+                                          `atom` selects a molfile atom before insert (fragments attach there), `expect` the live
                                           molecule, undo depth, stored user templates, `pinned_ids`, `toolbar_visible`, `pin_enabled`; `shot` takes "widget": "template_library".
     {"do": "pinned_template", "category": "Rings", "entry": "Benzene",
      "expect": {"inserted": true, "undo_delta": 1}}
-                                          the Qt pinned-category toolbar: pick a pinned shipped category menu and insert through `insert_template_molblock`.
+                                          the Qt pinned-category toolbar: pick a pinned shipped category menu and insert through `insert_template_by_id` (fragments take optional `atom`).
     {"do": "attach_fragment", "atom": 0, "path": "tests/fixtures/ketcher/methyl_fragment.mol",
      "expect": {"smiles_equals": "Cc1ccccc1", "undo_delta": 1}}
                                           fuse a one-dummy fixture at a molfile atom through `attach_fragment_molblock` (not `insert_template_molblock`).

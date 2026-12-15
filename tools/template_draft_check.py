@@ -48,41 +48,90 @@ def smiles_has_stereo(smiles: str) -> bool:
 
 
 def load_shipped_index() -> dict[str, Any]:
-    """Shipped stems, names, and InChIKeys for duplicate checks."""
-    from rdkit.Chem.inchi import MolToInchiKey
-
+    """Shipped stems, names, and InChIKeys. Complete-molecule and fragment maps stay separate."""
     from openchem.chem.engine import ChemistryEngine
+    from openchem.chem.fragment_fuse import hydrogen_capped_inchikey
+    from openchem.domain.structure_template import SHIPPED_FRAGMENT_CATEGORY_IDS, parse_kind, TemplateKind
 
     engine = ChemistryEngine()
     stems: list[dict[str, str]] = []
-    keys: dict[str, str] = {}
-    ids: set[str] = set()
-    names: set[str] = set()
+    complete_keys: dict[str, str] = {}
+    fragment_keys: dict[str, str] = {}
+    complete_ids: set[str] = set()
+    fragment_ids: set[str] = set()
+    complete_names: set[str] = set()
+    fragment_names: set[str] = set()
     for path in sorted(SHIPPED_DIR.glob("*.json")):
         raw = json.loads(path.read_text(encoding="utf-8"))
         category = raw["id"]
+        file_kind = parse_kind(raw.get("kind"))
+        if category in SHIPPED_FRAGMENT_CATEGORY_IDS:
+            file_kind = TemplateKind.FRAGMENT
         for entry in raw.get("entries") or []:
             eid = entry["id"]
             stem = eid.split(".", 1)[1] if "." in eid else eid
             name = entry["name"]
             smiles = entry.get("smiles") or ""
-            ids.add(stem)
-            names.add(name.casefold())
-            inchikey = ""
-            if smiles:
-                mol = engine.mol_from_smiles(smiles)
-                inchikey = MolToInchiKey(mol)
-                keys[inchikey] = eid
-            stems.append(
-                {
-                    "id": stem,
-                    "shipped_id": eid,
-                    "name": name,
-                    "category_id": category,
-                    "inchikey": inchikey,
-                }
-            )
-    return {"entries": stems, "ids": ids, "names": names, "inchikeys": keys}
+            molblock = entry.get("molblock") or ""
+            record = {
+                "id": stem,
+                "shipped_id": eid,
+                "name": name,
+                "category_id": category,
+                "inchikey": "",
+                "kind": file_kind.value,
+            }
+            if file_kind is TemplateKind.FRAGMENT:
+                fragment_ids.add(stem)
+                fragment_names.add(name.casefold())
+                if smiles or molblock:
+                    record["inchikey"] = hydrogen_capped_inchikey(
+                        smiles=smiles or None, molblock=molblock or None, engine=engine
+                    )
+                    fragment_keys[record["inchikey"]] = eid
+            else:
+                complete_ids.add(stem)
+                complete_names.add(name.casefold())
+                if smiles:
+                    from rdkit.Chem.inchi import MolToInchiKey
+
+                    mol = engine.mol_from_smiles(smiles)
+                    if any(atom.GetAtomicNum() == 0 for atom in mol.GetAtoms()):
+                        continue
+                    record["inchikey"] = MolToInchiKey(mol)
+                    complete_keys[record["inchikey"]] = eid
+            stems.append(record)
+    return {
+        "entries": stems,
+        "ids": complete_ids | fragment_ids,
+        "names": complete_names | fragment_names,
+        "inchikeys": complete_keys,
+        "complete_ids": complete_ids,
+        "complete_names": complete_names,
+        "complete_inchikeys": complete_keys,
+        "fragment_ids": fragment_ids,
+        "fragment_names": fragment_names,
+        "fragment_inchikeys": fragment_keys,
+    }
+
+
+def resolve_draft_kind(entry: dict[str, Any], file_kind: str | None = None) -> str:
+    """Return complete_molecule or fragment from file kind, entry kind, then category."""
+    from openchem.domain.structure_template import (
+        SHIPPED_FRAGMENT_CATEGORY_IDS,
+        TemplateKind,
+        parse_kind,
+    )
+
+    if file_kind:
+        return parse_kind(file_kind).value
+    raw_kind = entry.get("kind")
+    if raw_kind not in (None, ""):
+        return parse_kind(raw_kind).value
+    category = str(entry.get("category_id") or "").strip()
+    if category in SHIPPED_FRAGMENT_CATEGORY_IDS:
+        return TemplateKind.FRAGMENT.value
+    return TemplateKind.COMPLETE_MOLECULE.value
 
 
 def _parse_draft_file(path: Path) -> list[dict[str, Any]]:
@@ -94,20 +143,32 @@ def _parse_draft_file(path: Path) -> list[dict[str, Any]]:
     raise ValueError(f"{path}: expected a list or an object with 'entries'")
 
 
-def check_entry(entry: dict[str, Any], shipped: dict[str, Any]) -> dict[str, Any]:
-    """One draft row: parse, stereo gate, duplicate against shipped."""
-    from rdkit.Chem.inchi import MolToInchiKey
-
+def check_entry(
+    entry: dict[str, Any],
+    shipped: dict[str, Any],
+    *,
+    file_kind: str | None = None,
+) -> dict[str, Any]:
+    """One draft row: parse, stereo gate, duplicate against the matching catalog."""
     from openchem.chem.engine import ChemistryEngine, InvalidStructureError
+    from openchem.domain.structure_template import (
+        SHIPPED_FRAGMENT_CATEGORY_IDS,
+        TemplateError,
+        TemplateKind,
+        parse_kind,
+    )
+    from rdkit.Chem.inchi import MolToInchiKey
 
     stem = str(entry.get("id") or "").strip()
     name = str(entry.get("name") or "").strip()
     smiles = str(entry.get("smiles") or "").strip()
     category = str(entry.get("category_id") or "").strip()
+    kind = resolve_draft_kind(entry, file_kind)
     row: dict[str, Any] = {
         "id": stem,
         "name": name,
         "category_id": category,
+        "kind": kind,
         "status": "ok",
         "reasons": [],
         "inchikey": "",
@@ -116,11 +177,23 @@ def check_entry(entry: dict[str, Any], shipped: dict[str, Any]) -> dict[str, Any
         row["status"] = "refused"
         row["reasons"].append("missing id, name, smiles, or category_id")
         return row
+    try:
+        resolved = parse_kind(kind)
+    except TemplateError as exc:
+        row["status"] = "refused"
+        row["reasons"].append(str(exc))
+        return row
+    if resolved is TemplateKind.FRAGMENT:
+        if category not in SHIPPED_FRAGMENT_CATEGORY_IDS:
+            row["status"] = "refused"
+            row["reasons"].append("category is not a designated fragment catalog")
+            return row
+        return _check_fragment_entry(row, stem, name, smiles, category, shipped, entry)
     if "*" in smiles:
         row["status"] = "refused"
         row["reasons"].append("dummy atom")
         return row
-    if stem in shipped["ids"] or name.casefold() in shipped["names"]:
+    if stem in shipped["complete_ids"] or name.casefold() in shipped["complete_names"]:
         row["status"] = "duplicate_shipped"
         row["reasons"].append("id or name already shipped")
     stereo_name = bool(entry.get("stereo_in_name")) or name_implies_stereo(name)
@@ -140,21 +213,86 @@ def check_entry(entry: dict[str, Any], shipped: dict[str, Any]) -> dict[str, Any
         return row
     key = MolToInchiKey(mol)
     row["inchikey"] = key
-    if key in shipped["inchikeys"]:
+    if key in shipped["complete_inchikeys"]:
         row["status"] = "duplicate_shipped"
-        row["reasons"].append(f"same InChIKey as {shipped['inchikeys'][key]}")
+        row["reasons"].append(f"same InChIKey as {shipped['complete_inchikeys'][key]}")
+    return row
+
+
+def _check_fragment_entry(
+    row: dict[str, Any],
+    stem: str,
+    name: str,
+    smiles: str,
+    category: str,
+    shipped: dict[str, Any],
+    entry: dict[str, Any],
+) -> dict[str, Any]:
+    from openchem.chem.engine import ChemistryEngine, InvalidStructureError
+    from openchem.chem.fragment_fuse import (
+        FragmentAttachError,
+        fragment_molblock_from_entry,
+        hydrogen_capped_inchikey,
+    )
+    from openchem.domain.structure_template import TemplateEntry, TemplateKind
+
+    if stem in shipped["fragment_ids"] or name.casefold() in shipped["fragment_names"]:
+        row["status"] = "duplicate_shipped"
+        row["reasons"].append("id or name already shipped as a fragment")
+    stereo_name = bool(entry.get("stereo_in_name")) or name_implies_stereo(name)
+    if stereo_name and not smiles_has_stereo(smiles):
+        row["status"] = "needs_stereo"
+        row["reasons"].append("name implies stereo but SMILES has no @ / or \\")
+    engine = ChemistryEngine()
+    try:
+        entry = TemplateEntry(
+            id=f"{category}.{stem}" if "." not in stem else stem,
+            name=name,
+            category_id=category,
+            smiles=smiles,
+            kind=TemplateKind.FRAGMENT,
+        )
+        fragment_molblock_from_entry(entry, engine)
+        key = hydrogen_capped_inchikey(smiles=smiles, engine=engine)
+    except InvalidStructureError as exc:
+        row["status"] = "refused"
+        row["reasons"].append(f"parse: {exc}")
+        return row
+    except FragmentAttachError as exc:
+        message = str(exc)
+        row["status"] = "refused"
+        if "could not be read" in message:
+            row["reasons"].append(f"parse: {message}")
+        elif "hydrogen-capped" in message or "InChIKey" in message:
+            row["reasons"].append(f"hcap: {message}")
+        else:
+            row["reasons"].append(f"topology: {message}")
+        return row
+    row["inchikey"] = key
+    if key in shipped["fragment_inchikeys"]:
+        row["status"] = "duplicate_shipped"
+        row["reasons"].append(f"same hydrogen-capped identity as {shipped['fragment_inchikeys'][key]}")
     return row
 
 
 def check_drafts(path: Path) -> dict[str, Any]:
     """Score every entry in a draft file against the shipped catalog."""
     shipped = load_shipped_index()
+    from openchem.domain.structure_template import SHIPPED_FRAGMENT_CATEGORY_IDS
+
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    file_kind = None
+    if isinstance(raw, dict):
+        if raw.get("kind") not in (None, ""):
+            file_kind = str(raw.get("kind"))
+        elif str(raw.get("id") or "") in SHIPPED_FRAGMENT_CATEGORY_IDS:
+            file_kind = "fragment"
     entries = _parse_draft_file(path)
     seen_ids: set[str] = set()
     seen_keys: dict[str, str] = {}
     rows = []
     for entry in entries:
-        row = check_entry(entry, shipped)
+        row = check_entry(entry, shipped, file_kind=file_kind if isinstance(file_kind, str) else None)
         stem = row["id"]
         if stem in seen_ids:
             row["status"] = "duplicate_draft"
@@ -206,7 +344,35 @@ def attach_pubchem(report: dict[str, Any]) -> None:
         try:
             row["pubchem"] = _pubchem_by_inchikey(row["inchikey"])
         except Exception as exc:  # noqa: BLE001 — network/parse, report and continue
-            row["pubchem"] = {"found": False, "error": str(exc)}
+            message = str(exc)
+            not_found = "404" in message or "NotFound" in message
+            row["pubchem"] = {
+                "found": False,
+                "error": message,
+                "outcome": "no_identity" if not_found else "network",
+            }
+            if row["status"] == "ok":
+                if not_found:
+                    row["status"] = "pubchem_no_identity"
+                    row["reasons"].append("PubChem returned no exact identity")
+                else:
+                    row["status"] = "pubchem_network"
+                    row["reasons"].append(f"PubChem network: {exc}")
+            time.sleep(0.25)
+            continue
+        hit = row["pubchem"]
+        if not hit.get("found"):
+            hit["outcome"] = "no_identity"
+            if row["status"] == "ok":
+                row["status"] = "pubchem_no_identity"
+                row["reasons"].append("PubChem returned no exact identity")
+        elif hit.get("inchikey") and hit["inchikey"] != row["inchikey"]:
+            hit["outcome"] = "unexpected"
+            if row["status"] == "ok":
+                row["status"] = "pubchem_unexpected"
+                row["reasons"].append("PubChem InChIKey does not match")
+        else:
+            hit["outcome"] = "ok"
         time.sleep(0.25)
 
 

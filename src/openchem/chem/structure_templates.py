@@ -14,7 +14,9 @@ from rdkit.Geometry import Point3D
 
 from openchem.chem.element_reference import facts_for
 from openchem.chem.engine import ChemistryEngine, InvalidStructureError
+from openchem.chem.fragment_fuse import fragment_molblock_from_entry, hydrogen_capped_inchikey
 from openchem.domain.structure_template import (
+    SHIPPED_FRAGMENT_CATEGORY_IDS,
     TemplateCategory,
     TemplateEntry,
     TemplateError,
@@ -54,6 +56,7 @@ _SHIPPED_FILES = (
     "flavonoids.json",
     "vitamins.json",
     "functional_groups.json",
+    "functional_group_fragments.json",
     "polycycles.json",
     "peptide_building_blocks.json",
     "allotropes.json",
@@ -200,13 +203,40 @@ def _load_shipped_file(path: Path, engine: ChemistryEngine, seen_ids: set[str]) 
     entries_raw = raw.get("entries")
     if not isinstance(entries_raw, list):
         raise TemplateError(f"{path.name}: entries must be a list")
+    file_kind = parse_kind(raw.get("kind"))
+    if file_kind is TemplateKind.FRAGMENT:
+        if category_id not in SHIPPED_FRAGMENT_CATEGORY_IDS:
+            raise TemplateError(
+                f"{path.name}: {category_id} is not a designated fragment catalog"
+            )
+        if not entries_raw:
+            raise TemplateError(f"{path.name}: a fragment catalog cannot be empty")
+    elif category_id in SHIPPED_FRAGMENT_CATEGORY_IDS:
+        raise TemplateError(
+            f"{path.name}: {category_id} must declare kind fragment"
+        )
     entries = []
+    names_folded: set[str] = set()
+    hcap_keys: dict[str, str] = {}
     for item in entries_raw:
-        entry = _shipped_entry(item, category_id)
+        entry = _shipped_entry(item, category_id, file_kind)
         if entry.id in seen_ids:
             raise TemplateError(f"duplicate template id {entry.id!r}")
         seen_ids.add(entry.id)
-        molblock_for(entry, engine)
+        if file_kind is TemplateKind.FRAGMENT:
+            folded = entry.name.casefold()
+            if folded in names_folded:
+                raise TemplateError(f"{entry.id}: duplicate fragment name {entry.name!r}")
+            names_folded.add(folded)
+            fragment_molblock_from_entry(entry, engine)
+            key = hydrogen_capped_inchikey(smiles=entry.smiles, molblock=entry.molblock, engine=engine)
+            if key in hcap_keys:
+                raise TemplateError(
+                    f"{entry.id}: same hydrogen-capped identity as {hcap_keys[key]}"
+                )
+            hcap_keys[key] = entry.id
+        else:
+            molblock_for(entry, engine)
         entries.append(entry)
     return TemplateCategory(
         id=category_id,
@@ -217,15 +247,18 @@ def _load_shipped_file(path: Path, engine: ChemistryEngine, seen_ids: set[str]) 
     )
 
 
-def _shipped_entry(raw: object, category_id: str) -> TemplateEntry:
+def _shipped_entry(raw: object, category_id: str, file_kind: TemplateKind) -> TemplateEntry:
     if not isinstance(raw, dict):
         raise TemplateError("a shipped template is not an object")
     tags_raw = raw.get("tags") or []
     if not isinstance(tags_raw, list) or not all(isinstance(t, str) for t in tags_raw):
         raise TemplateError("tags must be a list of strings")
-    kind = parse_kind(raw.get("kind"))
-    if kind is not TemplateKind.COMPLETE_MOLECULE:
-        raise TemplateError(f"{raw.get('id')}: shipped catalogs are complete molecules")
+    if "kind" in raw and raw.get("kind") not in (None, ""):
+        declared = parse_kind(raw.get("kind"))
+        if declared is not file_kind:
+            raise TemplateError(
+                f"{raw.get('id')}: entry kind {declared.value} does not match file kind {file_kind.value}"
+            )
     return TemplateEntry(
         id=str(raw.get("id") or ""),
         name=str(raw.get("name") or ""),
@@ -235,7 +268,7 @@ def _shipped_entry(raw: object, category_id: str) -> TemplateEntry:
         description=raw.get("description") if isinstance(raw.get("description"), str) else "",
         tags=tuple(tags_raw),
         source=raw.get("source") if isinstance(raw.get("source"), str) else "",
-        kind=kind,
+        kind=file_kind,
     )
 
 

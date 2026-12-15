@@ -106,9 +106,11 @@ A dummy atom (`*`) is a wildcard in a complete-molecule template. Ketcher
 `addFragment` of `*C` onto a selected carbon leaves the dummy (measured).
 `fuse_fragment` consumes exactly one dummy with one neighbour and a single
 attachment bond at the selected molfile atom (`attach_fragment_molblock`,
-one undo step). Shipped catalogs stay complete molecules. There is no
-functional-group fragment pack. User fragments are stored under
-`data_root()/structure_templates/fragments.json`.
+one undo step). Complete-molecule catalogs stay dummy-free. **Functional
+group fragments** is a designated shipped fragment category (one dummy,
+single attachment bond) inserted only at a selected atom. Hydrogen-capped
+InChIKeys are identity checksums, not insertion molblocks. User fragments
+stay in `data_root()/structure_templates/fragments.json`.
 
 ## Placement
 
@@ -172,13 +174,14 @@ in `data_root() / structure_templates / pinned_categories.json` (not
 `library.json`). Group headings and My Templates cannot be pinned. A Qt
 toolbar (`Pinned_Template_Categories`) on the main window shows one menu per
 pin, only while the 2D Editor tab is active; it is hidden when there are no
-pins. Choosing an entry uses `insert_template_molblock`, the same path as the
-dialog. The toolbar is not movable or floatable.
+pins. Choosing an entry uses `insert_template_by_id` (complete molecules
+place to the right; fragments attach at the selected atom). The toolbar is
+not movable or floatable.
 
 ## Not in this slice
 
-Click-to-place insertion, a shipped functional-group fragment pack, Ketcher
-“use as 2D clean template”, unpaired-electron calculator coverage.
+Click-to-place insertion, Ketcher “use as 2D clean template”, unpaired-electron
+calculator coverage.
 
 **S-group probe (2026-11-14; insert path 2026-11-30).** Ketcher `setMolecule`
 then `getMolfile` keeps an SRU and a SUP on propane
