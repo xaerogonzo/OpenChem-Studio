@@ -1753,6 +1753,52 @@ bond dissociation enthalpy, BDE, homolytic cleavage, X-H bond
 
 ## Thermophysical
 
+<!-- help:calc-stein-brown-tb -->
+### Boiling Point (Stein-Brown)
+
+Normal boiling point from the structure alone, by Stein and Brown's 85-group extension of Joback's boiling-point equation, including the paper's nonlinear correction. Additive over a COMPLETE decomposition: a structure carrying an atom in no Stein-Brown group is refused with the atom named rather than given a partial sum. This is boiling point only -- it does not fill Joback's other ten properties, and a ring tertiary amine Joback refuses can still have a Stein-Brown Tb.
+
+- Support level: **Limited**. Hidden by default; enable it under Settings > Calculators.
+- Why: One property from a 85-group table, with a published mean absolute error of 15.5 K on the Aldrich fitting set and 20.4 K on the HODOC holdout, and a long error tail. Hidden by default so it is not read as a replacement for Joback's eleven properties.
+- Covers: molecules whose every atom falls in one of Stein and Brown's 85 groups.
+- Produces a list of facts, each with its own units, basis and evidence.
+- Runs on the 2D drawing, so no conformer is needed.
+- Basis: empirical (fitted to measured data, with real scatter).
+- Options:
+  - `decimal_places` -- Decimal places default `1` range 0 to 8
+
+#### What it does
+
+Estimates the **normal boiling point** of a pure organic liquid from the structure alone, in kelvin. One number, plus the uncorrected group sum and the group count that produced it. It is not Joback: it does not estimate freezing point, critical constants, heat of formation, heat capacity or viscosity.
+
+#### How it works
+
+Shipped: Stein and Brown's 85 groups partition the heavy atoms, then
+
+    Tb = 198.2 + sum(ni gi)     (eq. 1)
+
+and a nonlinear correction (eq. 2) that uses one branch at or below 700 K and another above it [1]. The groups include distinctions Joback does not: aromatic vs aliphatic ring, primary/secondary/tertiary/phenolic OH, aromatic vs aliphatic halogen, sulfoxide and sulfone, and a **ring tertiary amine** (`>Nr-`) whose increment is 32.77 K, not Joback's non-ring `>N-` of 11.74 K. An atom in no group is refused by name rather than given a partial sum.
+
+The 85 Delta Tb values were transcribed from a 300 dpi render of Table 1; the PDF's OCR layer garbles that table. Table 1 also prints Delta theta and Delta Pc; those columns are not used here.
+
+#### What the result means
+
+**Published, not measured here.** On 4,426 Aldrich compounds used to fit the groups the mean absolute error was 15.5 K; on 6,554 HODOC compounds held out it was 20.4 K [1]. That is a mean: the paper reports a long outlier tail and larger errors on perfluorinated compounds. Two molecules that share a group count share a boiling point, including cis/trans isomers the method cannot tell apart.
+
+The uncorrected eq. 1 value is shown so a reader can see what the correction did. The reported boiling point is always the corrected one.
+
+#### When to use it, when not
+
+Use it for a closed-shell neutral organic (including many ring amines and sulfoxides Joback refuses) when a rough normal boiling point is enough and the 15-20 K mean error is acceptable. Do not use it as Joback, do not copy its Tb into Joback's other equations, and do not treat a missing group as zero. A salt, a radical, a mixture or an atom the 85 groups do not name is refused.
+
+#### Search for
+
+boiling point, Stein-Brown, group contribution, sulfoxide
+
+#### Sources
+
+- [1] S. E. Stein & R. L. Brown, 'Estimation of Normal Boiling Points from Group Contributions', Journal of Chemical Information and Computer Sciences 1994, 34, 581-587. DOI 10.1021/ci00019a016. Supports: Table 1 Delta Tb, equations 1 and 2, and the Aldrich/HODOC mean errors
+
 <!-- help:calc-joback-properties -->
 ### Thermophysical Properties (Joback)
 

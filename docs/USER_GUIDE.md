@@ -926,7 +926,7 @@ the thing that needs the room.
 
 The Properties panel is where a calculation is **started**, and the
 [Results](#results) panel is where one is **read**. It has **22 collapsible
-categories** covering **62 registered calculators**; Identity is open by
+categories** covering **63 registered calculators**; Identity is open by
 default. **Expand all** and **Collapse all** under the Find box open or fold
 every category and every workflow section that currently lives in Properties.
 They change only which headings are open: they do not run anything, and they
@@ -1291,7 +1291,7 @@ fills when **Run on** is more than this molecule.
 | Physicochemical | MW, logP, TPSA, HBD/HBA, rotatable bonds |
 | Energetic Materials | oxygen balance on both published conventions — burning carbon to CO₂ and to CO, which are different quantities for the same substance and can disagree in sign — and Kamlet–Jacobs detonation pressure and velocity, which require a measured loading density and enthalpy of formation and refuse without them. Kamlet–Jacobs is C/H/N/O only; oxygen balance also takes sulfur, the halogens chlorine, fluorine and iodine, boron, silicon, phosphorus and twenty-one metals (iron and copper at the oxide of their drawn charge) on the CO₂ basis, naming the product it assumed for each |
 | Aromaticity | HOMA per ring, from Krygowski's reference bond lengths: 1 is a ring whose bonds all sit at the optimal length, 0 is the reference Kekulé structure, and there is no lower bound — a saturated or bond-alternating ring goes negative. Also Bird's index, which converts each bond length to a Gordy bond order and measures how UNIFORM those orders are rather than how close the lengths are to one ideal — reported as I5 or I6 because the paper says values for different ring sizes are not comparable. Both need a 3D conformer and refuse a drawing, because a 2D layout gives every bond about the same length whatever its order |
-| Thermophysical | Joback group contributions: normal boiling and freezing points, the three critical constants, enthalpy and Gibbs energy of formation, ideal-gas heat capacity, enthalpies of vaporization and fusion, and liquid viscosity — refused with the atom named when a structure carries a group the method has no contribution for |
+| Thermophysical | Joback group contributions: normal boiling and freezing points, the three critical constants, enthalpy and Gibbs energy of formation, ideal-gas heat capacity, enthalpies of vaporization and fusion, and liquid viscosity — refused with the atom named when a structure carries a group the method has no contribution for. A separate Stein–Brown calculator estimates the normal boiling point only, on 85 groups that include a ring tertiary amine and sulfoxide; it is not Joback and does not fill Joback’s other properties |
 | Solubility | ESOL solubility, the Low/Moderate/High category, solubility at a chosen pH, the pH–solubility curve, a BCS high-solubility screening estimate, solubility in 91 non-aqueous solvents, and Gutmann donor and acceptor numbers for the chosen solvent where they were measured. Also the three Hansen partial solubility parameters and their Hildebrand total by Stefanis-Panayiotou group contribution, which says which of the paper's two parameter sets produced each value |
 | Identity | formula, exact mass, nominal mass, elemental composition, InChI/InChIKey, and the molecular ion's isotope pattern drawn beside the percentages. A separate **Mass Spectrum** calculator carries the ionisation modes — eight ions from `[M]+•` to `[M+Cl]⁻`, unit or exact resolution, and a minimum intensity |
 | Naming | IUPAC name with its source and exactness label |
@@ -3774,7 +3774,9 @@ kept, and setting a history cap that would drop rows, which ask first.
   by default, because they refuse most of what people draw or need inputs no
   structure can supply: **Thermophysical Properties (Joback)** has no group
   for a ring tertiary amine, so it refuses RDX, HMX and many drugs while
-  running TNT and PETN, and **Detonation** is a specialist estimate that needs
+  running TNT and PETN; **Boiling Point (Stein–Brown)** is the 85-group
+  boiling-point table that does cover those ring amines (Joback’s other ten
+  properties stay refused); and **Detonation** is a specialist estimate that needs
   a loading density and a measured enthalpy of formation. Properties says how
   many are hidden ("N calculators hidden by default — Settings…", which opens
   this page). Here each is named with its support level, **why** it is not

@@ -2,7 +2,7 @@
 
 Measured 2026-12-05 by `refused_survey.py` (results: `refused_survey_result.txt` / `.json`), on ClF3, BrF3, ClF5,
 BrF5 and IF7 handed the held (unsanitised) Mol with its VSEPR conformer, bypassing the boundary through
-`registry.compute`. The registry has 62 calculators; 10 are in `HYPERVALENT_VERIFIED_CALCULATORS`; 52 were surveyed.
+`registry.compute`. The registry has 63 calculators; 10 are in `HYPERVALENT_VERIFIED_CALCULATORS`; 53 were surveyed.
 **This verifies nothing.** A returned number is not a pass (see the note on `HYPERVALENT_VERIFIED_CALCULATORS`); the
 tiers below are a ranking of where an independent oracle exists, which is a judgement, not a measurement.
 

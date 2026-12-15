@@ -1,9 +1,10 @@
 """The mechanics two group-contribution methods share, and nothing more.
 
-`chem/joback.py` and `chem/hansen.py` both decompose a structure into named
-groups by matching SMARTS in priority order. This module holds the parts that
-are MEASURABLY common -- the compile-time pattern validation, the
-claim-and-skip walk, and the description of an atom no group covered.
+`chem/joback.py`, `chem/hansen.py` and `chem/stein_brown.py` all decompose a
+structure into named groups by matching SMARTS in priority order. This module
+holds the parts that are MEASURABLY common -- the compile-time pattern
+validation, the claim-and-skip walk, and the description of an atom no group
+covered.
 
 **IT IS NOT A "GROUP CONTRIBUTION ENGINE", AND THE DIFFERENCE IS DELIBERATE.**
 A general abstraction over "methods that decompose a molecule into groups"

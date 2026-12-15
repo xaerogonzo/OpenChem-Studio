@@ -181,6 +181,15 @@ def test_joback_is_limited_and_hidden_with_its_reason(built_in):
     assert "ring nitrogen" in support.support_reason and support.scope_note
 
 
+def test_stein_brown_is_limited_and_hidden_and_not_joback(built_in):
+    support = support_of(_definition_by_id(built_in, "stein_brown_tb"))
+    assert support.stage is SupportStage.LIMITED and support.default_visibility is Visibility.HIDDEN
+    assert "15.5" in support.support_reason and support.scope_note
+    definition = _definition_by_id(built_in, "stein_brown_tb")
+    assert definition.display_name != "Thermophysical Properties (Joback)"
+    assert "does not fill Joback" in definition.description
+
+
 def test_detonation_is_stable_but_hidden_as_a_specialist_calculator(built_in):
     support = support_of(_definition_by_id(built_in, "detonation"))
     assert support.stage is SupportStage.STABLE and support.default_visibility is Visibility.HIDDEN

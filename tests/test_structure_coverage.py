@@ -196,7 +196,7 @@ def test_a_shared_pass_gives_each_calculator_the_sentence_a_direct_run_would(con
 
 #: calculator id -> the structure names on which it must ANSWER (it is allowed to be silent on a structure
 #: only when the real calculator faults, which is not a limit).
-HOOKED = ("griffin_hlb", "oxygen_balance", "joback_properties", "hansen_solubility")
+HOOKED = ("griffin_hlb", "oxygen_balance", "joback_properties", "hansen_solubility", "stein_brown_tb")
 
 
 @pytest.mark.parametrize("calculator_id", HOOKED)

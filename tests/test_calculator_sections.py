@@ -48,10 +48,12 @@ import conftest
 #: beside HOMA and `test_the_declared_singleton_really_is_one` went red until
 #: this name was removed -- which is the guard working, and the second time
 #: that has happened here after `energetic`.
+#: `thermophysical` WAS allowed while Joback was alone; Stein-Brown Tb landed
+#: beside it and the singleton guard went red until this name was removed.
 #: `docking` is the third: Vina is the one docking engine, run from its own panel, and its row
 #: opens that panel. A Docking section holding one row is the shape a launcher should have for
 #: one engine; folding it into another heading to flatten a count would hide where docking is.
-_ALLOWED_SINGLETONS = {"nmr", "thermophysical", "docking"}
+_ALLOWED_SINGLETONS = {"nmr", "docking"}
 
 
 def _puts_a_row_in_a_section(definition) -> bool:

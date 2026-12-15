@@ -1374,6 +1374,30 @@
    "molecule_name": "atorvastatin"
   },
   {
+   "calculator": "stein_brown_tb",
+   "molecule": "CCO",
+   "overrides": {},
+   "seconds": 0.002,
+   "status": "ready",
+   "molecule_name": "ethanol"
+  },
+  {
+   "calculator": "stein_brown_tb",
+   "molecule": "CC(=O)Oc1ccccc1C(=O)O",
+   "overrides": {},
+   "seconds": 0.001,
+   "status": "ready",
+   "molecule_name": "aspirin"
+  },
+  {
+   "calculator": "stein_brown_tb",
+   "molecule": "CC(C)c1c(C(=O)Nc2ccccc2)c(-c2ccccc2)c(-c2ccc(F)cc2)n1CCC(O)CC(O)CC(=O)O",
+   "overrides": {},
+   "seconds": 0.002,
+   "status": "ready",
+   "molecule_name": "atorvastatin"
+  },
+  {
    "calculator": "polarizability",
    "molecule": "CCO",
    "overrides": {},
