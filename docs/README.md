@@ -53,6 +53,7 @@ how this project's own documentation has gone stale before.
 | [LESSONS.md](LESSONS.md) | The lessons moved out of `CLAUDE.md` so they are not loaded on every message |
 | [DRIVE_STEPS.md](DRIVE_STEPS.md) | The `OPENCHEM_DRIVE` step catalogue, moved out of `CLAUDE.md` for the same reason |
 | [LITERATURE_LOG.md](LITERATURE_LOG.md) | Every paper opened for a question and what came of it, so a later search is not repeated |
+| [ORCA_CAMPAIGNS.md](ORCA_CAMPAIGNS.md) | Multi-day ORCA jobs on this computer: what is running or paused, how to resume, what must not share the cores |
 | [KETCHER_SPIKE.md](KETCHER_SPIKE.md) | Research note (2026-09-24): what was measured about driving the embedded Ketcher page |
 | [PERFORMANCE_CENSUS.md](PERFORMANCE_CENSUS.md) | **Dated 2026-10-07**: a survey of the running application's performance and memory (nothing was fixed) |
 | [VDW_RADII_ASSESSMENT.md](VDW_RADII_ASSESSMENT.md) | Van der Waals radii: what the application uses, where it comes from, and what the choice changes (investigated 2026-10-11) |
