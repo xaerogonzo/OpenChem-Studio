@@ -26,7 +26,7 @@ from PySide6.QtWidgets import (
 )
 
 from openchem.chem.engine import ChemistryEngine, InvalidStructureError
-from openchem.chem.fragment_fuse import FragmentAttachError, fragment_molblock_for
+from openchem.chem.fragment_fuse import FragmentAttachError, fragment_molblock_for, fragment_molblock_from_entry
 from openchem.chem.structure_templates import import_mol_file, load_shipped, molblock_for
 from openchem.domain.fragment_store import FragmentStore
 from openchem.domain.pinned_category_store import PinnedCategoryStore
@@ -111,7 +111,7 @@ class TemplateLibraryDialog(QDialog):
         self._insert = QPushButton("Insert", self)
         apply_help_tooltip(self._insert, _help(
             "templates.insert",
-            "Places the selected complete molecule to the right of the current drawing. One undo step.",
+            "Complete molecules go to the right of the drawing. Functional-group fragments attach at the selected atom. One undo step.",
             tier=2,
         ))
         self._insert.clicked.connect(self._on_insert)
@@ -239,12 +239,12 @@ class TemplateLibraryDialog(QDialog):
             return
         try:
             molblock = (
-                fragment_molblock_for(entry.molblock or "")
+                fragment_molblock_from_entry(entry, self._engine)
                 if entry.kind is TemplateKind.FRAGMENT
                 else molblock_for(entry, self._engine)
             )
             svg = self._engine.render_2d_svg(molblock, {}, {})
-        except (TemplateError, InvalidStructureError) as exc:
+        except (TemplateError, InvalidStructureError, FragmentAttachError) as exc:
             self._status.setText(str(exc))
             self._preview_view.load(QByteArray())
             return
@@ -298,10 +298,10 @@ class TemplateLibraryDialog(QDialog):
         self._update_target()
         try:
             if entry.kind is TemplateKind.FRAGMENT:
-                molblock = fragment_molblock_for(entry.molblock or "")
+                molblock = fragment_molblock_from_entry(entry, self._engine)
             else:
                 molblock = molblock_for(entry, self._engine)
-        except TemplateError as exc:
+        except (TemplateError, FragmentAttachError) as exc:
             self._status.setText(str(exc))
             return
         self._insert.setEnabled(False)

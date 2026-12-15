@@ -325,7 +325,9 @@ Ketcher polymer-monomer mode.
 
 True fragment attachment consumes one dummy at the selected atom
 (`fuse_fragment`; Ketcher `addFragment` still leaves `*`). User fragments
-are a sidecar, not a `library.json` bump. No shipped fragment catalog.
+are a sidecar, not a `library.json` bump. A shipped **Functional group
+fragments** category attaches the same way; complete-molecule Functional
+groups stay.
 A Qt pinned shipped-category toolbar is
 shipped (pins stored under the user data root, visible on the 2D Editor tab).
 Polymer S-groups ship as two propane fixtures

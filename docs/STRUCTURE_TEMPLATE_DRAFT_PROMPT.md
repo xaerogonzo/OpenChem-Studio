@@ -92,3 +92,17 @@ uv run --no-sync python tools/template_draft_check.py check docs/template_drafts
 A row is ready to consider for shipping only when the checker says `parse` ok, not a shipped duplicate, and either stereo is not implied by the name or the SMILES carries `@` / `/` / `\`. PubChem-by-key is a checksum that the structure exists; a title mismatch is a warning, not an auto-rename.
 
 Do not add `docs/STRUCTURE_TEMPLATE_CANDIDATES.json` to `_SHIPPED_FILES`. Promotion is still a separate PR of shipped catalog JSON.
+
+---
+
+## Functional-group fragment drafts
+
+A separate catalog (`functional_group_fragments`) is one-dummy substituents, not complete molecules.
+
+- SMILES has exactly one `*`, bonded to one neighbour by a **single** bond.
+- Names describe the substituent (Phenyl, Hydroxy, Methyl), not the hydrogen-capped compound (Benzene, Water, Methane).
+- Two-ended linkers (`*C*`), query atoms, and non-single attachment bonds are out.
+- Identity is the hydrogen-capped InChIKey. Constitutional isomers that share that key cannot both ship (n-propyl and isopropyl both cap to propane). Matching a complete-molecule InChIKey is allowed (phenyl → benzene).
+- `category_id` must be `functional_group_fragments`. File-level `"kind": "fragment"`.
+- Check: `uv run --no-sync python tools/template_draft_check.py check docs/template_drafts/fg-fragments.json --pubchem-key`
+- Promote only rows that pass local fuse validation, unique H-cap keys, live PubChem, and `load_shipped`.

@@ -3420,6 +3420,11 @@ class _Driver(QObject):
         molecule = window._current_molecule()
         before_undo = window._undo_stack.count()
         before_smiles = molecule.canonical_smiles if molecule is not None else ""
+        if "atom" in step:
+            atom = int(step["atom"])
+            window._editor._backend.select_atoms([atom])
+            window._editor._on_atom_selected_for_attach(atom)
+            QApplication.processEvents()
         press = step.get("press")
         if press == "save":
             dialog._name_for_save = str(step.get("name", "Driven template"))
@@ -3499,6 +3504,8 @@ class _Driver(QObject):
             )
         if expect.get("inserted") is True and (press == "insert") and smiles == before_smiles:
             problems.append("insert did not change the molecule")
+        if expect.get("inserted") is False and smiles != before_smiles:
+            problems.append("insert changed the molecule")
         if "pinned_ids" in expect and tuple(dialog._pins.ids()) != tuple(expect["pinned_ids"]):
             problems.append(f"pins {dialog._pins.ids()!r}, expected {tuple(expect['pinned_ids'])!r}")
         if "toolbar_visible" in expect:
@@ -3555,6 +3562,11 @@ class _Driver(QObject):
         molecule = window._current_molecule()
         before_undo = window._undo_stack.count()
         before_smiles = molecule.canonical_smiles if molecule is not None else ""
+        if "atom" in step:
+            atom = int(step["atom"])
+            window._editor._backend.select_atoms([atom])
+            window._editor._on_atom_selected_for_attach(atom)
+            QApplication.processEvents()
         action.trigger()
         deadline = time.monotonic() + 8.0
         while time.monotonic() < deadline:

@@ -21,16 +21,21 @@ class TemplateOrigin(Enum):
 class TemplateKind(Enum):
     """How the structure is meant to be used.
 
-    V1 ships only complete molecules. A dummy-atom fragment is a different
-    kind, and bonding to `*` does not consume an attachment point.
+    A shipped catalog file is one kind. Complete-molecule files stay dummy-free.
+    Designated fragment files are one-dummy substituents fused at a selected atom.
+    Bonding to ``*`` in a complete molecule does not consume an attachment point.
     """
 
     COMPLETE_MOLECULE = "complete_molecule"
     FRAGMENT = "fragment"
 
 
-#: The only shipped kind: a complete molecule, never a dummy-atom fragment.
-SHIPPED_KIND = TemplateKind.COMPLETE_MOLECULE
+#: Kinds a shipped catalog file may declare. One kind per file.
+SHIPPED_ALLOWED_KINDS = frozenset(
+    {TemplateKind.COMPLETE_MOLECULE, TemplateKind.FRAGMENT}
+)
+#: Shipped category ids that may (and must) be ``kind: fragment``.
+SHIPPED_FRAGMENT_CATEGORY_IDS = frozenset({"functional_group_fragments"})
 
 #: User category ids, including My Templates, start with this.
 USER_ID_PREFIX = "user:"
@@ -62,6 +67,7 @@ SHIPPED_CATEGORY_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
             "nucleobases",
             "sugars",
             "functional_groups",
+            "functional_group_fragments",
             "peptide_building_blocks",
         ),
     ),

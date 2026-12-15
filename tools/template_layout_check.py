@@ -155,13 +155,19 @@ def rank(rows: list[tuple[str, Layout]]) -> list[tuple[str, Layout]]:
 def screen_shipped() -> list[tuple[str, Layout]]:
     """Every shipped template measured through the insertion path."""
     from openchem.chem.engine import ChemistryEngine
+    from openchem.chem.fragment_fuse import fragment_molblock_from_entry
     from openchem.chem.structure_templates import load_shipped, molblock_for
+    from openchem.domain.structure_template import TemplateKind
 
     engine = ChemistryEngine()
     rows = []
     for category in load_shipped(engine):
         for entry in category.entries:
-            rows.append((entry.id, layout_of_molblock(molblock_for(entry, engine))))
+            if entry.kind is TemplateKind.FRAGMENT:
+                molblock = fragment_molblock_from_entry(entry, engine)
+            else:
+                molblock = molblock_for(entry, engine)
+            rows.append((entry.id, layout_of_molblock(molblock)))
     return rank(rows)
 
 

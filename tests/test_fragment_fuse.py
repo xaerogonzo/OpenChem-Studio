@@ -9,7 +9,13 @@ from rdkit import Chem
 from rdkit.Chem import rdDepictor
 
 from openchem.chem.engine import ChemistryEngine
-from openchem.chem.fragment_fuse import FragmentAttachError, fuse_fragment
+from openchem.chem.fragment_fuse import (
+    FragmentAttachError,
+    fragment_molblock_from_entry,
+    fuse_fragment,
+    hydrogen_capped_inchikey,
+    hydrogen_capped_mol,
+)
 from openchem.chem.structure_templates import molblock_for
 from openchem.domain.structure_template import TemplateEntry, TemplateKind, parse_kind
 
@@ -103,6 +109,97 @@ def test_parse_kind_missing_is_complete_and_fragment_is_explicit():
     assert parse_kind("") is TemplateKind.COMPLETE_MOLECULE
     assert parse_kind("complete_molecule") is TemplateKind.COMPLETE_MOLECULE
     assert parse_kind("fragment") is TemplateKind.FRAGMENT
+
+
+METHANE_INCHIKEY = "VNWKTOKETHGBQD-UHFFFAOYSA-N"
+BENZENE_INCHIKEY = "UHOVQNZJYSORNB-UHFFFAOYSA-N"
+
+
+def _fragment_entry(**kwargs) -> TemplateEntry:
+    payload = {
+        "id": "functional_group_fragments.methyl",
+        "name": "Methyl",
+        "category_id": "functional_group_fragments",
+        "smiles": "*C",
+        "kind": TemplateKind.FRAGMENT,
+    }
+    payload.update(kwargs)
+    return TemplateEntry(**payload)
+
+
+def test_fragment_molblock_from_entry_smiles_keeps_one_dummy_and_does_not_mutate():
+    entry = _fragment_entry()
+    original = entry.smiles
+    drawn = fragment_molblock_from_entry(entry)
+    mol = Chem.MolFromMolBlock(drawn, sanitize=False, removeHs=False)
+    assert mol is not None
+    dummies = [a.GetIdx() for a in mol.GetAtoms() if a.GetAtomicNum() == 0]
+    assert dummies == [0] or len(dummies) == 1
+    assert mol.GetNumConformers() == 1
+    assert entry.smiles == original
+    assert entry.molblock is None
+
+
+def test_fragment_molblock_from_entry_molblock_keeps_one_dummy():
+    drawn = fragment_molblock_from_entry(
+        _fragment_entry(smiles=None, molblock=FIXTURE.read_text(encoding="utf-8"))
+    )
+    mol = Chem.MolFromMolBlock(drawn, sanitize=False, removeHs=False)
+    assert sum(1 for a in mol.GetAtoms() if a.GetAtomicNum() == 0) == 1
+
+
+def test_fragment_molblock_from_entry_refusals():
+    with pytest.raises(FragmentAttachError, match="only fragment"):
+        fragment_molblock_from_entry(
+            TemplateEntry(id="x", name="x", category_id="x", smiles="C", kind=TemplateKind.COMPLETE_MOLECULE)
+        )
+    with pytest.raises(FragmentAttachError, match="no dummy"):
+        fragment_molblock_from_entry(_fragment_entry(smiles="CC"))
+    two = "*C*"
+    with pytest.raises(FragmentAttachError, match="more than one dummy"):
+        fragment_molblock_from_entry(_fragment_entry(smiles=two))
+    with pytest.raises(FragmentAttachError, match="could not be read"):
+        fragment_molblock_from_entry(_fragment_entry(smiles="not-a-smiles"))
+    with pytest.raises(FragmentAttachError, match="could not be read"):
+        fragment_molblock_from_entry(_fragment_entry(smiles=None, molblock="not a molblock"))
+
+
+def test_aromatic_and_double_attachment_from_entry_are_refused():
+    with pytest.raises(FragmentAttachError, match="attachment bond type"):
+        fragment_molblock_from_entry(_fragment_entry(smiles=None, molblock=_double_attach_molblock()))
+    aromatic = (
+        "\n     RDKit          2D\n\n  2  1  0  0  0  0  0  0  0  0999 V2000\n"
+        "    0.0000    0.0000    0.0000 R   0  0  0  0  0  0  0  0  0  0  0  0\n"
+        "    1.5000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+        "  1  2  4  0\nM  END\n"
+    )
+    with pytest.raises(FragmentAttachError, match="attachment bond type"):
+        fragment_molblock_from_entry(_fragment_entry(smiles=None, molblock=aromatic))
+
+
+def _double_attach_molblock() -> str:
+    em = Chem.RWMol()
+    dummy = em.AddAtom(Chem.Atom(0))
+    carbon = em.AddAtom(Chem.Atom(6))
+    em.AddBond(dummy, carbon, Chem.BondType.DOUBLE)
+    mol = em.GetMol()
+    rdDepictor.Compute2DCoords(mol)
+    return Chem.MolToMolBlock(mol)
+
+
+def test_hydrogen_capped_mol_copies_and_pins_inchikey():
+    methyl = "*C"
+    mol = Chem.MolFromSmiles(methyl)
+    before = Chem.MolToSmiles(mol)
+    capped = hydrogen_capped_mol(smiles=methyl)
+    assert Chem.MolToSmiles(mol) == before
+    assert not any(atom.GetAtomicNum() == 0 for atom in capped.GetAtoms())
+    assert hydrogen_capped_inchikey(smiles=methyl) == METHANE_INCHIKEY
+    assert hydrogen_capped_inchikey(smiles="*c1ccccc1") == BENZENE_INCHIKEY
+    with pytest.raises(FragmentAttachError, match="more than one dummy"):
+        hydrogen_capped_mol(smiles="*C*")
+    with pytest.raises(FragmentAttachError, match="no dummy"):
+        hydrogen_capped_mol(smiles="CC")
 
 
 def test_complete_molecule_path_still_refuses_dummy_atoms():
