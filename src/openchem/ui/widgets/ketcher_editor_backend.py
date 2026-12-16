@@ -58,6 +58,7 @@ class _Bridge(QObject):
         on_rotation_finished: Callable[[], None] | None = None,
         on_rotation_exit: Callable[[bool], None] | None = None,
         on_fragment_ready: Callable[[str, str], None] | None = None,
+        on_atom_selection_cleared: Callable[[], None] | None = None,
     ) -> None:
         super().__init__()
         self._on_structure_edited = on_structure_edited
@@ -73,6 +74,7 @@ class _Bridge(QObject):
         self._on_editor_action = on_editor_action
         self._on_bond_order_key = on_bond_order_key
         self._on_fragment_ready = on_fragment_ready
+        self._on_atom_selection_cleared = on_atom_selection_cleared
 
     @Slot(int, int)
     def bondOrderKey(self, bond_index: int, order: int) -> None:  # noqa: N802 - called from JS by this exact name
@@ -92,6 +94,11 @@ class _Bridge(QObject):
     def atomSelected(self, atom_index: int) -> None:  # noqa: N802 - called from JS by this exact name
         if self._on_atom_selected is not None:
             self._on_atom_selected(atom_index)
+
+    @Slot()
+    def atomSelectionCleared(self) -> None:  # noqa: N802 - called from JS by this exact name
+        if self._on_atom_selection_cleared is not None:
+            self._on_atom_selection_cleared()
 
     @Slot(int, int, int)
     def atomContextMenu(self, atom_index: int, x: int, y: int) -> None:  # noqa: N802 - called from JS by this exact name
@@ -253,6 +260,7 @@ class KetcherEditorBackend(EditorBackend):
             self.rotation_finished.emit,
             self.rotation_exit_requested.emit,
             self._on_fragment_ready,
+            self._on_atom_selection_cleared,
         )
         self._channel.registerObject("bridge", self._bridge)
         self._page.setWebChannel(self._channel)
@@ -359,6 +367,9 @@ class KetcherEditorBackend(EditorBackend):
         as an RDKit atom index and the raw selection value was not.
         """
         self.atom_selected.emit(atom_index)
+
+    def _on_atom_selection_cleared(self) -> None:
+        self.atom_selection_cleared.emit()
 
     def _on_bond_selected(self, bond_index: int) -> None:
         """One bond picked on the 2D canvas, as a MOLFILE POSITION.

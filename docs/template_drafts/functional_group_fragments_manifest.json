@@ -1,6 +1,6 @@
 {
-  "verified": "2026-12-15",
-  "n": 44,
+  "verified": "2026-12-16",
+  "n": 52,
   "fails": [],
   "omitted_hcap_collisions": [
     "isopropyl (propane)",
@@ -582,6 +582,128 @@
         "title": "Isopropanol",
         "formula": "C3H8O"
       }
+    },
+    {
+      "id": "functional_group_fragments.isopropyl",
+      "name": "Isopropyl",
+      "smiles": "*C(C)C",
+      "hcap_collision": true,
+      "pubchem_representation": "hcap",
+      "methyl_cap_required": false,
+      "note": "H-cap is propane, same as n-propyl",
+      "dummy_canonical_smiles": "*C(C)C",
+      "inchikey": "ATUOYWHBWRKTHZ-UHFFFAOYSA-N",
+      "methyl_capped_inchikey": "NNPPMTNAJDCUHE-UHFFFAOYSA-N",
+      "date": "2026-12-16",
+      "outcome": "shipped"
+    },
+    {
+      "id": "functional_group_fragments.isobutyl",
+      "name": "Isobutyl",
+      "smiles": "*CC(C)C",
+      "hcap_collision": true,
+      "pubchem_representation": "hcap",
+      "methyl_cap_required": false,
+      "note": "H-cap is isobutane, same as tert-butyl",
+      "dummy_canonical_smiles": "*CC(C)C",
+      "inchikey": "NNPPMTNAJDCUHE-UHFFFAOYSA-N",
+      "methyl_capped_inchikey": "QWTDNUCVQCZILF-UHFFFAOYSA-N",
+      "date": "2026-12-16",
+      "outcome": "shipped"
+    },
+    {
+      "id": "functional_group_fragments.sec_butyl",
+      "name": "sec-Butyl",
+      "smiles": "*C(C)CC",
+      "hcap_collision": true,
+      "pubchem_representation": "hcap",
+      "methyl_cap_required": false,
+      "note": "H-cap is butane, same as n-butyl",
+      "dummy_canonical_smiles": "*C(C)CC",
+      "inchikey": "IJDNQMDRQITEOD-UHFFFAOYSA-N",
+      "methyl_capped_inchikey": "QWTDNUCVQCZILF-UHFFFAOYSA-N",
+      "date": "2026-12-16",
+      "outcome": "shipped"
+    },
+    {
+      "id": "functional_group_fragments.p_tolyl",
+      "name": "p-Tolyl",
+      "smiles": "*c1ccc(C)cc1",
+      "hcap_collision": true,
+      "pubchem_representation": "hcap",
+      "methyl_cap_required": false,
+      "note": "H-cap is toluene, same as benzyl",
+      "dummy_canonical_smiles": "*c1ccc(C)cc1",
+      "inchikey": "YXFVVABEGXRONW-UHFFFAOYSA-N",
+      "methyl_capped_inchikey": "URLKBWYHVLBVBO-UHFFFAOYSA-N",
+      "date": "2026-12-16",
+      "outcome": "shipped"
+    },
+    {
+      "id": "functional_group_fragments.3_pyridyl",
+      "name": "3-Pyridyl",
+      "smiles": "*c1cccnc1",
+      "hcap_collision": true,
+      "pubchem_representation": "hcap",
+      "methyl_cap_required": false,
+      "note": "H-cap is pyridine",
+      "dummy_canonical_smiles": "*c1cccnc1",
+      "inchikey": "JUJWROOIHBZHMG-UHFFFAOYSA-N",
+      "methyl_capped_inchikey": "ITQTTZVARXURQS-UHFFFAOYSA-N",
+      "date": "2026-12-16",
+      "outcome": "shipped"
+    },
+    {
+      "id": "functional_group_fragments.4_pyridyl",
+      "name": "4-Pyridyl",
+      "smiles": "*c1ccncc1",
+      "hcap_collision": true,
+      "pubchem_representation": "hcap",
+      "methyl_cap_required": false,
+      "note": "H-cap is pyridine",
+      "dummy_canonical_smiles": "*c1ccncc1",
+      "inchikey": "JUJWROOIHBZHMG-UHFFFAOYSA-N",
+      "methyl_capped_inchikey": "FKNQCJSGGFJEIZ-UHFFFAOYSA-N",
+      "date": "2026-12-16",
+      "outcome": "shipped"
+    },
+    {
+      "id": "functional_group_fragments.2_naphthyl",
+      "name": "2-Naphthyl",
+      "smiles": "*c1ccc2ccccc2c1",
+      "hcap_collision": true,
+      "pubchem_representation": "hcap",
+      "methyl_cap_required": false,
+      "note": "H-cap is naphthalene",
+      "dummy_canonical_smiles": "*c1ccc2ccccc2c1",
+      "inchikey": "UFWIBTONFRDIAS-UHFFFAOYSA-N",
+      "methyl_capped_inchikey": "QIMMUPPBPVKWKM-UHFFFAOYSA-N",
+      "date": "2026-12-16",
+      "outcome": "shipped"
+    },
+    {
+      "id": "functional_group_fragments.mesyl",
+      "name": "Mesyl",
+      "smiles": "*S(=O)(=O)C",
+      "hcap_collision": false,
+      "pubchem_representation": "methyl_cap",
+      "methyl_cap_required": true,
+      "note": "H-cap has no exact PubChem identity expected; methyl-cap is dimethyl sulfone HHVIBTZHLRERCL-UHFFFAOYSA-N",
+      "dummy_canonical_smiles": "*S(C)(=O)=O",
+      "inchikey": "KEIVLHIFSZBKGU-UHFFFAOYSA-N",
+      "methyl_capped_inchikey": "HHVIBTZHLRERCL-UHFFFAOYSA-N",
+      "date": "2026-12-16",
+      "outcome": "shipped"
     }
+  ],
+  "omitted_now_shipped": [
+    "functional_group_fragments.isopropyl",
+    "functional_group_fragments.isobutyl",
+    "functional_group_fragments.sec_butyl",
+    "functional_group_fragments.p_tolyl",
+    "functional_group_fragments.3_pyridyl",
+    "functional_group_fragments.4_pyridyl",
+    "functional_group_fragments.2_naphthyl",
+    "functional_group_fragments.mesyl"
   ]
 }

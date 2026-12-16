@@ -33,6 +33,7 @@ from openchem.domain.pinned_category_store import PinnedCategoryStore
 from openchem.domain.structure_template import (
     MY_FRAGMENTS_ID,
     MY_TEMPLATES_ID,
+    USER_ID_PREFIX,
     TemplateCategory,
     TemplateEntry,
     TemplateError,
@@ -241,7 +242,11 @@ class TemplateLibraryDialog(QDialog):
             molblock = (
                 fragment_molblock_from_entry(entry, self._engine)
                 if entry.kind is TemplateKind.FRAGMENT
-                else molblock_for(entry, self._engine)
+                else molblock_for(
+                    entry,
+                    self._engine,
+                    allow_sgroups=entry.category_id.startswith(USER_ID_PREFIX),
+                )
             )
             svg = self._engine.render_2d_svg(molblock, {}, {})
         except (TemplateError, InvalidStructureError, FragmentAttachError) as exc:
@@ -300,7 +305,11 @@ class TemplateLibraryDialog(QDialog):
             if entry.kind is TemplateKind.FRAGMENT:
                 molblock = fragment_molblock_from_entry(entry, self._engine)
             else:
-                molblock = molblock_for(entry, self._engine)
+                molblock = molblock_for(
+                    entry,
+                    self._engine,
+                    allow_sgroups=entry.category_id.startswith(USER_ID_PREFIX),
+                )
         except (TemplateError, FragmentAttachError) as exc:
             self._status.setText(str(exc))
             return
@@ -337,7 +346,7 @@ class TemplateLibraryDialog(QDialog):
             kind=TemplateKind.COMPLETE_MOLECULE,
         )
         try:
-            molblock_for(entry, self._engine)
+            molblock_for(entry, self._engine, allow_sgroups=True)
             self._store.add_entry(entry)
         except TemplateError as exc:
             self._status.setText(str(exc))

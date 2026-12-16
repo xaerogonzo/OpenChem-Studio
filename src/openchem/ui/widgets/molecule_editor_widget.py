@@ -161,6 +161,8 @@ class MoleculeEditorWidget(QWidget):
         self._structure_epoch = 0
         self._selected_atom: int | None = None
         self._selected_epoch: int = -1
+        self._echo_select = False
+        self._pending_attach: dict | None = None
         #: Canonical SMILES of the drawing Undo/Redo just left, ignored
         #: until `_suppress_canvas_until` so Ketcher's lagging getMolfile
         #: cannot push it as a new command.
@@ -241,6 +243,7 @@ class MoleculeEditorWidget(QWidget):
         # and a consumer should not have to reach for the backend.
         self._backend.atom_selected.connect(self._on_atom_selected_for_attach)
         self._backend.atom_selected.connect(self.atom_selected)
+        self._backend.atom_selection_cleared.connect(self._on_atom_selection_cleared)
         self._backend.atom_context_menu.connect(self.atom_context_menu)
         self._backend.bond_selected.connect(self.bond_selected)
         self._backend.bond_order_key_pressed.connect(self.bond_order_key_pressed)
@@ -258,6 +261,7 @@ class MoleculeEditorWidget(QWidget):
         event_bus.subscribe(MoleculeChanged, self._on_molecule_changed)
 
     def set_molecule(self, molecule: MoleculeModel | None) -> None:
+        self._cancel_pending_attach(silent=True)
         self._canvas_generation += 1
         self._structure_epoch += 1
         self._molecule = molecule
@@ -305,11 +309,13 @@ class MoleculeEditorWidget(QWidget):
     def select_atoms(self, atom_indices: list[int]) -> None:
         """Show the user which atoms these are, on the canvas.
 
-        A pass-through, like `open_atom_editor` above: the widget owns no
-        selection state of its own. Ketcher's is the only one, and a copy
-        here would be a second answer to "what is selected" that nothing
-        keeps in step.
+        Marks the next ``atom_selected`` as programmatic so an armed
+        fragment does not fuse on an Inspector or drive echo.
         """
+        self._echo_select = True
+        if not atom_indices:
+            self._on_atom_selection_cleared()
+            self._echo_select = False
         self._backend.select_atoms(atom_indices)
 
     def get_molblock(self, callback) -> None:
@@ -317,24 +323,119 @@ class MoleculeEditorWidget(QWidget):
         self._backend.get_molblock(callback)
 
     def _on_atom_selected_for_attach(self, atom_index: int) -> None:
+        echo = self._echo_select
+        self._echo_select = False
         self._selected_atom = atom_index
         self._selected_epoch = self._structure_epoch
+        if echo:
+            return
+        self._complete_pending_on_atom(atom_index)
+
+    def _on_atom_selection_cleared(self) -> None:
+        self._selected_atom = None
+        self._selected_epoch = -1
+
+    def _live_selected_atom(self) -> int | None:
+        if self._selected_atom is None:
+            return None
+        if self._selected_epoch != self._structure_epoch:
+            return None
+        return self._selected_atom
+
+    def _canvas_is_empty(self) -> bool:
+        return self._molecule is None or not (self._molecule.molblock or "").strip()
+
+    def _cancel_pending_attach(self, *, silent: bool = False) -> None:
+        pending = self._pending_attach
+        self._pending_attach = None
+        self._sync_escape()
+        if pending is not None and not silent:
+            pending["callback"]("Attach cancelled.")
+
+    def _sync_escape(self) -> None:
+        rotating = self._rotate_button.isChecked()
+        self._rotate_escape.setEnabled(rotating or self._pending_attach is not None)
+
+    def _is_linker_molblock(self, molblock: str) -> bool:
+        from openchem.chem.fragment_fuse import FragmentAttachError, linker_molblock_for
+
+        try:
+            linker_molblock_for(molblock)
+        except FragmentAttachError:
+            return False
+        return True
 
     def attach_fragment_molblock(self, molblock: str, callback) -> None:
-        """Fuse a one-dummy fragment at the selected canvas atom. One undo step."""
+        """Fuse a one-dummy fragment at the selected canvas atom, or arm click-to-attach."""
         from openchem.chem.fragment_fuse import FragmentAttachError, fuse_fragment
 
-        if self._selected_atom is None:
-            callback("No atom is selected.")
+        if self._canvas_is_empty():
+            callback("The canvas is empty.")
             return
-        if self._selected_epoch != self._structure_epoch:
-            callback("The selected atom is stale.")
+        self._cancel_pending_attach(silent=True)
+        live = self._live_selected_atom()
+        linker = self._is_linker_molblock(molblock)
+        if live is not None and not linker:
+            self._fuse_one(molblock, live, callback)
             return
-        selected = self._selected_atom
+        self._pending_attach = {
+            "molblock": molblock,
+            "callback": callback,
+            "linker": linker,
+            "first": None,
+            "epoch": self._structure_epoch,
+            "generation": self._canvas_generation,
+        }
+        self._sync_escape()
+        callback("Click an atom to attach." if not linker else "Click the first atom to attach.")
+
+    def _complete_pending_on_atom(self, atom_index: int) -> None:
+        pending = self._pending_attach
+        if pending is None:
+            return
+        if pending["epoch"] != self._structure_epoch or pending["generation"] != self._canvas_generation:
+            self._cancel_pending_attach()
+            return
+        if pending["linker"]:
+            if pending["first"] is None:
+                pending["first"] = atom_index
+                pending["callback"]("Click the second atom to attach.")
+                return
+            if pending["first"] == atom_index:
+                pending["callback"]("the linker needs two different canvas atoms")
+                return
+            first = pending["first"]
+            molblock = pending["molblock"]
+            callback = pending["callback"]
+            self._pending_attach = None
+            self._sync_escape()
+            self._fuse_two(molblock, first, atom_index, callback)
+            return
+        molblock = pending["molblock"]
+        callback = pending["callback"]
+        self._pending_attach = None
+        self._sync_escape()
+        self._fuse_one(molblock, atom_index, callback)
+
+    def _fuse_one(self, molblock: str, selected: int, callback) -> None:
+        from openchem.chem.fragment_fuse import FragmentAttachError, fuse_fragment
 
         def after_canvas(canvas: str | None) -> None:
             try:
                 fused = fuse_fragment(canvas or "", selected, molblock)
+            except FragmentAttachError as exc:
+                callback(str(exc))
+                return
+            self._backend.replace_document(fused, callback)
+
+        self._backend.get_molblock(after_canvas)
+
+    def _fuse_two(self, molblock: str, atom_a: int, atom_b: int, callback) -> None:
+        from openchem.chem.fragment_fuse import FragmentAttachError, fuse_linker
+
+        def after_canvas(canvas: str | None) -> None:
+            try:
+                fused = fuse_linker(canvas or "", atom_a, atom_b, molblock)
             except FragmentAttachError as exc:
                 callback(str(exc))
                 return
@@ -348,6 +449,7 @@ class MoleculeEditorWidget(QWidget):
         `callback(error)` is `None` on success. The resulting canvas change
         still goes through `edited` -> `EditStructureCommand`.
         """
+        self._cancel_pending_attach(silent=True)
         def after_canvas(canvas: str | None) -> None:
             try:
                 if molblock_needs_document_insert(molblock):
@@ -480,6 +582,7 @@ class MoleculeEditorWidget(QWidget):
         # What the canvas was known to be showing BEFORE this edit --
         # read now, because the push below overwrites it.
         was = self._synced_smiles
+        self._cancel_pending_attach(silent=True)
         command = EditStructureCommand(
             self._engine, self._molecule, molblock, self._event_bus, during_edit=True
         )
@@ -759,7 +862,7 @@ class MoleculeEditorWidget(QWidget):
         """
         for widget in (self._rotate_readout, self._rotate_cancel):
             widget.setVisible(on)
-        self._rotate_escape.setEnabled(on)
+        self._sync_escape() if not on else self._rotate_escape.setEnabled(True)
         if not on:
             self._backend.end_rotation(restore=self._rotation_discarding)
             return
@@ -809,6 +912,9 @@ class MoleculeEditorWidget(QWidget):
 
     def _on_escape(self) -> None:
         """Escape with focus outside the page. Same exit as Done."""
+        if self._pending_attach is not None:
+            self._cancel_pending_attach()
+            return
         self._on_page_exit_requested(discard=False)
 
     def _on_rotation_angles(self, x_degrees: float, y_degrees: float) -> None:

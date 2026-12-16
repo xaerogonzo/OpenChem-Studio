@@ -32,8 +32,8 @@ from tests.test_template_insert import _wait_callback
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "ketcher"
 
-METALS = frozenset({"Fe", "Co", "Ni", "Pt"})
-SANDWICH_METALS = frozenset({"Fe", "Co", "Ni"})
+METALS = frozenset({"Fe", "Co", "Ni", "Pt", "Ru"})
+SANDWICH_METALS = frozenset({"Fe", "Co", "Ni", "Ru"})
 
 # (n_fragments, metal_symbols, bonds_to_metal, dative_bonds_to_metal, cl_pt_cl)
 # cl_pt_cl is "cis" | "trans" | "unknown" | None (not cisplatin).
@@ -48,6 +48,8 @@ FIXTURE_FACTS: dict[str, Fact] = {
     "ferrocene.mol": (1, ("Fe",), 10, 0, None),
     "cobaltocene.mol": (1, ("Co",), 10, 0, None),
     "nickelocene.mol": (1, ("Ni",), 10, 0, None),
+    "ruthenocene.mol": (1, ("Ru",), 10, 0, None),
+    "ferrocenecarboxylic_acid.mol": (1, ("Fe",), 10, 0, None),
 }
 
 # Measured 2026-11-15 (cisplatin, transplatin, ferrocene) and 2026-11-21
@@ -64,6 +66,8 @@ FINDING_ADD_FRAGMENT: dict[str, Fact | tuple[str, ...] | None] = {
     "ferrocene.mol": (0, (), 0, 0, None),
     "cobaltocene.mol": (0, (), 0, 0, None),
     "nickelocene.mol": (0, (), 0, 0, None),
+    "ruthenocene.mol": (0, (), 0, 0, None),
+    "ferrocenecarboxylic_acid.mol": (0, (), 0, 0, None),
 }
 FINDING_LOAD: dict[str, Fact | tuple[str, ...] | None] = {
     "cisplatin_cis.mol": (1, ("Pt",), 4, 2, "cis"),
@@ -74,12 +78,15 @@ FINDING_LOAD: dict[str, Fact | tuple[str, ...] | None] = {
     "ferrocene.mol": (1, ("Fe",), 10, 0, None),
     "cobaltocene.mol": (1, ("Co",), 10, 0, None),
     "nickelocene.mol": (1, ("Ni",), 10, 0, None),
+    "ruthenocene.mol": (1, ("Ru",), 10, 0, None),
+    "ferrocenecarboxylic_acid.mol": (1, ("Fe",), 10, 0, None),
 }
 
 # n_atoms, n_bonds, M-C, C-C, components, carbon 5-rings, dative M-C
 SandwichGraph = tuple[int, int, int, int, int, int, int]
 STANDALONE_SANDWICH: SandwichGraph = (11, 20, 10, 10, 1, 2, 0)
 COMBINED_SANDWICH: SandwichGraph = (11, 20, 10, 10, 1, 2, 0)
+FCCOOH_SANDWICH: SandwichGraph = (14, 23, 10, 11, 1, 2, 0)
 
 # Measured 2026-12-01 (Fe) and 2026-12-02 (Co, Ni): setMolecule of
 # canvas+sandwich (RDKit CombineMols) keeps the sandwich graph.
@@ -87,6 +94,8 @@ FINDING_COMBINED_LOAD: dict[str, SandwichGraph] = {
     "ferrocene.mol": COMBINED_SANDWICH,
     "cobaltocene.mol": COMBINED_SANDWICH,
     "nickelocene.mol": COMBINED_SANDWICH,
+    "ruthenocene.mol": COMBINED_SANDWICH,
+    "ferrocenecarboxylic_acid.mol": FCCOOH_SANDWICH,
 }
 
 # Connected haptic identity: not the PubChem ion-pair InChIKey.
@@ -97,6 +106,8 @@ SANDWICH_IDENTITY: dict[str, SandwichIdentity] = {
     "ferrocene.mol": ("Fe", "C10H10Fe", 0, 0, "DFRHTHSZMBROSH-UHFFFAOYSA-N"),
     "cobaltocene.mol": ("Co", "C10H10Co", 0, 0, "PXFGMRZPRDJDEK-UHFFFAOYSA-N"),
     "nickelocene.mol": ("Ni", "C10H10Ni", 0, 0, "FOOKRXHSBKEWSE-UHFFFAOYSA-N"),
+    "ruthenocene.mol": ("Ru", "C10H10Ru", 0, 0, "BKEJVRMLCVMJLG-UHFFFAOYSA-N"),
+    "ferrocenecarboxylic_acid.mol": ("Fe", "C11H10FeO2", 0, 0, "VUJLGCHOGQEAED-UHFFFAOYSA-N"),
 }
 PUBCHEM_ION_PAIR_INCHIKEY = {
     "cobaltocene.mol": "ILZSSCVGGYJLOG-UHFFFAOYSA-N",
@@ -105,6 +116,7 @@ PUBCHEM_ION_PAIR_INCHIKEY = {
 CHEBI_CONNECTED_INCHIKEY = {
     "cobaltocene.mol": "PXFGMRZPRDJDEK-UHFFFAOYSA-N",
     "nickelocene.mol": "FOOKRXHSBKEWSE-UHFFFAOYSA-N",
+    "ruthenocene.mol": "BKEJVRMLCVMJLG-UHFFFAOYSA-N",
 }
 
 
@@ -293,7 +305,10 @@ def test_sandwich_fixtures_have_connected_identity_and_graph():
         mol = Chem.MolFromMolBlock(text, sanitize=False, removeHs=False)
         assert mol is not None, name
         mol.UpdatePropertyCache(strict=False)
-        assert _sandwich_graph(mol, metal) == STANDALONE_SANDWICH, name
+        expected_graph = (
+            FCCOOH_SANDWICH if name == "ferrocenecarboxylic_acid.mol" else STANDALONE_SANDWICH
+        )
+        assert _sandwich_graph(mol, metal) == expected_graph, name
         assert rdMolDescriptors.CalcMolFormula(mol) == formula, name
         assert Chem.GetFormalCharge(mol) == charge, name
         assert sum(a.GetNumRadicalElectrons() for a in mol.GetAtoms()) == radicals, name
@@ -312,7 +327,7 @@ def test_combine_to_the_right_keeps_each_sandwich_on_an_occupied_canvas():
         combined = combine_to_the_right(methane, fixture)
         canvas, sandwich = _split_canvas_and_sandwich(combined, metal)
         assert _canvas_identity(canvas) == _canvas_identity(methane_mol), name
-        assert _sandwich_graph(sandwich, metal) == COMBINED_SANDWICH, name
+        assert _sandwich_graph(sandwich, metal) == FINDING_COMBINED_LOAD[name], name
 
 
 def test_set_molecule_of_a_combined_canvas_keeps_each_sandwich_as_measured(qapp):
@@ -359,7 +374,7 @@ def test_insert_template_molblock_keeps_each_sandwich_on_an_occupied_canvas(qapp
         returned = _get_molblock_sync(qapp, backend, timeout_seconds=10) or ""
         canvas, sandwich = _split_canvas_and_sandwich(returned, metal)
         assert _canvas_identity(canvas) == _canvas_identity(methane_mol), name
-        assert _sandwich_graph(sandwich, metal) == COMBINED_SANDWICH, name
+        assert _sandwich_graph(sandwich, metal) == FINDING_COMBINED_LOAD[name], name
         undo.undo()
         _wait_until(qapp, lambda: False, timeout_seconds=1.0)
         after_undo = _get_molblock_sync(qapp, backend, timeout_seconds=10) or ""
@@ -372,6 +387,6 @@ def test_insert_template_molblock_keeps_each_sandwich_on_an_occupied_canvas(qapp
         after_redo = _get_molblock_sync(qapp, backend, timeout_seconds=10) or ""
         redo_canvas, redo_sandwich = _split_canvas_and_sandwich(after_redo, metal)
         assert _canvas_identity(redo_canvas) == _canvas_identity(methane_mol), name
-        assert _sandwich_graph(redo_sandwich, metal) == COMBINED_SANDWICH, name
+        assert _sandwich_graph(redo_sandwich, metal) == FINDING_COMBINED_LOAD[name], name
         undo.undo()
         _wait_until(qapp, lambda: False, timeout_seconds=1.0)

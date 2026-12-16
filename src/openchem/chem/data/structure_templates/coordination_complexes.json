@@ -1,7 +1,7 @@
 {
   "id": "coordination_complexes",
   "title": "Coordination complexes",
-  "description": "Connected square-planar platinum drawings (dative N/O to Pt) insert with addFragment. Ferrocene, cobaltocene, and nickelocene are connected haptic sandwich molblocks; Insert loads a combined document with setMolecule because addFragment empties them. Ruthenocene and substituted sandwiches stay out.",
+  "description": "Connected square-planar platinum drawings (dative N/O to Pt) insert with addFragment. Ferrocene, ruthenocene, cobaltocene, and nickelocene are connected haptic sandwich molblocks; ferrocenecarboxylic acid is the same sandwich with a carboxyl on one ring. Insert loads a combined document with setMolecule because addFragment empties haptic sandwiches.",
   "entries": [
     {
       "id": "coordination_complexes.cisplatin",
@@ -89,6 +89,29 @@
         "nickel"
       ],
       "description": "Bis(cyclopentadienyl)nickel. Connected haptic drawing (C10H10Ni, charge 0, no explicit radical on the metal) with ten Ni-C bonds. Not PubChem CID 62390 disconnected ion-pair SMILES (InChIKey KZPXREABEBSAQM-UHFFFAOYSA-N). The connected representation matches ChEBI CHEBI:30679 (FOOKRXHSBKEWSE-UHFFFAOYSA-N). Insert keeps this via combined-document setMolecule."
+    },
+    {
+      "id": "coordination_complexes.ruthenocene",
+      "name": "Ruthenocene",
+      "molblock": "\n     RDKit          2D\n\n 11 20  0  0  0  0  0  0  0  0999 V2000\n   -1.8500   -1.1500    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n   -0.7563   -0.3554    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n   -1.1740    0.9304    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n   -2.5260    0.9304    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n   -2.9437   -0.3554    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    0.0000    0.0000    0.0000 Ru  0  0  0  0  0 10  0  0  0  0  0  0\n    2.5260   -0.9304    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    2.9437    0.3554    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    1.8500    1.1500    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    0.7563    0.3554    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    1.1740   -0.9304    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n  1  2  1  0\n  2  3  1  0\n  3  4  1  0\n  4  5  1  0\n  5  6  1  0\n  6  7  1  0\n  7  8  1  0\n  8  9  1  0\n  9 10  1  0\n 10 11  1  0\n  5  1  1  0\n  8  6  1  0\n  6  1  1  0\n 11  7  1  0\n  6  2  1  0\n  6  3  1  0\n  6  4  1  0\n  9  6  1  0\n 10  6  1  0\n 11  6  1  0\nM  END\n",
+      "tags": [
+        "ruthenocene",
+        "metallocene",
+        "ruthenium"
+      ],
+      "description": "Bis(cyclopentadienyl)ruthenium. Connected haptic drawing (C10H10Ru, charge 0) with ten Ru-C bonds. Connected InChIKey BKEJVRMLCVMJLG-UHFFFAOYSA-N (ChEBI-related pattern as Co/Ni). Insert keeps this via combined-document setMolecule."
+    },
+    {
+      "id": "coordination_complexes.ferrocenecarboxylic_acid",
+      "name": "Ferrocenecarboxylic acid",
+      "molblock": "\n     RDKit          2D\n\n 14 23  0  0  0  0  0  0  0  0999 V2000\n   -1.8500   -1.1500    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n   -0.7563   -0.3554    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n   -1.1740    0.9304    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n   -2.5260    0.9304    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n   -2.9437   -0.3554    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    0.0000    0.0000    0.0000 Fe  0  0  0  0  0 10  0  0  0  0  0  0\n    2.5260   -0.9304    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    2.9437    0.3554    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    1.8500    1.1500    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    0.7563    0.3554    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    1.1740   -0.9304    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n   -3.3500   -2.3500    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n   -4.5500   -1.6500    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0\n   -3.3500   -3.6500    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0\n  1  2  1  0\n  2  3  1  0\n  3  4  1  0\n  4  5  1  0\n  5  6  1  0\n  6  7  1  0\n  7  8  1  0\n  8  9  1  0\n  9 10  1  0\n 10 11  1  0\n  5  1  1  0\n  8  6  1  0\n  6  1  1  0\n 11  7  1  0\n  6  2  1  0\n  6  3  1  0\n  6  4  1  0\n  9  6  1  0\n 10  6  1  0\n 11  6  1  0\n  1 12  1  0\n 12 13  2  0\n 12 14  1  0\nM  END\n",
+      "tags": [
+        "ferrocene",
+        "metallocene",
+        "iron",
+        "carboxylic acid"
+      ],
+      "description": "Ferrocene-1-carboxylic acid. Connected haptic drawing with ten Fe-C bonds and a carboxyl on one cyclopentadienyl carbon. Connected InChIKey VUJLGCHOGQEAED-UHFFFAOYSA-N. Insert keeps this via combined-document setMolecule."
     }
   ]
 }

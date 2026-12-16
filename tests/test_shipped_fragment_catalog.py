@@ -113,7 +113,7 @@ def test_entry_kind_override_is_refused(tmp_path: Path):
         _load_shipped_file(path, ChemistryEngine(), set())
 
 
-def test_case_folded_duplicate_names_and_hcap_keys_are_refused(tmp_path: Path):
+def test_case_folded_duplicate_names_and_dummy_identities_are_refused(tmp_path: Path):
     engine = ChemistryEngine()
     names = _write(
         tmp_path / "names.json",
@@ -141,5 +141,36 @@ def test_case_folded_duplicate_names_and_hcap_keys_are_refused(tmp_path: Path):
             ],
         },
     )
-    with pytest.raises(TemplateError, match="same hydrogen-capped identity"):
+    with pytest.raises(TemplateError, match="same dummy identity"):
         _load_shipped_file(keys, engine, set())
+    traversal = _write(
+        tmp_path / "traversal.json",
+        {
+            "id": "functional_group_fragments",
+            "title": "Functional group fragments",
+            "kind": "fragment",
+            "entries": [
+                {"id": "functional_group_fragments.propyl", "name": "Propyl", "smiles": "*CCC"},
+                {"id": "functional_group_fragments.propyl_rev", "name": "n-Propyl", "smiles": "CCC*"},
+            ],
+        },
+    )
+    with pytest.raises(TemplateError, match="same dummy identity"):
+        _load_shipped_file(traversal, engine, set())
+
+
+def test_shared_hcap_isomers_load_when_dummy_identities_differ(tmp_path: Path):
+    path = _write(
+        tmp_path / "isomers.json",
+        {
+            "id": "functional_group_fragments",
+            "title": "Functional group fragments",
+            "kind": "fragment",
+            "entries": [
+                {"id": "functional_group_fragments.propyl", "name": "Propyl", "smiles": "*CCC"},
+                {"id": "functional_group_fragments.isopropyl", "name": "Isopropyl", "smiles": "*C(C)C"},
+            ],
+        },
+    )
+    category = _load_shipped_file(path, ChemistryEngine(), set())
+    assert [e.name for e in category.entries] == ["Propyl", "Isopropyl"]

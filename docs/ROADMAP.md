@@ -335,13 +335,12 @@ under `polymers`: `addFragment` still drops `M  STY` (measured 2026-11-14);
 Insert of those molblocks loads a combined document with `setMolecule`
 (measured 2026-11-30).
 Coordination: `setMolecule` keeps connected cisplatin, transplatin,
-carboplatin, oxaliplatin, cis-[PtCl2(en)], ferrocene, cobaltocene, and
-nickelocene; `addFragment`
+carboplatin, oxaliplatin, cis-[PtCl2(en)], ferrocene, ruthenocene, cobaltocene,
+nickelocene, and ferrocenecarboxylic acid; `addFragment`
 keeps the five square-planar Pt drawings and empties haptic sandwiches
 (measured 2026-11-15, 2026-11-21, and 2026-12-02). Insert of a haptic sandwich loads a combined
 document with `setMolecule` (measured 2026-12-01). Those five Pt drawings
-and the three unsubstituted sandwiches ship under `coordination_complexes`;
-ruthenocene and substituted sandwiches stay out.
+and the connected sandwiches ship under `coordination_complexes`.
 
 ### Batch mode and the analytics over it
 

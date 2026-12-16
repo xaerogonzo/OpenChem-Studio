@@ -164,7 +164,7 @@ Macromolecule Viewer only shows one.
 catalog of complete molecules, not Ketcher's T-button library. It ships rings,
 cycloalkanes, heterocycles, solvents, alkaloids (including protoalkaloids,
 morphine, and the tropanes atropine, hyoscyamine, and scopolamine),
-flavonoids, vitamins, cofactors, terpenoids and steroids, functional-group examples, polycycles, cisplatin, transplatin, carboplatin, oxaliplatin, and cis-[PtCl2(en)] as connected square-planar drawings, ferrocene, cobaltocene, and nickelocene as connected sandwiches (Insert keeps the M–C drawing; ruthenocene and substituted sandwiches stay out), two propane polymer drawings (an SRU repeating unit and an Et abbreviation) under Laboratory ▸ Polymers, about 2000 named complete molecules in all, molecular
+flavonoids, vitamins, cofactors, terpenoids and steroids, functional-group examples, polycycles, cisplatin, transplatin, carboplatin, oxaliplatin, and cis-[PtCl2(en)] as connected square-planar drawings, ferrocene, ruthenocene, cobaltocene, and nickelocene as connected sandwiches, plus ferrocenecarboxylic acid (Insert keeps the M–C drawing), two propane polymer drawings (an SRU repeating unit and an Et abbreviation) under Laboratory ▸ Polymers, about 2000 named complete molecules in all, molecular
 allotropes, reactive oxygen and nitrogen species, the 20 proteinogenic L-amino
 acids plus glycine as **ordinary expanded free amino acids** (neutral carboxylic
 acid + amine, not zwitterions, not abbreviated residues, and not a peptide
@@ -174,8 +174,9 @@ The left list is nested under headings (Scaffolds, Building blocks, Laboratory,
 Natural products, Elements, Mine). Complete-molecule Insert places the selected
 molecule to the right of the drawing as one undo step, with up/down (wedge/hash)
 bonds for specified stereochemistry. **Functional group fragments** (Building
-blocks) are one-dummy substituents: Insert attaches them at the selected atom
-and is refused if nothing is selected. That catalog does not replace the
+blocks) are one-dummy substituents: Insert attaches them at a live single-atom
+selection, or arms click-to-attach on a nonempty canvas (Escape cancels). An
+empty canvas cannot receive a fragment. That catalog does not replace the
 complete-molecule Functional groups examples. **Pin category** on a shipped
 catalog (not a heading and not My Templates) puts that catalog on a toolbar
 above the 2D editor; the toolbar is hidden on the 3D tabs and when nothing is

@@ -338,6 +338,8 @@ def test_first_promotion_ids_are_shipped_once_and_not_the_research_dump():
         "coordination_complexes.ferrocene",
         "coordination_complexes.cobaltocene",
         "coordination_complexes.nickelocene",
+        "coordination_complexes.ruthenocene",
+        "coordination_complexes.ferrocenecarboxylic_acid",
     ]
     assert by_category["polymers"] == ["polymers.propane_sru", "polymers.propane_sup"]
     assert "flavonoids.flavone" in by_category["flavonoids"]
@@ -458,10 +460,12 @@ def _dative_to_pt(molblock: str) -> int:
 def test_shipped_haptic_sandwiches_are_the_measured_fixture_molblocks():
     raw = json.loads((SHIPPED_DIR / "coordination_complexes.json").read_text(encoding="utf-8"))
     engine = ChemistryEngine()
-    for stem, metal in (
-        ("ferrocene", "Fe"),
-        ("cobaltocene", "Co"),
-        ("nickelocene", "Ni"),
+    for stem, metal, atoms in (
+        ("ferrocene", "Fe", 11),
+        ("cobaltocene", "Co", 11),
+        ("nickelocene", "Ni", 11),
+        ("ruthenocene", "Ru", 11),
+        ("ferrocenecarboxylic_acid", "Fe", 14),
     ):
         fixture = Path(f"tests/fixtures/ketcher/{stem}.mol").read_text(encoding="utf-8")
         entry = next(e for e in raw["entries"] if e["id"] == f"coordination_complexes.{stem}")
@@ -478,7 +482,8 @@ def test_shipped_haptic_sandwiches_are_the_measured_fixture_molblocks():
         mol = Chem.MolFromMolBlock(prepared, sanitize=False, removeHs=False)
         assert mol is not None, stem
         assert any(a.GetSymbol() == metal for a in mol.GetAtoms()), stem
-        assert mol.GetNumAtoms() == 11, stem
+        assert mol.GetNumAtoms() == atoms, stem
+        assert molblock_has_haptic_metal(prepared), stem
 
 
 def test_platinum_templates_are_connected_cis_and_trans_drawings():
