@@ -50,13 +50,14 @@ def smiles_has_stereo(smiles: str) -> bool:
 def load_shipped_index() -> dict[str, Any]:
     """Shipped stems, names, and InChIKeys. Complete-molecule and fragment maps stay separate."""
     from openchem.chem.engine import ChemistryEngine
-    from openchem.chem.fragment_fuse import hydrogen_capped_inchikey
+    from openchem.chem.fragment_fuse import dummy_canonical_smiles, hydrogen_capped_inchikey
     from openchem.domain.structure_template import SHIPPED_FRAGMENT_CATEGORY_IDS, parse_kind, TemplateKind
 
     engine = ChemistryEngine()
     stems: list[dict[str, str]] = []
     complete_keys: dict[str, str] = {}
-    fragment_keys: dict[str, str] = {}
+    fragment_hcaps: dict[str, str] = {}
+    fragment_dummies: dict[str, str] = {}
     complete_ids: set[str] = set()
     fragment_ids: set[str] = set()
     complete_names: set[str] = set()
@@ -79,16 +80,21 @@ def load_shipped_index() -> dict[str, Any]:
                 "name": name,
                 "category_id": category,
                 "inchikey": "",
+                "dummy_smiles": "",
                 "kind": file_kind.value,
             }
             if file_kind is TemplateKind.FRAGMENT:
                 fragment_ids.add(stem)
                 fragment_names.add(name.casefold())
                 if smiles or molblock:
+                    record["dummy_smiles"] = dummy_canonical_smiles(
+                        smiles=smiles or None, molblock=molblock or None, engine=engine
+                    )
+                    fragment_dummies[record["dummy_smiles"]] = eid
                     record["inchikey"] = hydrogen_capped_inchikey(
                         smiles=smiles or None, molblock=molblock or None, engine=engine
                     )
-                    fragment_keys[record["inchikey"]] = eid
+                    fragment_hcaps[record["inchikey"]] = eid
             else:
                 complete_ids.add(stem)
                 complete_names.add(name.casefold())
@@ -111,7 +117,8 @@ def load_shipped_index() -> dict[str, Any]:
         "complete_inchikeys": complete_keys,
         "fragment_ids": fragment_ids,
         "fragment_names": fragment_names,
-        "fragment_inchikeys": fragment_keys,
+        "fragment_inchikeys": fragment_hcaps,
+        "fragment_dummy_smiles": fragment_dummies,
     }
 
 
@@ -231,8 +238,10 @@ def _check_fragment_entry(
     from openchem.chem.engine import ChemistryEngine, InvalidStructureError
     from openchem.chem.fragment_fuse import (
         FragmentAttachError,
+        dummy_canonical_smiles,
         fragment_molblock_from_entry,
         hydrogen_capped_inchikey,
+        methyl_capped_inchikey,
     )
     from openchem.domain.structure_template import TemplateEntry, TemplateKind
 
@@ -253,7 +262,9 @@ def _check_fragment_entry(
             kind=TemplateKind.FRAGMENT,
         )
         fragment_molblock_from_entry(entry, engine)
+        dummy_key = dummy_canonical_smiles(smiles=smiles, engine=engine)
         key = hydrogen_capped_inchikey(smiles=smiles, engine=engine)
+        methyl_key = methyl_capped_inchikey(smiles=smiles, engine=engine)
     except InvalidStructureError as exc:
         row["status"] = "refused"
         row["reasons"].append(f"parse: {exc}")
@@ -263,15 +274,20 @@ def _check_fragment_entry(
         row["status"] = "refused"
         if "could not be read" in message:
             row["reasons"].append(f"parse: {message}")
-        elif "hydrogen-capped" in message or "InChIKey" in message:
+        elif "hydrogen-capped" in message or "methyl-capped" in message or "InChIKey" in message:
             row["reasons"].append(f"hcap: {message}")
         else:
             row["reasons"].append(f"topology: {message}")
         return row
+    row["dummy_smiles"] = dummy_key
     row["inchikey"] = key
-    if key in shipped["fragment_inchikeys"]:
+    row["methyl_inchikey"] = methyl_key
+    row["hcap_collides"] = key in shipped["fragment_inchikeys"]
+    if dummy_key in shipped["fragment_dummy_smiles"]:
         row["status"] = "duplicate_shipped"
-        row["reasons"].append(f"same hydrogen-capped identity as {shipped['fragment_inchikeys'][key]}")
+        row["reasons"].append(
+            f"same dummy identity as {shipped['fragment_dummy_smiles'][dummy_key]}"
+        )
     return row
 
 
@@ -289,7 +305,9 @@ def check_drafts(path: Path) -> dict[str, Any]:
             file_kind = "fragment"
     entries = _parse_draft_file(path)
     seen_ids: set[str] = set()
-    seen_keys: dict[str, str] = {}
+    seen_complete: dict[str, str] = {}
+    seen_dummy: dict[str, str] = {}
+    seen_hcap: dict[str, str] = {}
     rows = []
     for entry in entries:
         row = check_entry(entry, shipped, file_kind=file_kind if isinstance(file_kind, str) else None)
@@ -298,12 +316,25 @@ def check_drafts(path: Path) -> dict[str, Any]:
             row["status"] = "duplicate_draft"
             row["reasons"].append("id repeated in this file")
         seen_ids.add(stem)
+        kind = row.get("kind") or ""
+        dummy_key = row.get("dummy_smiles") or ""
         key = row.get("inchikey") or ""
-        if key and key in seen_keys:
-            row["status"] = "duplicate_draft"
-            row["reasons"].append(f"same InChIKey as draft {seen_keys[key]}")
-        if key:
-            seen_keys[key] = stem
+        if kind == "fragment":
+            if dummy_key and dummy_key in seen_dummy:
+                row["status"] = "duplicate_draft"
+                row["reasons"].append(f"same dummy identity as draft {seen_dummy[dummy_key]}")
+            if dummy_key:
+                seen_dummy[dummy_key] = stem
+            if key:
+                if key in seen_hcap:
+                    row["hcap_collides"] = True
+                seen_hcap[key] = stem
+        else:
+            if key and key in seen_complete:
+                row["status"] = "duplicate_draft"
+                row["reasons"].append(f"same InChIKey as draft {seen_complete[key]}")
+            if key:
+                seen_complete[key] = stem
         rows.append(row)
     counts: dict[str, int] = {}
     for row in rows:
@@ -335,44 +366,93 @@ def _pubchem_by_inchikey(inchikey: str) -> dict[str, Any]:
     }
 
 
+def _apply_pubchem_hit(row: dict[str, Any], hit: dict[str, Any], expected_key: str) -> None:
+    row["pubchem"] = hit
+    row["pubchem"]["queried_inchikey"] = expected_key
+    if not hit.get("found"):
+        hit["outcome"] = "no_identity"
+        return
+    if hit.get("inchikey") and hit["inchikey"] != expected_key:
+        hit["outcome"] = "unexpected"
+        if row["status"] == "ok":
+            row["status"] = "pubchem_unexpected"
+            row["reasons"].append("PubChem InChIKey does not match")
+    else:
+        hit["outcome"] = "ok"
+
+
 def attach_pubchem(report: dict[str, Any]) -> None:
     """Fill PubChem-by-key on rows that parsed. Sleeps between calls."""
     for row in report["rows"]:
         if row["status"] == "refused" or not row.get("inchikey"):
             row["pubchem"] = {"found": False, "skipped": True}
             continue
-        try:
-            row["pubchem"] = _pubchem_by_inchikey(row["inchikey"])
-        except Exception as exc:  # noqa: BLE001 — network/parse, report and continue
-            message = str(exc)
-            not_found = "404" in message or "NotFound" in message
-            row["pubchem"] = {
-                "found": False,
-                "error": message,
-                "outcome": "no_identity" if not_found else "network",
-            }
-            if row["status"] == "ok":
+        kind = row.get("kind") or ""
+        hcap_key = row["inchikey"]
+        methyl_key = row.get("methyl_inchikey") or ""
+        use_methyl_first = kind == "fragment" and bool(row.get("hcap_collides"))
+        query_order = []
+        if use_methyl_first and methyl_key:
+            query_order.append(("methyl_cap", methyl_key))
+        else:
+            query_order.append(("hcap", hcap_key))
+            if kind == "fragment" and methyl_key:
+                query_order.append(("methyl_cap", methyl_key))
+        last_error = None
+        applied = False
+        for representation, key in query_order:
+            try:
+                hit = _pubchem_by_inchikey(key)
+            except Exception as exc:  # noqa: BLE001 — network/parse, report and continue
+                message = str(exc)
+                not_found = "404" in message or "NotFound" in message
+                last_error = (representation, key, message, not_found)
                 if not_found:
-                    row["status"] = "pubchem_no_identity"
-                    row["reasons"].append("PubChem returned no exact identity")
-                else:
+                    time.sleep(0.25)
+                    continue
+                row["pubchem"] = {
+                    "found": False,
+                    "error": message,
+                    "outcome": "network",
+                    "representation": representation,
+                    "queried_inchikey": key,
+                }
+                if row["status"] == "ok":
                     row["status"] = "pubchem_network"
                     row["reasons"].append(f"PubChem network: {exc}")
-            time.sleep(0.25)
-            continue
-        hit = row["pubchem"]
-        if not hit.get("found"):
-            hit["outcome"] = "no_identity"
-            if row["status"] == "ok":
+                applied = True
+                break
+            row["pubchem_representation"] = representation
+            _apply_pubchem_hit(row, hit, key)
+            row["pubchem"]["representation"] = representation
+            if hit.get("outcome") == "ok":
+                applied = True
+                break
+            if hit.get("outcome") == "no_identity":
+                time.sleep(0.25)
+                continue
+            applied = True
+            break
+        if not applied:
+            if last_error is not None:
+                representation, key, message, not_found = last_error
+                row["pubchem"] = {
+                    "found": False,
+                    "error": message,
+                    "outcome": "no_identity" if not_found else "network",
+                    "representation": representation,
+                    "queried_inchikey": key,
+                }
+                if row["status"] == "ok":
+                    if not_found:
+                        row["status"] = "pubchem_no_identity"
+                        row["reasons"].append("PubChem returned no exact identity")
+                    else:
+                        row["status"] = "pubchem_network"
+                        row["reasons"].append(f"PubChem network: {message}")
+            elif row.get("pubchem", {}).get("outcome") == "no_identity" and row["status"] == "ok":
                 row["status"] = "pubchem_no_identity"
                 row["reasons"].append("PubChem returned no exact identity")
-        elif hit.get("inchikey") and hit["inchikey"] != row["inchikey"]:
-            hit["outcome"] = "unexpected"
-            if row["status"] == "ok":
-                row["status"] = "pubchem_unexpected"
-                row["reasons"].append("PubChem InChIKey does not match")
-        else:
-            hit["outcome"] = "ok"
         time.sleep(0.25)
 
 

@@ -187,7 +187,10 @@ function tryWireBridge() {
   try {
     ketcherInstance.editor.event.selectionChange.add(() => {
       const selection = ketcherInstance.editor.selection()
-      if (!selection) return
+      if (!selection) {
+        bridgeObject.atomSelectionCleared()
+        return
+      }
       const struct = ketcherInstance.editor.struct()
       const atoms = selection.atoms
       const bonds = selection.bonds
@@ -205,6 +208,8 @@ function tryWireBridge() {
       if (atoms && atoms.length === 1) {
         const position = molfilePosition(struct.atoms, atoms[0])
         if (position >= 0) bridgeObject.atomSelected(position)
+      } else if (!(bonds && bonds.length === 1)) {
+        bridgeObject.atomSelectionCleared()
       }
       if (bonds && bonds.length === 1) {
         const position = molfilePosition(struct.bonds, bonds[0])

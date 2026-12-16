@@ -582,7 +582,13 @@ def test_insert_template_with_haptic_sandwiches_replaces_the_canvas_not_add_frag
     engine, widget, backend = _make_widget()
     canvas = molblock_for(TemplateEntry(id="a", name="a", category_id="x", smiles="C"), engine)
     fixtures = Path(__file__).resolve().parent / "fixtures" / "ketcher"
-    for name, metal in (("ferrocene.mol", "Fe"), ("cobaltocene.mol", "Co"), ("nickelocene.mol", "Ni")):
+    for name, metal in (
+        ("ferrocene.mol", "Fe"),
+        ("cobaltocene.mol", "Co"),
+        ("nickelocene.mol", "Ni"),
+        ("ruthenocene.mol", "Ru"),
+        ("ferrocenecarboxylic_acid.mol", "Fe"),
+    ):
         sandwich = (fixtures / name).read_text(encoding="utf-8")
         backend.load_molblock(canvas)
         backend.replace_calls.clear()
@@ -722,18 +728,19 @@ def test_a_hypervalent_drawing_is_accepted(qapp):
     assert molecule.inchi == "InChI=1S/ClF3/c2-1(3)4"
 
 
-def test_attach_fragment_without_a_selection_is_refused(qapp):
+def test_attach_fragment_without_a_selection_arms_click_to_attach(qapp):
     from pathlib import Path
 
-    engine, widget, backend = _make_widget()
-    canvas = engine.mol_from_smiles("c1ccccc1")
+    from rdkit import Chem
     from rdkit.Chem import rdDepictor
 
-    rdDepictor.Compute2DCoords(canvas)
-    from rdkit import Chem
-
-    molblock = Chem.MolToMolBlock(canvas)
-    backend.load_molblock(molblock)
+    engine, widget, backend = _make_widget()
+    molecule = MoleculeModel()
+    engine.set_structure_from_smiles(molecule, "c1ccccc1")
+    widget.set_molecule(molecule)
+    mol = engine.mol_from_smiles("c1ccccc1")
+    rdDepictor.Compute2DCoords(mol)
+    backend.load_molblock(Chem.MolToMolBlock(mol))
     errors: list[str | None] = []
     widget.attach_fragment_molblock(
         (Path(__file__).resolve().parent / "fixtures" / "ketcher" / "methyl_fragment.mol").read_text(
@@ -741,8 +748,46 @@ def test_attach_fragment_without_a_selection_is_refused(qapp):
         ),
         errors.append,
     )
-    assert errors == ["No atom is selected."]
+    assert errors == ["Click an atom to attach."]
     assert backend.replace_calls == []
+    backend.atom_selected.emit(0)
+    assert errors[-1] is None
+    assert len(backend.replace_calls) == 1
+
+
+def test_empty_canvas_refuses_to_arm_a_fragment(qapp):
+    from pathlib import Path
+
+    _engine, widget, backend = _make_widget()
+    errors: list[str | None] = []
+    widget.attach_fragment_molblock(
+        (Path(__file__).resolve().parent / "fixtures" / "ketcher" / "methyl_fragment.mol").read_text(
+            encoding="utf-8"
+        ),
+        errors.append,
+    )
+    assert errors == ["The canvas is empty."]
+    assert backend.replace_calls == []
+    assert widget._pending_attach is None
+
+
+def test_programmatic_select_does_not_complete_pending_attach(qapp):
+    from pathlib import Path
+
+    engine, widget, backend = _make_widget()
+    molecule = MoleculeModel()
+    engine.set_structure_from_smiles(molecule, "c1ccccc1")
+    widget.set_molecule(molecule)
+    widget.attach_fragment_molblock(
+        (Path(__file__).resolve().parent / "fixtures" / "ketcher" / "methyl_fragment.mol").read_text(
+            encoding="utf-8"
+        ),
+        lambda _err: None,
+    )
+    widget.select_atoms([0])
+    backend.atom_selected.emit(0)
+    assert backend.replace_calls == []
+    assert widget._pending_attach is not None
 
 
 def test_attach_fragment_refuses_a_stale_selection_after_an_edit(qapp):
@@ -766,7 +811,7 @@ def test_attach_fragment_refuses_a_stale_selection_after_an_edit(qapp):
         ),
         errors.append,
     )
-    assert errors == ["The selected atom is stale."]
+    assert errors == ["Click an atom to attach."]
     assert backend.replace_calls == []
 
 
@@ -777,6 +822,9 @@ def test_attach_fragment_replaces_the_document_with_the_fused_graph(qapp):
     from rdkit.Chem import rdDepictor
 
     engine, widget, backend = _make_widget()
+    molecule = MoleculeModel()
+    engine.set_structure_from_smiles(molecule, "c1ccccc1")
+    widget.set_molecule(molecule)
     mol = engine.mol_from_smiles("c1ccccc1")
     rdDepictor.Compute2DCoords(mol)
     canvas = Chem.MolToMolBlock(mol)
@@ -796,3 +844,93 @@ def test_attach_fragment_replaces_the_document_with_the_fused_graph(qapp):
     assert fused is not None
     assert not any(atom.GetAtomicNum() == 0 for atom in fused.GetAtoms())
     assert fused.GetNumAtoms() == 7
+
+
+def test_escape_cancels_pending_attach(qapp):
+    from pathlib import Path
+
+    engine, widget, backend = _make_widget()
+    molecule = MoleculeModel()
+    engine.set_structure_from_smiles(molecule, "c1ccccc1")
+    widget.set_molecule(molecule)
+    messages: list[str | None] = []
+    widget.attach_fragment_molblock(
+        (Path(__file__).resolve().parent / "fixtures" / "ketcher" / "methyl_fragment.mol").read_text(
+            encoding="utf-8"
+        ),
+        messages.append,
+    )
+    widget._on_escape()
+    assert messages[-1] == "Attach cancelled."
+    assert widget._pending_attach is None
+    assert backend.replace_calls == []
+
+
+def test_a_canvas_edit_cancels_pending_attach(qapp):
+    from pathlib import Path
+
+    from rdkit import Chem
+    from rdkit.Chem import rdDepictor
+
+    engine, widget, backend = _make_widget()
+    molecule = MoleculeModel()
+    engine.set_structure_from_smiles(molecule, "c1ccccc1")
+    widget.set_molecule(molecule)
+    messages: list[str | None] = []
+    widget.attach_fragment_molblock(
+        (Path(__file__).resolve().parent / "fixtures" / "ketcher" / "methyl_fragment.mol").read_text(
+            encoding="utf-8"
+        ),
+        messages.append,
+    )
+    pyridine = engine.mol_from_smiles("c1ccncc1")
+    rdDepictor.Compute2DCoords(pyridine)
+    _edit_the_canvas(widget, backend, Chem.MolToMolBlock(pyridine))
+    assert widget._pending_attach is None
+    backend.atom_selected.emit(0)
+    assert backend.replace_calls == []
+
+
+def test_clearing_selection_does_not_attach_to_a_stale_atom(qapp):
+    from pathlib import Path
+
+    engine, widget, backend = _make_widget()
+    molecule = MoleculeModel()
+    engine.set_structure_from_smiles(molecule, "c1ccccc1")
+    widget.set_molecule(molecule)
+    backend.atom_selected.emit(0)
+    backend.atom_selection_cleared.emit()
+    errors: list[str | None] = []
+    widget.attach_fragment_molblock(
+        (Path(__file__).resolve().parent / "fixtures" / "ketcher" / "methyl_fragment.mol").read_text(
+            encoding="utf-8"
+        ),
+        errors.append,
+    )
+    assert errors == ["Click an atom to attach."]
+    assert backend.replace_calls == []
+
+
+def test_linker_pending_needs_two_distinct_atoms(qapp):
+    from rdkit import Chem
+    from rdkit.Chem import rdDepictor
+
+    engine, widget, backend = _make_widget()
+    molecule = MoleculeModel()
+    engine.set_structure_from_smiles(molecule, "c1ccccc1")
+    widget.set_molecule(molecule)
+    mol = engine.mol_from_smiles("c1ccccc1")
+    rdDepictor.Compute2DCoords(mol)
+    backend.load_molblock(Chem.MolToMolBlock(mol))
+    linker = engine.mol_from_smiles("*C*")
+    rdDepictor.Compute2DCoords(linker)
+    messages: list[str | None] = []
+    widget.attach_fragment_molblock(Chem.MolToMolBlock(linker), messages.append)
+    assert messages[-1] == "Click the first atom to attach."
+    backend.atom_selected.emit(0)
+    assert messages[-1] == "Click the second atom to attach."
+    backend.atom_selected.emit(0)
+    assert "two different" in (messages[-1] or "")
+    backend.atom_selected.emit(1)
+    assert messages[-1] is None
+    assert len(backend.replace_calls) == 1

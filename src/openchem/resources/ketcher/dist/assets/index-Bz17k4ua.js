@@ -440344,7 +440344,7 @@ ${latestSubscriptionCallbackError.current.stack}
         "miewTheme"
     ];
     var Viewer = reactExports.lazy(function() {
-        return __vitePreload(()=>import('./index.modern-DzVrWSIP.js'), true ? [] : void 0, import.meta.url).then(function(module) {
+        return __vitePreload(()=>import('./index.modern-C6lgjbUb.js'), true ? [] : void 0, import.meta.url).then(function(module) {
             return {
                 "default": module["default"]
             };
@@ -447739,7 +447739,7 @@ ${latestSubscriptionCallbackError.current.stack}
         return e;
     }
     var MacromoleculesEditorComponent = reactExports.lazy(function() {
-        return __vitePreload(()=>import('./index.modern-2e85973f-CSEPSy0z.js'), true ? [] : void 0, import.meta.url);
+        return __vitePreload(()=>import('./index.modern-2e85973f-CmCpcCii.js'), true ? [] : void 0, import.meta.url);
     });
     var Editor = function Editor2(props2) {
         var _useState = reactExports.useState(false), _useState2 = _slicedToArray$3(_useState, 2), showPolymerEditor = _useState2[0], setShowPolymerEditor = _useState2[1];
@@ -449093,13 +449093,18 @@ ${latestSubscriptionCallbackError.current.stack}
         try {
             ketcherInstance.editor.event.selectionChange.add(()=>{
                 const selection = ketcherInstance.editor.selection();
-                if (!selection) return;
+                if (!selection) {
+                    bridgeObject.atomSelectionCleared();
+                    return;
+                }
                 const struct = ketcherInstance.editor.struct();
                 const atoms = selection.atoms;
                 const bonds = selection.bonds;
                 if (atoms && atoms.length === 1) {
                     const position = molfilePosition(struct.atoms, atoms[0]);
                     if (position >= 0) bridgeObject.atomSelected(position);
+                } else if (!(bonds && bonds.length === 1)) {
+                    bridgeObject.atomSelectionCleared();
                 }
                 if (bonds && bonds.length === 1) {
                     const position = molfilePosition(struct.bonds, bonds[0]);

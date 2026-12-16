@@ -11,10 +11,14 @@ from rdkit.Chem import rdDepictor
 from openchem.chem.engine import ChemistryEngine
 from openchem.chem.fragment_fuse import (
     FragmentAttachError,
+    dummy_canonical_smiles,
     fragment_molblock_from_entry,
     fuse_fragment,
+    fuse_linker,
     hydrogen_capped_inchikey,
     hydrogen_capped_mol,
+    linker_molblock_for,
+    methyl_capped_inchikey,
 )
 from openchem.chem.structure_templates import molblock_for
 from openchem.domain.structure_template import TemplateEntry, TemplateKind, parse_kind
@@ -87,15 +91,71 @@ def test_dummy_with_two_neighbours_is_refused():
         fuse_fragment(_benzene(), 0, Chem.MolToMolBlock(mol))
 
 
-def test_double_attachment_bond_is_refused():
-    em = Chem.RWMol()
-    dummy = em.AddAtom(Chem.Atom(0))
-    carbon = em.AddAtom(Chem.Atom(6))
-    em.AddBond(dummy, carbon, Chem.BondType.DOUBLE)
-    mol = em.GetMol()
-    rdDepictor.Compute2DCoords(mol)
+def test_double_and_triple_attachment_bonds_fuse():
+    methane = _molblock("C")
+    oxo = _molblock("*=O")
+    fused = fuse_fragment(methane, 0, oxo)
+    product = Chem.MolFromMolBlock(fused)
+    assert Chem.MolToSmiles(product) == "C=O"
+    nitride = _molblock("*#N")
+    fused_n = fuse_fragment(methane, 0, nitride)
+    product_n = Chem.MolFromMolBlock(fused_n)
+    assert Chem.MolToSmiles(product_n) == "C#N"
+
+
+_AROMATIC_ATTACH = (
+    "\n     RDKit          2D\n\n  2  1  0  0  0  0  0  0  0  0999 V2000\n"
+    "    0.0000    0.0000    0.0000 R   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "    1.5000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "  1  2  4  0\nM  END\n"
+)
+
+
+def test_aromatic_attachment_bond_is_refused():
     with pytest.raises(FragmentAttachError, match="attachment bond type"):
-        fuse_fragment(_benzene(), 0, Chem.MolToMolBlock(mol))
+        fuse_fragment(_benzene(), 0, _AROMATIC_ATTACH)
+
+
+def test_fuse_linker_connects_two_carbons():
+    ethane = _molblock("CC")
+    methylene = _molblock("*C*")
+    fused = fuse_linker(ethane, 0, 1, linker_molblock_for(methylene))
+    product = Chem.MolFromMolBlock(fused)
+    assert Chem.MolToSmiles(product) == "C1CC1"
+    ethylene = _molblock("*CC*")
+    fused_e = fuse_linker(ethane, 0, 1, linker_molblock_for(ethylene))
+    product_e = Chem.MolFromMolBlock(fused_e)
+    assert Chem.MolToSmiles(product_e) == "C1CCC1"
+
+
+def test_fuse_linker_refusals():
+    ethane = _molblock("CC")
+    methylene = linker_molblock_for(_molblock("*C*"))
+    with pytest.raises(FragmentAttachError, match="two different canvas atoms"):
+        fuse_linker(ethane, 0, 0, methylene)
+    with pytest.raises(FragmentAttachError, match="exactly two dummy"):
+        fuse_linker(ethane, 0, 1, FIXTURE.read_text(encoding="utf-8"))
+    three = Chem.RWMol()
+    c = three.AddAtom(Chem.Atom(6))
+    for _ in range(3):
+        d = three.AddAtom(Chem.Atom(0))
+        three.AddBond(c, d, Chem.BondType.SINGLE)
+    mol = three.GetMol()
+    rdDepictor.Compute2DCoords(mol)
+    with pytest.raises(FragmentAttachError, match="more than two dummy"):
+        fuse_linker(ethane, 0, 1, Chem.MolToMolBlock(mol))
+    mixed = Chem.RWMol()
+    d1 = mixed.AddAtom(Chem.Atom(0))
+    carbon = mixed.AddAtom(Chem.Atom(6))
+    d2 = mixed.AddAtom(Chem.Atom(0))
+    mixed.AddBond(d1, carbon, Chem.BondType.SINGLE)
+    mixed.AddBond(carbon, d2, Chem.BondType.DOUBLE)
+    mixed_mol = mixed.GetMol()
+    rdDepictor.Compute2DCoords(mixed_mol)
+    with pytest.raises(FragmentAttachError, match="both be single"):
+        fuse_linker(ethane, 0, 1, Chem.MolToMolBlock(mixed_mol))
+    with pytest.raises(FragmentAttachError, match="more than one dummy"):
+        fuse_fragment(ethane, 0, methylene)
 
 
 def test_valence_invalid_fuse_is_refused():
@@ -164,17 +224,16 @@ def test_fragment_molblock_from_entry_refusals():
         fragment_molblock_from_entry(_fragment_entry(smiles=None, molblock="not a molblock"))
 
 
-def test_aromatic_and_double_attachment_from_entry_are_refused():
-    with pytest.raises(FragmentAttachError, match="attachment bond type"):
-        fragment_molblock_from_entry(_fragment_entry(smiles=None, molblock=_double_attach_molblock()))
-    aromatic = (
-        "\n     RDKit          2D\n\n  2  1  0  0  0  0  0  0  0  0999 V2000\n"
-        "    0.0000    0.0000    0.0000 R   0  0  0  0  0  0  0  0  0  0  0  0\n"
-        "    1.5000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
-        "  1  2  4  0\nM  END\n"
+def test_aromatic_attachment_from_entry_is_refused_double_is_kept():
+    drawn = fragment_molblock_from_entry(
+        _fragment_entry(smiles=None, molblock=_double_attach_molblock())
     )
+    mol = Chem.MolFromMolBlock(drawn, sanitize=False, removeHs=False)
+    dummy = next(a.GetIdx() for a in mol.GetAtoms() if a.GetAtomicNum() == 0)
+    neighbour = mol.GetAtomWithIdx(dummy).GetNeighbors()[0].GetIdx()
+    assert mol.GetBondBetweenAtoms(dummy, neighbour).GetBondType() == Chem.BondType.DOUBLE
     with pytest.raises(FragmentAttachError, match="attachment bond type"):
-        fragment_molblock_from_entry(_fragment_entry(smiles=None, molblock=aromatic))
+        fragment_molblock_from_entry(_fragment_entry(smiles=None, molblock=_AROMATIC_ATTACH))
 
 
 def _double_attach_molblock() -> str:
@@ -185,6 +244,24 @@ def _double_attach_molblock() -> str:
     mol = em.GetMol()
     rdDepictor.Compute2DCoords(mol)
     return Chem.MolToMolBlock(mol)
+
+
+def test_dummy_canonical_smiles_ignores_traversal_and_dummy_maps():
+    assert dummy_canonical_smiles(smiles="*CCC") == dummy_canonical_smiles(smiles="CCC*")
+    assert dummy_canonical_smiles(smiles="*CCC") != dummy_canonical_smiles(smiles="*C(C)C")
+    mapped = dummy_canonical_smiles(smiles="[*:1]CCC")
+    assert mapped == dummy_canonical_smiles(smiles="*CCC")
+    assert dummy_canonical_smiles(smiles="*c1ncccc1") != dummy_canonical_smiles(smiles="*c1ccncc1")
+    assert dummy_canonical_smiles(smiles="*C[C@H](C)O") != dummy_canonical_smiles(
+        smiles="*C[C@@H](C)O"
+    )
+
+
+def test_methyl_capped_mesyl_is_dimethyl_sulfone():
+    from rdkit.Chem.inchi import MolToInchiKey
+
+    analog = Chem.MolFromSmiles("CS(=O)(=O)C")
+    assert methyl_capped_inchikey(smiles="*S(=O)(=O)C") == MolToInchiKey(analog)
 
 
 def test_hydrogen_capped_mol_copies_and_pins_inchikey():
@@ -200,6 +277,8 @@ def test_hydrogen_capped_mol_copies_and_pins_inchikey():
         hydrogen_capped_mol(smiles="*C*")
     with pytest.raises(FragmentAttachError, match="no dummy"):
         hydrogen_capped_mol(smiles="CC")
+    with pytest.raises(FragmentAttachError, match="valence-invalid"):
+        hydrogen_capped_mol(smiles="*=O")
 
 
 def test_complete_molecule_path_still_refuses_dummy_atoms():

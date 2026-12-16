@@ -14,9 +14,14 @@ from rdkit.Geometry import Point3D
 
 from openchem.chem.element_reference import facts_for
 from openchem.chem.engine import ChemistryEngine, InvalidStructureError
-from openchem.chem.fragment_fuse import fragment_molblock_from_entry, hydrogen_capped_inchikey
+from openchem.chem.fragment_fuse import (
+    dummy_canonical_smiles,
+    fragment_molblock_from_entry,
+    hydrogen_capped_inchikey,
+)
 from openchem.domain.structure_template import (
     SHIPPED_FRAGMENT_CATEGORY_IDS,
+    USER_ID_PREFIX,
     TemplateCategory,
     TemplateEntry,
     TemplateError,
@@ -78,18 +83,37 @@ def load_shipped(engine: ChemistryEngine | None = None) -> tuple[TemplateCategor
     return tuple(categories)
 
 
-def molblock_for(entry: TemplateEntry, engine: ChemistryEngine | None = None) -> str:
-    """A usable 2D molblock for insertion or preview."""
+def molblock_for(
+    entry: TemplateEntry,
+    engine: ChemistryEngine | None = None,
+    *,
+    allow_sgroups: bool = False,
+) -> str:
+    """A usable 2D molblock for insertion or preview.
+
+    ``allow_sgroups`` is an explicit permission for user complete-molecule
+    drawings. Shipped polymers still keep S-groups by catalog id prefix.
+    """
     engine = engine or ChemistryEngine()
     if entry.kind is not TemplateKind.COMPLETE_MOLECULE:
         raise TemplateError(f"{entry.id}: only complete molecules can be inserted")
+    permit = allow_sgroups or entry.id.startswith(_POLYMER_PREFIX)
     if entry.molblock and entry.molblock.strip():
-        mol = engine.mol_from_molblock(entry.molblock)
-        _refuse_unsupported(mol, entry.id)
+        if permit:
+            mol = Chem.MolFromMolBlock(entry.molblock, sanitize=False, removeHs=False)
+            if mol is None:
+                raise TemplateError(f"{entry.id}: could not parse the molblock")
+            try:
+                Chem.SanitizeMol(mol)
+            except Exception as exc:
+                raise TemplateError(f"{entry.id}: could not sanitise the structure: {exc}") from exc
+        else:
+            mol = engine.mol_from_molblock(entry.molblock)
+        _refuse_unsupported(mol, entry.id, allow_sgroups=permit)
         return _ensure_2d(mol, entry.id)
     if entry.smiles and entry.smiles.strip():
         mol = engine.mol_from_smiles(entry.smiles)
-        _refuse_unsupported(mol, entry.id)
+        _refuse_unsupported(mol, entry.id, allow_sgroups=permit)
         rdDepictor.Compute2DCoords(mol)
         return _molblock_with_up_down_bonds(mol)
     raise TemplateError(f"{entry.id}: a template needs exactly one of smiles or molblock")
@@ -176,14 +200,25 @@ def import_mol_file(path: Path, category_id: str, engine: ChemistryEngine | None
         for index, mol in enumerate(supplier, start=1):
             label = f"{path.name}#{index}"
             try:
-                added.append(_entry_from_mol(mol, category_id, label, path, engine, index))
+                added.append(
+                    _entry_from_mol(
+                        mol, category_id, label, path, engine, index, allow_sgroups=True
+                    )
+                )
             except (TemplateError, InvalidStructureError) as exc:
                 skipped.append((label, str(exc)))
         return added, skipped
     if suffix in {".mol", ".mdl"}:
         try:
-            mol = engine.mol_from_molblock(path.read_text(encoding="utf-8"))
-            added.append(_entry_from_mol(mol, category_id, path.stem, path, engine, 1))
+            text = path.read_text(encoding="utf-8")
+            mol = Chem.MolFromMolBlock(text, sanitize=False, removeHs=False)
+            if mol is None:
+                mol = engine.mol_from_molblock(text)
+            added.append(
+                _entry_from_mol(
+                    mol, category_id, path.stem, path, engine, 1, allow_sgroups=True
+                )
+            )
         except (TemplateError, InvalidStructureError, OSError) as exc:
             skipped.append((path.name, str(exc)))
         return added, skipped
@@ -217,7 +252,7 @@ def _load_shipped_file(path: Path, engine: ChemistryEngine, seen_ids: set[str]) 
         )
     entries = []
     names_folded: set[str] = set()
-    hcap_keys: dict[str, str] = {}
+    dummy_keys: dict[str, str] = {}
     for item in entries_raw:
         entry = _shipped_entry(item, category_id, file_kind)
         if entry.id in seen_ids:
@@ -229,12 +264,15 @@ def _load_shipped_file(path: Path, engine: ChemistryEngine, seen_ids: set[str]) 
                 raise TemplateError(f"{entry.id}: duplicate fragment name {entry.name!r}")
             names_folded.add(folded)
             fragment_molblock_from_entry(entry, engine)
-            key = hydrogen_capped_inchikey(smiles=entry.smiles, molblock=entry.molblock, engine=engine)
-            if key in hcap_keys:
+            dummy_key = dummy_canonical_smiles(
+                smiles=entry.smiles, molblock=entry.molblock, engine=engine
+            )
+            if dummy_key in dummy_keys:
                 raise TemplateError(
-                    f"{entry.id}: same hydrogen-capped identity as {hcap_keys[key]}"
+                    f"{entry.id}: same dummy identity as {dummy_keys[dummy_key]}"
                 )
-            hcap_keys[key] = entry.id
+            dummy_keys[dummy_key] = entry.id
+            hydrogen_capped_inchikey(smiles=entry.smiles, molblock=entry.molblock, engine=engine)
         else:
             molblock_for(entry, engine)
         entries.append(entry)
@@ -272,7 +310,7 @@ def _shipped_entry(raw: object, category_id: str, file_kind: TemplateKind) -> Te
     )
 
 
-def _refuse_unsupported(mol: Chem.Mol, entry_id: str) -> None:
+def _refuse_unsupported(mol: Chem.Mol, entry_id: str, *, allow_sgroups: bool = False) -> None:
     if any(atom.GetAtomicNum() == 0 for atom in mol.GetAtoms()):
         raise TemplateError(
             f"{entry_id}: dummy atoms are wildcards, not attachment points, and are not stored"
@@ -283,7 +321,8 @@ def _refuse_unsupported(mol: Chem.Mol, entry_id: str) -> None:
         groups = Chem.GetMolSubstanceGroups(mol)
     except (AttributeError, RuntimeError):
         groups = ()
-    if groups and not entry_id.startswith(_POLYMER_PREFIX):
+    permitted = allow_sgroups or entry_id.startswith(_POLYMER_PREFIX)
+    if groups and not permitted:
         raise TemplateError(f"{entry_id}: S-groups cannot be stored as templates")
 
 
@@ -351,6 +390,8 @@ def _entry_from_mol(
     path: Path,
     engine: ChemistryEngine,
     index: int,
+    *,
+    allow_sgroups: bool = False,
 ) -> TemplateEntry:
     if mol is None:
         raise TemplateError("could not parse the structure")
@@ -358,7 +399,8 @@ def _entry_from_mol(
         Chem.SanitizeMol(mol)
     except Exception as exc:  # noqa: BLE001 - RDKit's own refusal
         raise TemplateError(f"could not sanitise the structure: {exc}") from exc
-    _refuse_unsupported(mol, label)
+    permit = allow_sgroups or category_id.startswith(USER_ID_PREFIX)
+    _refuse_unsupported(mol, label, allow_sgroups=permit)
     molblock = _ensure_2d(mol, label)
     name = mol.GetProp("_Name") if mol.HasProp("_Name") and mol.GetProp("_Name").strip() else ""
     if not name:

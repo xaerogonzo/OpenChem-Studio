@@ -8,9 +8,9 @@ picker: common laboratory, teaching, and named natural-product structures a
 person would insert by name. It is not a second PubChem. Further growth is a
 named class on request (more sugars, more steroids), not another mixed wave.
 Square-planar cisplatin, transplatin, carboplatin, oxaliplatin, and
-cis-[PtCl2(en)] ship as connected molblocks. Ferrocene, cobaltocene, and
-nickelocene ship as connected haptic sandwich molblocks. Ruthenocene and
-substituted sandwiches stay out.
+cis-[PtCl2(en)] ship as connected molblocks. Ferrocene, ruthenocene, cobaltocene,
+and nickelocene ship as connected haptic sandwich molblocks, plus ferrocenecarboxylic
+acid (carboxyl on one ring; eight-carbon haptic threshold unchanged).
 
 ## What it is
 
@@ -97,24 +97,29 @@ C3 wedges (atropine matches CHEBI:16684, tropic acid still unspecified;
 hyoscyamine and scopolamine keep PubChem's (S)-tropic acid). `(+)-Camphene` is
 shipped with bridgehead `@` (`C=C1C[C@@H]2CC[C@H]1C2(C)C`). Cisplatin and
 transplatin ship as 2D molblocks (Insert keeps them). Ferrocene, cobaltocene,
-and nickelocene ship as measured sandwich molblocks (Insert uses
-combined-document `setMolecule` because `addFragment` still empties them).
+nickelocene, ruthenocene, and ferrocenecarboxylic acid ship as measured sandwich
+molblocks (Insert uses combined-document `setMolecule` because `addFragment`
+still empties them).
 The Co/Ni fixtures are the connected haptic drawings (InChIKeys matching
 related ChEBI records), not the disconnected PubChem ion-pair SMILES.
 
 A dummy atom (`*`) is a wildcard in a complete-molecule template. Ketcher
 `addFragment` of `*C` onto a selected carbon leaves the dummy (measured).
-`fuse_fragment` consumes exactly one dummy with one neighbour and a single
-attachment bond at the selected molfile atom (`attach_fragment_molblock`,
+`fuse_fragment` consumes exactly one dummy with one neighbour (single, double,
+or triple; not aromatic) at the selected molfile atom (`attach_fragment_molblock`,
 one undo step). Complete-molecule catalogs stay dummy-free. **Functional
-group fragments** is a designated shipped fragment category (one dummy,
-single attachment bond) inserted only at a selected atom. Hydrogen-capped
+group fragments** is a designated shipped fragment category (one dummy)
+fused at a live single-atom selection or, on a nonempty canvas, after a
+user-originated atom click. Uniqueness is the canonical dummy-containing SMILES. Hydrogen-capped
 InChIKeys are identity checksums, not insertion molblocks. User fragments
-stay in `data_root()/structure_templates/fragments.json`.
+stay in `data_root()/structure_templates/fragments.json`. User complete-molecule
+My Templates / imports may store S-groups with an explicit permission;
+shipped non-polymer catalogs still refuse them.
 
 ## Placement
 
-Insert is **immediate**, not click-to-place. Incoming coordinates matter:
+Complete-molecule Insert is **immediate**, not click-to-place. One-dummy
+fragments attach at a live selection or arm click-to-attach. Incoming coordinates matter:
 Ketcher's `addFragment` uses the molblock's positions (`tests/test_ketcher_editor_backend.py`
 already offsets a second benzene so it does not merge).
 

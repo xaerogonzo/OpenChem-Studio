@@ -144,3 +144,129 @@ def test_a_new_named_molecule_with_stereo_is_ok(tmp_path: Path):
     report = draft.check_drafts(path)
     assert report["counts"].get("ok") == 1
     assert report["rows"][0]["inchikey"]
+
+
+def test_propyl_and_isopropyl_are_not_duplicate_drafts(tmp_path: Path):
+    path = tmp_path / "draft.json"
+    path.write_text(
+        json.dumps(
+            {
+                "kind": "fragment",
+                "entries": [
+                    {
+                        "id": "pentyl_isomer_a",
+                        "name": "Pentyl isomer A",
+                        "smiles": "*CCCCC",
+                        "category_id": "functional_group_fragments",
+                    },
+                    {
+                        "id": "pentyl_isomer_b",
+                        "name": "Pentyl isomer B",
+                        "smiles": "*C(C)CCC",
+                        "category_id": "functional_group_fragments",
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    report = draft.check_drafts(path)
+    assert report["counts"].get("ok") == 2
+    assert report["rows"][0]["inchikey"] == report["rows"][1]["inchikey"]
+    assert report["rows"][0]["dummy_smiles"] != report["rows"][1]["dummy_smiles"]
+    assert report["rows"][1].get("hcap_collides")
+
+
+def test_identical_dummy_traversal_is_duplicate_draft(tmp_path: Path):
+    path = tmp_path / "draft.json"
+    path.write_text(
+        json.dumps(
+            {
+                "kind": "fragment",
+                "entries": [
+                    {
+                        "id": "hexyl_a",
+                        "name": "Hexyl A",
+                        "smiles": "*CCCCCC",
+                        "category_id": "functional_group_fragments",
+                    },
+                    {
+                        "id": "hexyl_b",
+                        "name": "Hexyl B",
+                        "smiles": "CCCCCC*",
+                        "category_id": "functional_group_fragments",
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    report = draft.check_drafts(path)
+    assert report["rows"][1]["status"] == "duplicate_draft"
+    assert any("dummy identity" in r for r in report["rows"][1]["reasons"])
+
+
+def test_pubchem_uses_methyl_cap_when_hcap_collides(tmp_path: Path, monkeypatch):
+    queried: list[str] = []
+
+    def fake_lookup(inchikey: str) -> dict:
+        queried.append(inchikey)
+        return {"found": True, "inchikey": inchikey, "title": "Butane"}
+
+    monkeypatch.setattr(draft, "_pubchem_by_inchikey", fake_lookup)
+    path = tmp_path / "draft.json"
+    path.write_text(
+        json.dumps(
+            {
+                "kind": "fragment",
+                "entries": [
+                    {
+                        "id": "heptyl_live",
+                        "name": "Heptyl live",
+                        "smiles": "*CCCCCCC",
+                        "category_id": "functional_group_fragments",
+                    },
+                    {
+                        "id": "isoheptyl_live",
+                        "name": "Isoheptyl live",
+                        "smiles": "*C(C)CCCCC",
+                        "category_id": "functional_group_fragments",
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    report = draft.check_drafts(path)
+    draft.attach_pubchem(report)
+    assert report["rows"][1]["pubchem"]["representation"] == "methyl_cap"
+    assert queried[-1] == report["rows"][1]["methyl_inchikey"]
+    assert report["rows"][1]["pubchem"]["queried_inchikey"] != report["rows"][1]["inchikey"]
+
+
+def test_pubchem_network_error_is_not_a_404_fallback(tmp_path: Path, monkeypatch):
+    def boom(_inchikey: str) -> dict:
+        raise TimeoutError("timed out")
+
+    monkeypatch.setattr(draft, "_pubchem_by_inchikey", boom)
+    path = tmp_path / "draft.json"
+    path.write_text(
+        json.dumps(
+            {
+                "kind": "fragment",
+                "entries": [
+                    {
+                        "id": "hexyl_live",
+                        "name": "Hexyl live",
+                        "smiles": "*CCCCCC",
+                        "category_id": "functional_group_fragments",
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    report = draft.check_drafts(path)
+    draft.attach_pubchem(report)
+    assert report["rows"][0]["status"] == "pubchem_network"
+    assert report["rows"][0]["pubchem"]["outcome"] == "network"

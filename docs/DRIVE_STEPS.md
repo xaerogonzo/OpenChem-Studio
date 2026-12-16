@@ -373,6 +373,9 @@ The `OPENCHEM_DRIVE` step catalogue, moved out of [`CLAUDE.md`](../CLAUDE.md) on
     {"do": "attach_fragment", "atom": 0, "path": "tests/fixtures/ketcher/methyl_fragment.mol",
      "expect": {"smiles_equals": "Cc1ccccc1", "undo_delta": 1}}
                                           fuse a one-dummy fixture at a molfile atom through `attach_fragment_molblock` (not `insert_template_molblock`).
+    {"do": "editor_click_atom", "atom": 0, "expect": {"smiles_equals": "Cc1ccccc1", "undo_delta": 1}}
+                                          a user-originated 2D atom click (completes click-to-attach). Programmatic
+                                          `select_atoms` / Inspector echoes do not fuse an armed fragment.
                                           The window is reused: a step without `search` clears the filter, and `save` waits for
                                           Ketcher's molfile (a click-then-read missed My Templates). `redo_enabled` is
                                           `QUndoStack.canRedo()`. The `menu` step logs enabled *before* `trigger()` and

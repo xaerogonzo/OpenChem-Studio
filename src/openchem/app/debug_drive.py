@@ -3422,8 +3422,11 @@ class _Driver(QObject):
         before_smiles = molecule.canonical_smiles if molecule is not None else ""
         if "atom" in step:
             atom = int(step["atom"])
-            window._editor._backend.select_atoms([atom])
-            window._editor._on_atom_selected_for_attach(atom)
+            editor = window._editor
+            editor._echo_select = True
+            editor._selected_atom = atom
+            editor._selected_epoch = editor._structure_epoch
+            editor._backend.select_atoms([atom])
             QApplication.processEvents()
         press = step.get("press")
         if press == "save":
@@ -3564,8 +3567,11 @@ class _Driver(QObject):
         before_smiles = molecule.canonical_smiles if molecule is not None else ""
         if "atom" in step:
             atom = int(step["atom"])
-            window._editor._backend.select_atoms([atom])
-            window._editor._on_atom_selected_for_attach(atom)
+            editor = window._editor
+            editor._echo_select = True
+            editor._selected_atom = atom
+            editor._selected_epoch = editor._structure_epoch
+            editor._backend.select_atoms([atom])
             QApplication.processEvents()
         action.trigger()
         deadline = time.monotonic() + 8.0
@@ -3619,8 +3625,10 @@ class _Driver(QObject):
         if not path.is_file():
             logger.error("OPENCHEM_DRIVE: attach_fragment has no file %s", path)
             return
+        editor._echo_select = True
+        editor._selected_atom = atom
+        editor._selected_epoch = editor._structure_epoch
         editor._backend.select_atoms([atom])
-        editor._on_atom_selected_for_attach(atom)
         QApplication.processEvents()
         molecule = window._current_molecule()
         before_undo = window._undo_stack.count()
@@ -3667,6 +3675,56 @@ class _Driver(QObject):
             logger.warning("OPENCHEM_DRIVE: EXPECT attach_fragment ok[%s]", tag)
         else:
             logger.error("OPENCHEM_DRIVE: EXPECT attach_fragment FAILED[%s] -- %s", tag, "; ".join(problems)[:800])
+
+    def _do_editor_click_atom(self, step: dict[str, Any]) -> None:
+        """A user-originated atom click on the 2D canvas (not a programmatic select echo).
+
+        `{"do": "editor_click_atom", "atom": 0, "expect": {"smiles_equals": "Cc1ccccc1", "undo_delta": 1}}`
+        """
+        import time
+
+        from PySide6.QtWidgets import QApplication
+
+        window = self._window
+        editor = window._editor
+        atom = int(step.get("atom", 0))
+        molecule = window._current_molecule()
+        before_undo = window._undo_stack.count()
+        before_smiles = molecule.canonical_smiles if molecule is not None else ""
+        editor._echo_select = False
+        editor._on_atom_selected_for_attach(atom)
+        deadline = time.monotonic() + 8.0
+        while time.monotonic() < deadline:
+            QApplication.processEvents()
+            molecule = window._current_molecule()
+            smiles = molecule.canonical_smiles if molecule is not None else ""
+            if smiles != before_smiles:
+                break
+            time.sleep(0.05)
+        molecule = window._current_molecule()
+        smiles = molecule.canonical_smiles if molecule is not None else ""
+        undo = window._undo_stack.count()
+        status = ""
+        dialog = getattr(window, "_template_library", None)
+        if dialog is not None:
+            status = dialog._status.text()
+        logger.warning(
+            "OPENCHEM_DRIVE: editor_click_atom atom=%s smiles=%s undo=%s->%s status=%r",
+            atom, smiles, before_undo, undo, status,
+        )
+        expect = step.get("expect") or {}
+        problems: list[str] = []
+        if "smiles_equals" in expect and smiles != expect["smiles_equals"]:
+            problems.append(f"smiles is {smiles!r}, expected {expect['smiles_equals']!r}")
+        if "undo_delta" in expect and undo - before_undo != int(expect["undo_delta"]):
+            problems.append(f"undo {before_undo}->{undo}, expected delta {expect['undo_delta']}")
+        if "status" in expect and status != expect["status"]:
+            problems.append(f"status is {status!r}, expected {expect['status']!r}")
+        tag = str(step.get("tag", ""))
+        if self._record_assertion("editor_click_atom", tag, not problems, "; ".join(problems) or "as expected"):
+            logger.warning("OPENCHEM_DRIVE: EXPECT editor_click_atom ok[%s]", tag)
+        else:
+            logger.error("OPENCHEM_DRIVE: EXPECT editor_click_atom FAILED[%s] -- %s", tag, "; ".join(problems)[:800])
 
     def _do_peptide_sequence(self, step: dict[str, Any]) -> None:
         """The Peptide Sequence window, driven through its real controls.

@@ -26,6 +26,8 @@ class EditorBackend(QObject):
     #: particular engine -- a replacement backend owes the same signal.
     #: A backend whose engine cannot report selection simply never emits it.
     atom_selected = Signal(int)
+    #: Ketcher (or another engine) no longer has exactly one atom selected.
+    atom_selection_cleared = Signal()
     #: A right-click ON an atom, as a molfile position plus the cursor.
     #: A backend with no such gesture simply never emits it.
     atom_context_menu = Signal(int, int, int)

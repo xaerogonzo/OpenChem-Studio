@@ -102,7 +102,7 @@ A separate catalog (`functional_group_fragments`) is one-dummy substituents, not
 - SMILES has exactly one `*`, bonded to one neighbour by a **single** bond.
 - Names describe the substituent (Phenyl, Hydroxy, Methyl), not the hydrogen-capped compound (Benzene, Water, Methane).
 - Two-ended linkers (`*C*`), query atoms, and non-single attachment bonds are out.
-- Identity is the hydrogen-capped InChIKey. Constitutional isomers that share that key cannot both ship (n-propyl and isopropyl both cap to propane). Matching a complete-molecule InChIKey is allowed (phenyl → benzene).
+- Identity is the canonical dummy-containing SMILES. Hydrogen-capped InChIKey is a checksum. Constitutional isomers that share that key may both ship (n-propyl and isopropyl both cap to propane). Matching a complete-molecule InChIKey is allowed (phenyl → benzene). PubChem uses the H-cap key, or a methyl-capped analog when that key collides or has no exact identity.
 - `category_id` must be `functional_group_fragments`. File-level `"kind": "fragment"`.
 - Check: `uv run --no-sync python tools/template_draft_check.py check docs/template_drafts/fg-fragments.json --pubchem-key`
-- Promote only rows that pass local fuse validation, unique H-cap keys, live PubChem, and `load_shipped`.
+- Promote only rows that pass local fuse validation, unique dummy identity, live PubChem, and `load_shipped`.
