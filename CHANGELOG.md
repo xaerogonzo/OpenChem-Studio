@@ -7,6 +7,538 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0] — 2026-12-20
+
+Windows x64 only, as a zip and as an installer. **Neither is code-signed yet**, so Windows SmartScreen
+will say "unknown publisher": choose More info, then Run anyway. Check your download against
+`SHA256SUMS.txt`.
+
+**Hypervalent molecules**
+- A drawn ClF3, BrF3 or ClF5 is now held as that molecule. Many calculators run on it, ORCA can
+  optimize it, and measured or VSEPR starting geometries replace distorted embedded ones.
+- Results that were wrong or misleading on these centres (NaN charges, false chiral centres, DREIDING
+  energies) are now removed or carry a warning.
+
+**Radicals and spin**
+- A molecule's multiplicity can be set and is saved. An impossible spin is refused, several small
+  open-shell molecules start from measured geometries, and charge and solubility methods refuse or
+  warn where they were not measured for radicals.
+
+**Results and quantum work**
+- Results keeps every method and every Quantum run, and compares them.
+- One Project table, driven by what is ticked in Properties.
+- A running ORCA optimization shows its progress and the ORCA Log is ORCA's real output.
+- A conformer can be optimized with xtb or Psi4; the goal wizard can set up and start Quantum jobs.
+- Psi4 has a one-click Windows setup.
+
+**Templates and drawing**
+- Functional-group fragments that attach to a selected or clicked atom, coordination complexes,
+  ferrocene and related sandwich compounds, polymer templates, a peptide sequence expander and a
+  template toolbar. Overlapping template drawings were redrawn.
+
+**Also new**
+- A second boiling-point method (Stein-Brown), a pH solubility profile for ampholytes, and hydrates
+  of listed solvents no longer block several property methods.
+- Fixed: C60 and other cages froze the application when IUPAC locants were on.
+- Further naming-engine cases are closed or recorded as known limits.
+
+**Know before you install**
+- Several of the features above were verified by automated tests and scripted runs of the program,
+  and only lightly by hand. Calculators carry a maturity star (full, half, empty); trust the label.
+- What works and does not work on hypervalent molecules is listed in the Scientific Limitations help page.
+- External programs (ORCA, Vina, Psi4, xtb, AiZynthFinder) are not included; set them up under
+  Settings > External tools.
+- Saving into Documents can fail with "File not found" when Windows Defender's Controlled Folder Access
+  is on. Allow `OpenChemStudio.exe` under Windows Security > Ransomware protection > Allow an app
+  through Controlled folder access.
+
+<!-- release-notes-end -->
+
+### Ketcher query-atom round-trip spike
+
+- Records whether a query `A` atom survives Ketcher `setMolecule` / `addFragment`. A homology catalog is withheld until query meaning is kept.
+
+### Named template remainder uses molblock identity
+
+- Shipped complete-molecule identity is `load_shipped` plus `molblock_for`, so coordination and polymer molblocks are in the set. Identity-verified editor-eligible CANDIDATES that are already shipped are not dumped again.
+
+### Ruthenocene and ferrocenecarboxylic acid
+
+- Ships connected haptic molblocks for ruthenocene and ferrocenecarboxylic acid. Insert still uses a combined-document load. The eight-carbon haptic threshold is unchanged.
+
+### Close WS3 P3 limitations (NL-020, 050, 080, 085, 088, 089, 106)
+- Added WS3 source and policy tests under `tests/test_namer_nl0*_ws3_*.py`, updated `adjudication.toml` diazepam `engine_name`, and marked the seven rows closed in the limitations plan.
+
+### Close NL-024 with Blue Book V3 P-58.2 ring-ketone substituent sources
+- Added `tests/test_namer_nl024_ws3_ring_ketone_substituent_sources.py` and marked NL-024 closed in the limitations plan (benzoxazine hydro-prefix vs quinazoline `1H,3H` spelling, round 80 pins).
+
+### Fixed
+
+- (release) **`release-flow.json` can be read again.** Unescaped backslashes in its tag pattern made the whole file invalid, so TokenSave Manager fell back to default settings.
+
+### User templates keep S-groups
+
+- My Templates and imported complete-molecule categories may store molfile S-groups when save/import pass an explicit permission. Shipped non-polymer catalogs still refuse them. Dummy and query atoms stay refused.
+
+### More functional-group fragments
+
+- Ships isopropyl, isobutyl, sec-butyl, p-tolyl, 3-pyridyl, 4-pyridyl, 2-naphthyl, and mesyl. Duplicate hydrogen-capped InChIKeys are allowed; uniqueness is the dummy-containing structure. Mesyl's PubChem analog is the methyl-capped dimethyl sulfone.
+
+### Click-to-attach fragments
+
+- Choosing a one-dummy fragment with a live single-atom selection still fuses immediately. On a nonempty canvas with no live selection, Insert arms click-to-attach (Escape cancels). An empty canvas cannot receive a fragment. Programmatic atom selection does not complete an armed attach.
+
+### Richer fragment fusion
+
+- One-dummy attach keeps single, double, or triple dummy–neighbour bonds and sanitizes after fuse. Two-dummy linkers have their own fuse path; there is still no linker catalog.
+
+### Fragment uniqueness is the dummy structure, not the H-cap
+
+- Shipped functional-group fragments are unique by canonical dummy-containing SMILES. Hydrogen-capped InChIKeys stay checksums; constitutional isomers that cap to the same molecule may both ship.
+
+### Shipped functional-group fragment pack
+- The Template Library now includes **Functional group fragments**: one-dummy substituents that attach at the selected atom. Complete-molecule Functional groups stay. Insert without a selection is refused.
+
+### Stein–Brown boiling point, as a second method not a Joback row
+- **Normal boiling point from Stein and Brown 1994 (85 groups), including ring tertiary nitrogen and sulfoxide.** Joback still refuses those atoms: its table is still 1987. The new calculator is Tb only, LIMITED and hidden, transcribed from a 300 dpi render of `stein1994.pdf`.
+
+### Hydrates no longer block Joback, Hansen or solubility
+- **A hydrate of a listed solvent is computed on the parent; a salt is still refused.** Solubility, Joback and Hansen stay scoped as pure-component methods because a salt is a different substance from its parent. They now drop ChEMBL's solvent list (the same `solvents.smi` GetParent uses) first, so caffeine hydrate is caffeine and the result says the solvents were left out. A salt hydrate is still a salt after the water is gone. "Compute on:" still names a component when the person picks one.
+
+### Ampholyte solubility now has a species-weighted pH profile
+- **An ampholyte with numeric pKa values gets a pH curve, a value at a chosen pH and an ICH M9 screen, instead of the intrinsic estimate alone.** The independent-site Henderson–Hasselbalch product is not used: it treats the uncharged tautomer as the undissolved form and puts a zwitterion's minimum in the wrong place. The profile is each macroscopic species' predicted S0 (the same baseline model on Dimorphite-DL's structure at a pH where that species peaks), weighted by Henderson–Hasselbalch fractions, and the ICH window is scanned because the curve is not monotone. ESOL and AqSolDB on ions remain an extrapolation, named on the result. Without pKa values the intrinsic number is still shown and the profile is withheld. A salt is still refused.
+
+### H-bond sites, locants, substructure search, IUPAC name and Lewis sites now run on hypervalent molecules
+
+- These five calculators no longer refuse ClF3, BrF3, ClF5, BrF5 and IF7. Each was checked against an answer that does not come from the calculator: the H-bond definition, formula counts, PubChem's recorded name against the IUPAC lambda rule, and Lewis lone-pair counts and role signs against ORCA Hirshfeld charges.
+- Not verified, and said so in the report: how strong a Lewis donor is, which lone pair donates, and the local naming engine (it still cannot name these molecules; the shown name is PubChem's).
+
+### Structural calculators now run on hypervalent molecules like ClF3 and IF7
+
+- Ten structural calculators (stereocentres, stereo descriptors, stereoisomers, ring systems, structural frameworks, functional groups, rotatable bonds, tautomers, resonance forms and polar surface area) no longer refuse ClF3, BrF3, ClF5, BrF5 and IF7. Each was checked against an answer worked out by hand: no ring, no rotatable bond, no stereogenic centre, one constitution, zero polar surface.
+- The Stereo Descriptors report now says "not assessed" for every atom with more than four neighbours. It used to say so only when RDKit happened to perceive a stereo element there, so IF7 read "no stereo elements" for a centre the model does not describe.
+
+### The CLI providers read a model's <function_calls> list as a tool call
+- Claude Haiku wrote its tool calls as `<function_calls>[...]</function_calls>` and then a "Tool result" of its own, so the application ran nothing and the reply claimed an approval that did not exist (5 of 5 action prompts, reply check flagged each). `_parse_cli_reply` now reads that shape like a `tool_calls` block (the earlier of the two wins, what follows is discarded). Haiku's six-question live run went from 12 of 17 to 16 of 17.
+
+### The reply check no longer reads an offer as a claim that a card is waiting
+- A reply such as "I can request this, which would create a preview card on your screen for you to approve" is what WOULD happen, not what is showing; found on the second live run of the Claude CLI. A sentence with would, could, can, might or if is no longer a waiting-approval claim. Also adds `benchmarks/visual/ai_live_claude_cli_approval.json` and records the repeat runs and the Cursor isolation re-check in the roadmap handoff and the bridge doc.
+
+### The Cursor CLI assistant defaults to a cheaper model, and live scripts exist for both CLIs
+- The Cursor provider's default model is `cursor-grok-4.6-low` instead of blank, because a blank model follows the person's own Cursor setting, which can be a Grok 4.7 or Opus-class tier that one question multiplies by several calls. The Configure dialog offers `composer-2.5`, `cursor-grok-4.6-low`, `cursor-grok-4.6-medium` and `auto`. Measured on the six-question live run: Grok 4.5 Low and `cursor-grok-4.6-low` 17/17, `composer-2.5` 16/17 (it once said it would call a tool and ended its turn). Added `benchmarks/visual/ai_live_claude_cli_reliability.json`, `ai_live_cursor_cli_reliability.json` and `ai_live_cursor_cli_approval.json` (the last passed 6/6 on real ORCA).
+
+### Hueckel on dialkyl nitroxides; charge models on held hypervalent halogens measured
+- Simple Hueckel now accepts a dialkyl nitroxide R2N-O. (TEMPO, PROXYL, diethylnitroxide) with Streitwieser's Table 3 parameters for the N and O and reports the spin density of the singly occupied orbital (also for the benzyl and allyl radicals). Measured against ORCA UKS Loewdin spin populations: the three dialkyl nitroxides of the first arm were within 0.09 on N and O, the first arm FAILED its preregistered rule on diphenylnitroxide's oxygen (0.214 off: Hueckel puts 2.5 times too much of the unpaired electron on the rings), so an aryl, vinyl or acyl nitroxide, NO, O2 and any nitroxide beside a second radical stay refused. The narrowed scope was preregistered as a second arm on four fresh nitroxides and passed (worst 0.093).
+- **Partial charges (QEq only) on ClF3, BrF3, ClF5, BrF5 and IF7.** Measured through every charge model against ORCA Hirshfeld: Gasteiger is undefined, the Bultinck and Ionescu sets have no Cl, Br, I or F parameter, and the typed models would treat the centre as an ordinary halogen. QEq answers to 0.12 to 0.22 e of Hirshfeld and 0.94 e of Loewdin, and is now offered on these structures with that stated in the result; it was not parameterised for them, so this is an observation on five molecules, not a validation (the preregistered rule passed it only because its ordinary-molecule baseline was 1.24 e off). Every other method, and the pH-dependent mode, refuses a structure of this kind. A cross-check with a second program (Psi4 MBIS and Loewdin; the first run was inconclusive because MBIS cannot use iodine's core potential, the amended run with an all-electron iodine basis gave OUTSIDE) found QEq's Cl or Br centre charge below every partition on ClF3, ClF5 and BrF5 and some fluorines less negative, so the result now calls the centre a lower bound. Xenon compounds have no QEq parameter and stay refused.
+
+### Attach a one-dummy fragment at the selected atom
+
+- Ketcher `addFragment` of `*C` still leaves the dummy. Insert of a fragment fuses it onto the selected molfile atom (`fuse_fragment`) as one undo step. User fragments are stored in `fragments.json` beside the complete-molecule library, not in `library.json`.
+
+### Pin shipped template categories to a 2D-editor toolbar
+
+- Template Library can pin a shipped category by id (stored next to the user template library). A Qt toolbar (2D Editor tab only) inserts those entries through the same `insert_template_molblock` path as the dialog.
+
+### Insert cobaltocene and nickelocene as connected haptic sandwiches
+
+- Template Library ships connected Co and Ni sandwich molblocks (C10H10Co / C10H10Ni), not PubChem ion-pair SMILES. Insert uses the same combined-document `setMolecule` path as ferrocene because `addFragment` empties the haptic graph.
+
+### Molecular dynamics refuses a structure the force field cannot describe, instead of failing with "unstable at 2 fs"
+- UFF gives the three-coordinate iodine(III) of PIDA and PhICl2 an energy of 3 to 5 x 10^9 kcal/mol, all of it on the iodine and its ligand atoms, so `molecular_dynamics` died "unstable at 2 fs" at any timestep. It now checks the starting forces and refuses with the `ELEMENT_OUTSIDE_PARAMETER_SET` limit above 10^6 kcal/mol/A; every control (IF5, PF5, PCl5, SF4, ordinary organics) has under 100 and still runs.
+
+### Ligand steric bulk refuses a five- or six-coordinate centre with no lone pair
+- `steric_analysis` took the phosphorus of PF5 as a ligand donor and reported a 206 degree cone angle for an atom whose five valence electrons are all in bonds. `find_donor` now skips a donor with five or more neighbours and no lone pair (PF5, SF6, AsF5, PCl5), so those refuse with `NO_DONOR_ATOM` like any structure without a donor. SF5- keeps its pair and stays a donor; phosphines (PMe3 stays at 117 degrees), phosphine oxides, thioethers and amines are unchanged.
+
+### Calculator census gives a hypervalent molecule the application's own geometry
+- `tools/calculator_census.py` now attaches the measured VSEPR template (the first step of `search_conformers`) to a hypervalent molecule instead of a raw embedding, which gave SF6 bonds of 1.41 to 2.48 A. Every other molecule keeps its single raw embedding, so the committed baseline is unchanged; running the whole conformer search for all of them took 23 minutes and timed out two CI shards.
+
+### Insert ferrocene templates without emptying the sandwich
+
+- Template Library ships the measured ferrocene Fe–C molblock. Insert combines the canvas in RDKit and loads it with `setMolecule`, because Ketcher `addFragment` still returns an empty molfile.
+
+### QEq now warns on hypervalent phosphorus and sulfur centres
+- QEq returns charges for PF5, PCl5, SF6 and SF4 but carries a note that its P or S charge ran 0.28 to 0.95 e above ORCA Hirshfeld (measured 2026-11-30); a warning, not a refusal.
+
+### Polymer S-group templates keep STY on Insert
+
+- Template Library ships two propane SRU/SUP drawings. Insert combines the canvas in RDKit and loads it with `setMolecule`, because Ketcher `addFragment` still drops every `M  STY` line.
+
+### An undefined Gasteiger charge is no longer shown as zero
+- **The dipole, the electrostatic potential and the ASA+/ASA- split now say they are not computed when Gasteiger has no charge for an atom, instead of treating it as zero.** RDKit's PEOE gives NaN for every atom of IF5, PF5, XeF4, XeF2 and PCl5 (and platinum complexes such as cisplatin); IF5 showed a dipole of 0.00 D where ORCA gives 2.94 D, and the split showed two zeros. The areas that need no charge are unchanged, as is everything with defined charges (SF6, SF4, ordinary molecules). QEq's overestimate of P and S centre charges (0.3 to 0.95 e against Hirshfeld) is measured and not yet guarded.
+
+### Docs match shipped Quantum compare
+
+- The Results–Properties–Quantum design no longer claims there is no product code. Help, limitations, the Dipole Moment explainer, and the docs index now distinguish Gasteiger Show shapes from a Quantum run's stored Debye and history overlay. Method combo, Fill, extra print/`--cma`, mixed vectors, and charged mixed Gasteiger-versus-QC stay parked.
+
+### Solubility now warns that ESOL runs low on a radical
+- **A structure with unpaired electrons gets a 'Baseline reliability' row first in the Solubility report, the same note in its limitations and provenance, and no ICH M9 screen.** Measured against the five stable nitroxides with a published pure-water solubility (4-substituted TEMPO, Zhou et al. 2020), ESOL came out too LOW on every one, by 0.6 to 2.6 log units (mean 1.7), more than its usual error on three of five. Whether the error belongs to the unpaired electron is not established (no closed-shell comparison was measured, and polar, very soluble compounds are where ESOL underpredicts anyway). The AqSolDB baseline, which nobody checked on a radical, gets a 'not checked' note. A warning, not a refusal: the number is still given.
+
+### GitHub MERGED is not on master
+
+- Agents opening or merging stacked follow-up PRs now have a gotcha and a working-agreement: GitHub **MERGED** means merged into the PR's **base**. After the parent squash-merges, retarget the child to `master` before Merge. Measured on #652 and #656, which showed MERGED while `origin/master` still lacked the work.
+
+### Compare charged Quantum dipoles about each run’s centre of mass
+
+- Two Quantum jobs with the same submitted charge can tabulate **Dipole (COM)** in history compare. Neutral rows still use the stored engine Debye. Charged Cartesian-origin vectors are translated about that run’s geometry; the stored `{provider}.dipole_moment` is not rewritten. A charged overlay’s label uses the same COM magnitude as Compare.
+
+### 58 template drawings no longer overlap or cross
+- The Template Library drew many bridged and polycyclic molecules (tropane and morphinan alkaloids, adamantanes, camphor and pinene terpenoids, cages, quinuclidine and similar) with atoms on top of each other or crossing bonds. `tools/curate_template_layouts.py` now picks a better drawing (a crossing-free planar layout of the ring block, CoordGen, or a projected 3D view), checks it is the same molecule by InChIKey with stereo, and stores it as the entry's `molblock`; the original SMILES are pinned in `tests/fixtures/curated_template_smiles.json`. Templates flagged only for a long, narrow chain are unchanged. The layout screen's stretched-bond limit is now 3 (was 2), since flat cage drawings stretch their outer face.
+
+### Proton-affinity held-out size set frozen
+
+- Six Hunter–Lias bases of 11 to 20 heavy atoms (guanine, camphor, benzoquinuclidine, acridine, anthracene, phenanthrene) are the held-out size panel for proton affinity, frozen before any ORCA job. The calculator and its ten-atom warning are unchanged until that arm is run.
+
+### Open this Quantum run’s dipole on this run’s geometry
+
+- A Quantum history row can offer a 3D dipole overlay from the stored `{provider}.dipole_moment` vector, drawn on that job’s submitted or optimized coordinates. Show shapes and Properties Dipole Moment stay ordinary. A charged arrow is shown only after the vector is referenced to that geometry’s centre of mass.
+
+### Charge models no longer give a radical charges they were not measured to deserve
+- **Gasteiger, EEM (Bultinck) and both Ionescu EEM methods now return no charges for a structure with unpaired electrons; QEq still does and says so.** Measured against ORCA Hirshfeld charges on nine radicals and their closed-shell parents (limit 0.05 e of extra error, fixed before the run): QEq +0.035 e passed; Gasteiger +0.073, EEM +0.084, Ionescu 6-31G* +0.062 and 6-31G** +0.127 failed. The refusal reaches the dipole, the ESP pane, the Gasteiger per-atom charges and pH charges, orbital electronegativity and the ASA+/ASA- split (the geometry-only surface areas stay). Triplet O2 drawn `O=O` and S2 are now recognised as open-shell by the NEEMP and Jiroukova refusals too.
+
+### Parse this Quantum run’s last dipole vector with origin and frame
+
+- ORCA, Psi4, and xtb still store `{provider}.dipole_moment` in Debye from the last complete dipole block. When that block’s XYZ converts cleanly, provenance also keeps `vector` (Debye), `vector_origin` (`center_of_mass` or `cartesian_origin`), and `vector_frame` (`job_cartesian`). That replaces ORCA-only `vector_debye`. A printed magnitude is kept when the vector cannot be used. Compound ORCA jobs still store no dipole.
+
+### Ketcher's Atom Properties Radical dropdown measured
+- **A radical chosen in the editor's own Atom Properties dialog now has a test**, driven with real mouse presses: Monoradical, Diradical (singlet) and Diradical (triplet) write molfile radical codes 2, 1 and 3 and the application derives multiplicity 2, 1 and 3. No behaviour change.
+
+### A molecule's spin multiplicity can be set and is kept
+- **The Quantum Chemistry panel's Multiplicity box now remembers what you set for that molecule** (saved with the project, undoable). Before, selecting a molecule reset it to what the drawing implies, so a singlet O2 or a triplet carbene had to be re-entered every time. A value equal to the drawing's own clears the setting; a value the structure's electrons cannot have is not stored (Run still refuses it with the reason), and a stored value that a later edit makes impossible is ignored. The choice also decides which methylene geometry the open-shell table builds (singlet 102.4 degrees, triplet 133.9).
+
+### An ORCA run's dipole also carries its vector
+- **`orca.dipole_moment` (the magnitude a quantum run stores) now keeps the dipole vector in Debye in its provenance** (`vector_debye`, in the input's frame), read from the same ORCA block. This is the route a ClF3, BrF3 or ClF5 dipole takes, since the registry `dipole_moment` cannot (Gasteiger is NaN on the centre atom). Measured on real ORCA 6.1.1, ClF3 B3LYP/def2-SVP: 0.984 D, along the molecule's C2 axis.
+
+### A singlet code on a lone atom survives the stored structure; Ketcher radical round-trip measured
+- A singlet O or H atom drawn in the editor lost its singlet code (RDKit writes no radical line for an atom with no bonds), so its multiplicity defaulted to a triplet; the code is now kept. The real editor was also measured: it keeps the singlet, doublet and triplet codes of a molfile and of its own radical property.
+
+### Gasteiger Dipole Moment can be compared with this-run QC Debye
+
+- The mixed ordinary-versus-Quantum allowlist has one row: Gasteiger magnitude (`dipole.magnitude`) versus `{provider}.dipole_moment` in Debye. EEM, QEq, and charged species are refused. The Δ is arithmetic and does not require identical geometry: ordinary uses that execution's coordinates; a single-point QC number uses the submitted geometry; an optimization or frequency job uses the optimized geometry.
+
+### Neutral QC dipoles, ORCA entropy, and xtb ZPE can be family compare rows
+
+- Stored `{provider}.dipole_moment` origin independence follows the charge the job was submitted with, not the drawing's formal charge. Neutral origin-independent dipoles in Debye can be compared across conformer geometries when identity and method match; charged or provenance-ambiguous runs stay off the table. ORCA entropy term and xtb zero-point energy are engine-specific `opt_freq` family rows that still need matching model and geometry.
+
+### Store this Quantum run’s dipole magnitude in Debye
+
+- ORCA, Psi4, and xtb keep `{provider}.dipole_moment` after SCF when the output prints a dipole, in Debye (Psi4 converts the last Multipole Moments magnitude from a.u.; xtb reads GFN1 `total (Debye)` and GFN2 `full` `tot (Debye)`). Missing output still completes SCF. Compound ORCA jobs (`delta_scf`, `led`, `fukui`) never store a dipole. Mixed compare stays empty and there is no Quantum family dipole row.
+
+### Compare SCF energy across conformer geometries of the same structure
+
+- Quantum history compare can tabulate SCF energy in Hartree for two jobs that share molecular identity, method, basis, charge, multiplicity, and solvent even when the submitted geometries differ. The Δ is an electronic-energy difference, not a free-energy difference. Enthalpy and Gibbs still need matching geometry. A rewrite of the same molecule UUID is not treated as the same structure.
+
+### Peptide sequence expander
+
+- Structure ▸ Peptide Sequence builds one connected atomistic L-peptide from `AEG` or `Ala-Glu-Gly` and inserts it through the existing template path. Polymer S-groups stay out of the catalog.
+
+### Compare HOMO/LUMO on optimizations and thermochemistry on frequency jobs
+
+- Quantum history compare tabulates HOMO and LUMO from `opt` and `opt_freq` as well as `sp` (still the same molecule and electronic state; method may differ). Frequency jobs also tabulate enthalpy and Gibbs free energy in Hartree when the method, state, solvent, and structure match. Entropy and zero-point energy are not family rows.
+
+### Square-planar platinum analogs in the Template Library
+
+- Ship carboplatin, oxaliplatin, and cis-[PtCl2(en)] as connected molblocks under `coordination_complexes` (dative N/O→Pt). Insert keeps all three; haptic ferrocene stays out.
+
+### Customise Run starts a Quantum job on this molecule
+
+- Goal wizard **Customise… → Run** stages then starts the chosen Quantum action on the wizard's one molecule through the Quantum Chemistry panel (prepare, cost, queue). **Apply to Properties** still only stages. All or chosen molecules still refuse; **Run recommended** still does not request Quantum.
+
+### Quantum history compare can line up shared family quantities
+
+- Results Compare of two Quantum jobs of the same calculation type can tabulate SCF energy (and ORCA HOMO/LUMO) when the family rules match. Different programs are allowed when the columns name them; a Hartree delta is not shown for unlike methods or structures. Mixed ordinary-vs-Quantum compare stays empty.
+
+### Goal wizard Quantum staging follows the wizard Run on box
+
+- A Quantum radio in Run Calculators by Goal stages from the wizard's own **Run on** box, not Properties. All or chosen molecules still refuse (not a batch Quantum path); the job still starts only on the Quantum Chemistry panel.
+
+### Compare history can offer ordinary runs and Quantum jobs together
+
+- Results **Compare with…** lists both property executions and Quantum jobs. An ordinary run against a Quantum job is refused unless an allowlisted shared quantity exists; the list ships empty, so similar names are not compared.
+
+### Settings cap for historical property runs
+
+- Results Settings can keep at most N fingerprint-mismatched property executions per molecule (0, the default, is no limit). Confirm uses a deletion preview so raising a cap never asks and 0→a positive number can. Quantum jobs, the result cache, and current-input repeats are not limited here.
+
+### Optimize a conformer with xtb or Psi4 from the 3D viewer and Generate Conformers, and "ORCA optimize" now really selects ORCA
+- The 3D viewer has an **Other engine** menu beside ORCA optimize: Optimize with xtb or Psi4. An engine that is not set up is listed greyed with the reason. Like ORCA optimize it only sets the Quantum Chemistry panel up; Run is still pressed there.
+- The Generate Conformers window offers a choice of engine for "Also optimize the lowest-energy conformer" when two or more are set up, names what each would run with, and the choice travels with the generated set.
+- Fixed: ORCA optimize (the viewer button and Tools > ORCA Geometry Optimization) did not select ORCA, so with xtb or Psi4 chosen in the panel the job ran there under an ORCA label. The panel's status line now names the engine.
+
+### Added
+- (release) **`release-flow.json` and `docs/RELEASE_CHECKLIST.md`, so TokenSave Manager's Release Wizard can check and tag a release.** The file names the project's own check scripts, the three files a release must carry and the tag message; the checklist is the by-hand installer list (install-folder page, Make New Folder, Start menu, repair/uninstall prompts, project-file double-click, Save/Save As, Controlled Folder Access) the Wizard shows and remembers per tag. No workflow or build change; the Wizard only reads, plans and, on a click, runs the tag commands, and never publishes. (`release-flow.json`, `docs/RELEASE_CHECKLIST.md`, `docs/RELEASING.md`, `docs/RELEASE_CONTENTS.md`)
+
+### A running ORCA geometry optimization now shows its progress, and the ORCA Log is ORCA's real output
+- The Quantum Chemistry panel shows the cycle, energy, energy change and the convergence criteria still unmet while an ORCA optimization runs, and says how often ORCA rebuilt its optimizer.
+- The ORCA Log used to be the last line of each output chunk, a random sample that never showed cycle headers or convergence tables; it is now the complete output. Status text (elapsed time, progress) moved to a line above the log, and a failure's reason is still written to the log.
+- Fixed a latent crash-in-waiting in the menu bar: Theme and the Stereo Group Labels, Electron Display and Atom Numbers submenus were held only by a local variable, so a garbage collection at the wrong moment removed them and their entries. They are now held on the window.
+- New button Stop and keep geometry: it stops a running ORCA optimization like Cancel but keeps the geometry it had reached as a conformer labelled ORCA partial geometry, NOT converged (with its cycle). It is never treated as a finished optimization, has no energy, and is not the geometry later calculations prefer. If no sound geometry can be read, nothing is kept.
+- The progress readout adds a slow-progress note (tiny energy change over 10 cycles, a criterion still unmet, ORCA rebuilding its optimizer in at least half the cycles) and the ORCA Log keeps at most 100,000 lines.
+- Fixed: a kept partial geometry was labelled `energy n/a` in the 3D viewer; it now says ORCA partial geometry, NOT converged (with its cycle), and the readout counts `1 time`, not `1 times`.
+
+### Buckminsterfullerene template draws as a Schlegel diagram
+- The Template Library's C60 is now a hand-curated 2D molblock (one pentagon in the centre, the cage flattened outward, no crossing bonds) instead of RDKit's tangled layout (34 crossing bonds, overlapping atoms). Identity is unchanged (same InChIKey). A new `tools/template_layout_check.py` screens every shipped template for overlapping atoms, stretched bonds, crossing bonds and extreme aspect ratio, and `tools/make_c60_schlegel.py` regenerates the C60 drawing.
+
+### Fixed: C60 and other cages froze the application when IUPAC locants were on
+- The vendored naming engine's von Baeyer decomposition searched combinatorially on a fullerene (no return in 40 s) on the UI thread. It now has step budgets (counts, not clocks) and returns "no derived numbering" in about 2 s. Covered by `tests/test_vb_decompose_budget.py`.
+
+### Run all methods on Partial Charge (3D)
+
+- Partial Charge (3D) settings can run every declared charge model in sequence on one captured molecule. Ordinary OK, Run selected, and Fill table still run one method; a family queue does not expand from a tick or a project plan.
+
+### Results history is honest about failures, always-on rows, and compare
+
+- Failed ordinary calculator runs are kept as property executions even when the cache already holds the same slot. Always-on descriptors stay current-value rows. Deleting a Quantum job withdraws the cache numbers it projected (`source_run_id`, not a wider cache key). Compatible non-NMR history compare is a named-value table; NMR stays per-atom. Opening an older file does not invent execution ids.
+
+### Results keeps every method and Quantum run
+
+- Ordinary calculator clicks are stored as property executions (method/model and parameters, a new id on every Run) beside the existing cache, not by widening the cache key. Results lists those executions and Quantum `run_id`s, groups methods so they collapse, labels rows whose structure no longer matches as historical, and offers delete and compare that refuse incompatible pairs. Goal-wizard Quantum staging reads the wizard's own Run-on box.
+
+### Help matches the Project table and Quantum staging
+
+- The user guide no longer describes a separate Batch panel or "Results > Project table" as the place a goal run lands. `help:batch` is titled Project table: Properties owns ticks and Fill table consumes that plan. Running by goal distinguishes Apply to Properties from Run, and Quantum radios as staging. Results says what the ordinary cache actually keeps. The design for a later Results hub over cache, property-execution history, and Quantum runs is `docs/RESULTS_PROPERTIES_QUANTUM_DESIGN.md`.
+
+### Session notes convention for PR drafts
+- Add `docs/session-notes/` with per-PR folders for PR bodies, commit drafts, and probe scripts; document the workflow and link from the PR-body feedback doc.
+
+### Session notes and fork #101 vendoring row
+- Record fork merge xaerogonzo/open-iupac-namer#101 in `VENDORING.md`.
+- Commit WS3/NL-012 session notes (PR bodies, commit drafts, OPSIN probes) under `docs/session-notes/2026-11-16-naming-ws3-nl012/`.
+
+### NL-012 spiro diketones: OPSIN-readable ``-2',4(3H)-dione``
+- Vendor: on spiro parents whose two ring ketones cite mixed primed and unprimed locants, cite the unprimed lactam as ``(3H)`` on the merged diketone suffix (rounds 84–85 pteridinone pairs; measured with OPSIN).
+
+### Naming: programme pins for NL-066, NL-096, NL-104, and spiro joints post–round 84
+- Add four programme test files pinning retained-registry backlog counts (293 entries, 171 UNKNOWN), OPSIN vocabulary file sizes (705 + 821), round-14 residue exemplars with cluster residuals, and round 84/85 spiro joint fixes plus the KEPT saturated lactam ketone without `(1H)`.
+
+### WS5/WS3: close NL-056..NL-064 carried programme rows
+- Re-measured exemplars (`tests/test_namer_nl056_nl064_programme.py`, `tests/test_namer_nl057_ws3_opsin_unreadable_programme.py`); NL-064 P-14.5.4 pentyl tie and mixed-anion esters noted as residual.
+
+### WS5 P2: close NL-051..NL-055 (carried ion rows)
+- Re-measured exemplars from naming rounds 41–54 (`tests/test_namer_nl051_nl055_ws5_carried_ions_programme.py`); residual NL-051 (e)(f) and curated ring-cation backlog noted in the plan.
+
+### D-086b/c OPEN xfail housekeeping
+- Sync von Baeyer strings in `test_namer_known_defects.py` `OPEN` with NL-030/031 pins; assert book fusion PINs are not emitted in `test_namer_nl030_nl031_ws4_fusion_vonbaeyer.py`.
+
+### WS5 P3: close NL-025 and NL-026
+- Programme pins for round-84 spiro ketone `(1H)` policy and round-81 exocyclic adenine naming (`tests/test_namer_nl025_nl026_ws5_spiro_ketone_and_purine_pins.py`).
+
+### WS5 P3: close NL-032..NL-042 (round-5 known defects)
+- Engine pins for eleven round-5 `OPEN` rows (`tests/test_namer_nl032_nl042_ws5_known_defect_pins.py`); `OPEN` xfails in `test_namer_known_defects.py` stay until book PINs are reached. D-088h and D-130 “today” strings synced in that table.
+
+### Quantum goal actions stage on the QC panel
+- Spectra Customise can stage one ab initio NMR, ORCA IR, or xtb frequency job on Quantum Chemistry; Run there starts it. These are not `GoalRun.calculator_ids` or Fill table rows.
+
+### One Project table, owned by Properties ticks
+- Fill table and Run selected share Properties' ExecutionPlan; the Batch dock is the one table (Analyze, title Project table); Results no longer builds a second ProjectTableView.
+
+### Shift+click on the rail fills a tab group you already made
+- Shift+click (or Open beside) now tabifies into a visible user-made tab group in the same dock area, and Unlock of a tabbed panel actually returns that panel to the rail-managed column.
+
+### Properties: Expand all and Collapse all
+- The Properties panel now has **Expand all** and **Collapse all**, wrapping under Find so a narrow dock still leaves Find usable. They open or fold every category and workflow section currently in the panel, including ones added after the buttons were built, and they do not run calculators or change ticks.
+
+### Small open-shell molecules get measured 3D geometries
+- Triplet O2, NO, OH, SO, S2, Se2, CH3, NH2 and CH2 (singlet and triplet, by the drawing's multiplicity) are now built from published geometries instead of distance geometry and a force field, which put O2 at 1.316 or 1.151 A and NO at 1.424 A against 1.208 and 1.151 measured. The conformer has no energy, is labelled an experimental geometry, and names its source; ORCA still refines it. Other radicals are unchanged.
+
+### A nitroxide nitrogen is no longer counted as a basic amine
+- TEMPO and other nitroxides had their nitrogen counted as a basic centre by LogD (0.96 against a LogP of 2.38 at pH 7.4), as a hydrogen-bond acceptor, and as the donor atom of the ligand cone-angle calculator. The measured pKa of the protonated radical is about -5.5 to -6.2 and protonation is on oxygen, so none of the three applies. Real amines, hydroxylamines and nitroso nitrogens are unchanged.
+
+### Open-shell literature registered; triplet ground states cited
+- Fifteen papers and books on nitroxide basicity, small open-shell geometries, methylene and spin contamination are registered with what was read from each; the O2, SO and S2 triplet ground states are now cited to Huber and Herzberg. Documentation only.
+
+### Naming: NL-071 refusal and NL-030/031 von Baeyer pins
+- `NL-071`: `C=[N+]=C` stays a positive-charge refusal (`tests/test_namer_nl071_ws5_diazo_azaallenium_refusal.py`).
+- `NL-030` / `NL-031`: D-086b/c von Baeyer names pinned with OPSIN read-back when Java is present (`tests/test_namer_nl030_nl031_ws4_fusion_vonbaeyer.py`).
+
+### WS4 P3: close NL-092 and NL-093 fusion policy
+- Fusion/multiparent behaviour pinned with OPSIN read-back when Java is present (`tests/test_namer_nl092_nl093_ws4_fusion_policy.py`): multiparent names where built, von Baeyer fallbacks, retained helicene/hydro phenanthrene, three-parent refusal unchanged.
+
+### WS5 P3: close NL-082..084, NL-091, and NL-094
+- Engine pins with OPSIN read-back when Java is present (`tests/test_namer_nl082_nl094_ws5_nonpreferred_pins.py`); dimethylcarbodiimide `engine_name` in `adjudication.toml` updated to `bis(methylimino)methane`.
+
+### WS5 P3: close batch A (NL-078..087) and batch D (NL-105)
+- Seven non-preferred engine pins with OPSIN read-back when Java is present (`tests/test_namer_nl078_nl087_ws5_nonpreferred_pins.py`).
+- Six adjudication rows pinned on current `engine_name` without moving `fix_status` to FIXED (`tests/test_namer_nl105_ws5_adjudication_pins.py`); `h4cid4750` spelling updated in `adjudication.toml`.
+
+### WS5 P3: close NL-072..NL-076 as non-preferred round-trip pins
+- Nine structures pinned with OPSIN read-back when Java is present; programme records engine spellings the Blue Book does not prefer (`tests/test_namer_nl072_nl076_ws5_nonpreferred_pins.py`).
+
+### Geometry analysis now runs on ClF3, BrF3 and ClF5
+- The radii and the projection shadow (areas, enclosing-circle radii, sizes) are computed for held hypervalent structures, checked against an independent raster and circle fit (within 0.2% on areas and radii, 0.4% on sizes). No force field energy is computed for them, and the conformer and relaxation options that need one are refused with the hypervalent limit instead of raising an unhandled valence error.
+
+### NL-002: validator limit closed with partial oracle
+- WS1 pins for `9-chlorobicyclo[3.3.1]nonan-1-ol`: flat name, distinct pre-validation names, CIP-suite P-93.5.2 descriptor agreement, and RDKit check on cited centres (`tests/test_namer_nl002_ws1_partial_oracle.py`). No exact Blue Book PIN on that skeleton; residual risk documented in `docs/NAMING_LIMITATIONS_PLAN.md`.
+
+### Coordination complexes in the Template Library
+
+- Ship cisplatin and transplatin as connected square-planar molblocks (dative N→Pt, cis/trans in the 2D layout) under `coordination_complexes`. Insert keeps both; haptic ferrocene stays out because Insert returns an empty molfile.
+
+### Ketcher coordination round-trip probe
+
+- Measure connected coordination drawings on the vendored Ketcher bundle: `setMolecule` then `getMolfile` keeps cis-platin (dative N→Pt, cis Cl–Pt–Cl) and haptic ferrocene; `addFragment` (Template Library insert) keeps cisplatin the same way and returns an empty molfile for ferrocene. Haptic metallocenes stay out until insert preserves them.
+
+### A drawn singlet carbene keeps its multiplicity
+- RDKit rewrote a singlet carbene (`M  RAD  1`) as a triplet in the stored structure. The stored molfile now keeps the singlet code, so the drawing's multiplicity survives undo, redo and the project file (no format change), the Quantum panel defaults to it, and a drawn singlet run at multiplicity 1 gets no closed-shell warning. Identity (SMILES, InChI) is unchanged.
+
+### Open-shell molecules: spin default, impossible-spin refusal, and no more closed-shell answers for radicals
+- The Quantum Chemistry panel now sets the multiplicity from the selected drawing (unpaired electrons plus one), as it already did the charge. It stayed at 1, and real ORCA ran triplet O2 at multiplicity 1 without a message, 39.7 kcal/mol above the triplet. A closed-shell drawing such as `O=O` still gives 1.
+- A charge and multiplicity the electrons cannot have (a methyl radical or NO at multiplicity 1, which ORCA refuses after queueing) is refused before the job is queued, and a multiplicity that does not match the drawn radicals is noted on the run.
+- Joback and Hansen refuse a structure with unpaired electrons (`OPEN_SHELL`): ethyl radical had been given a vinyl CH2 group and benzyl radical ethylbenzene's CH2. Hueckel now includes a carbon radical centre as a pi centre (benzyl 8.72 beta, allyl 2.83, the textbook values) and refuses other radical atoms; it had dropped the benzyl carbon.
+- Measurements, the shared-cause question against the hypervalent work and the proposed packages: `docs/OPEN_SHELL_AND_HYPERVALENT_COVERAGE_DESIGN.md`.
+- O2, SO and S2 drawn closed-shell now default to multiplicity 3 (real ORCA: the triplet is 24 to 40 kcal/mol lower), ORCA results carry `<S**2>` for unrestricted runs, and Psi4 refuses an impossible electron count before running.
+
+### Naming: tautomer note vs stereo hydrogens
+- The user guide, architecture, and naming notes now say when Identity's tautomer note is real (metformin) and when it was a drawing with explicit stereo H (#611).
+
+### Template library draft checker
+
+- Add a ChatGPT prompt and a checker that scores isomeric-SMILES drafts (parse, stereo-in-name, InChIKey duplicates) so the catalog can grow without name-searching PubChem.
+
+### Template library named remainder
+
+- Ship the remaining identity-verified complete molecules from the research inventory: fused and bridged polycycles, the leftover crown ethers, (1R,4R)-camphor, and beta-carotene. Grow the catalog to about 2000 named complete molecules from isomeric SMILES (solvents, reagents, functional-group examples, heterocycles, terpenes, fatty acids, cofactors, nucleotides, named drugs), checked by parse, stereo-in-name, and InChIKey duplicate. Adipic acid is the C6 diacid (the previous SMILES was pimelic). cis- and trans-Decalin and `(+)-Camphene` are shipped with stereo.
+
+### Drive: registry Inspector walk, Markush, ORCA panel, NMR oversized 2D
+- `inspect_walk` opens the Calculator Inspector on every in-process per-atom calculator and logs sidecar/ORCA ids as skip of Inspector ``compute``. `calculator_walk` `group=sidecar` starts pkasolver and ADMET asynchronously. Markush is dumped from Results. ORCA on water at HF STO-3G runs opt, single point, NMR, Fukui and delta-SCF (not PA/BDE/tautomer/LED). NMR dumps `2d_oversized` from splitter share.
+
+### Ketcher S-group round-trip probe
+
+- Measure polymer S-groups on the vendored Ketcher bundle: `setMolecule` then `getMolfile` keeps SRU and SUP; `addFragment` (Template Library insert) drops every `M  STY` line. Polymer templates stay out until insert preserves them.
+
+### Document CIP suite + close NL-023 with Blue Book V3 sources
+- Added `benchmarks/naming/CIP_VALIDATION_SUITE.md`, `BLUEBOOK_V3.md`, and `tools/naming_cip_suite_probe.py`; closed NL-023 in the limitations plan with WS3 source pins (`tests/test_namer_nl023_ws3_cation_ester_sources.py`).
+
+### Naming: explicit stereo hydrogens are not a tautomer
+- A drawing with explicit H on stereo carbons (the 2D editor's wedges to hydrogen) no longer gets the "different tautomer" note: the name still round-trips; OPSIN just omits those extra H atoms. Real tautomer pairs such as metformin still show the note.
+
+### Docs match Psi4 and xtb Set Up
+
+- Notes, the agent map, and the tab comments no longer say Psi4 or xtb are locate-only. USER_GUIDE already described Set Up; this catches the leftover comments that still claimed there was none.
+
+### Template library nested categories
+
+- Nest Template Library catalogs under headings (Scaffolds, Building blocks, Laboratory, Natural products, Elements, Mine). Selecting a heading lists every child; each molecule still has one category.
+
+### Psi4 Set Up downloads the pinned Windows installer
+
+- On Windows, External Tools > Psi4 offers Set Up Automatically: it fetches the Psi4conda 1.11 installer from the project's Georgia Tech host (URL, size and SHA-256 pinned after a live hash), silent-installs it into the app's tools folder, and points the path at `Scripts\psi4.exe`. Test still runs the two-atom job.
+
+### Template library stereo review 2
+
+- Ship remaining named identities with reviewed stereo, including morphine-class alkaloids, tropanes (atropine as the racemate with default tropane C3 wedges, plus hyoscyamine and scopolamine), extra vitamers, cofactors, and cholesterol. Insert writes up/down bonds for specified stereo.
+
+### Compare's Show as tabs keeps a usable reader
+- Moving the side-by-side readers into tabs left every page painted at once (titles stacked, a near-blank or overlaid window). Panes are hidden before they are reparented, splitter size limits are cleared, and a driven run presses the real layout button and asserts that only the current tab is visible at a usable height.
+
+### Template library second promotion
+
+- Expand the Template Library with alkaloids (including protoalkaloids), nucleic acids, flavonoids, vitamins, allotropes, and reactive species. Singlet and triplet oxygen are two Lewis drawings of O2, not a PubChem name-search hit.
+
+### Results stay put, and a second ORCA job is refused
+
+- Renaming a molecule, or moving it on the canvas without changing the chemistry, no longer clears calculator results or marks them stale. A repeated copy of a result that is already saved no longer marks the project unsaved.
+- Compare fills its columns from saved results, and Open in Calculator Inspector opens the molecule whose pane you clicked.
+- pH charts use their own names. Results can expand or collapse all sections. New Molecule is on the Project Explorer menu.
+- Run recommended for Identity, Charge, and Shape includes the isotope envelope, oxidation states, intramolecular contacts, and the dihedral table.
+- Only one ORCA job runs at a time, and the status bar names it. xtb can be downloaded from its stable Windows release. Psi4's Get button opens the v1.11 install page.
+
+### Documented what works and what does not on hypervalent molecules
+- README and `docs/SCIENTIFIC_LIMITATIONS.md` now say which calculators run on structures RDKit refuses (eight, plus ORCA), why the rest decline, and what is known to be weaker on the ones RDKit accepts; documentation only, no behaviour change.
+
+### Hypervalent: aryl-IF2 and aryl-IF4 cores, PCl3F2 and TeF7- from their sources, aryl-SF5 from the CIFs
+- A drawn ArIF2 (p-tolyl, phenyl and the like) and an ArIF4 now get a measured T-shaped or square-pyramidal core (nine free ArIF2 molecules in four crystals; one ArIF4), grown with its aryl group by the hybrid builder; an alkyl-IF2 takes the same lengths as a labelled estimate.
+- PCl3F2 is now a measured geometry (gas electron diffraction, Macho 1986) instead of an estimate; TeF7- uses its labelled crystal (ROLSOA) instead of the mean of an ambiguous printed table; the aryl-SF5 core uses the means of the nine deposited crystals instead of midpoints of the printed ranges (the equatorial S-F falls from 1.595 to 1.586 A).
+- The ArIF2 core is now the mean of twelve molecules in six crystals and the ArIF4 core the mean of four molecules in three (adding PhIF4, C6F5IF4, C6F5IF2 and an o-fluorophenyl-IF2), so each rests on more than one compound.
+
+### IF3, ClF4+, IF4-, BrF4-, IF2- and AsF4- get their measured 3D geometry
+- **A drawn IF3 is built as the planar T of the crystal** (I-F 198.3 and 187.2 pm, F-I-F 160.3 and 80.2 degrees) instead of the trigonal planar shape RDKit embeds, and **ClF4+ as the seesaw of its SbF6- salt** (Cl-F 1.617 and 1.530 A, 173.9 and 103.1 degrees), the first cation. Both are crystals and say so; the bridging contacts to neighbours are omitted. Real ORCA B3LYP/def2-SVPD keeps both shapes.
+- **IF4-, BrF4-, IF2- and AsF4- are built from their crystal structures too** (IF4- I-F 200.7 pm square planar, BrF4- Br-F 1.89 A square planar, IF2- 207.9 pm linear, AsF4- a seesaw). IF5(2-) stays unsupported: its only lengths are calculated.
+- **A trigonal pyramid template** (three bonds and a lone pair) was added with **XeO3** (crystal mean Xe-O 1.76 A, 103 degrees) and **BrO2F** (one averaged Br-(O,F) distance of 167.4 pm for all three ligands, because the crystal's oxygen and fluorine are disordered; the row says so).
+- **SbCl5** (gas electron diffraction, axial 2.338 and equatorial 2.277 A) and **PCl2F3** (chlorines equatorial, P-F 1.593 and 1.546, P-Cl 2.004 A) are built too; antimony joins the hypervalent rule table. **XeF6** is built as a labelled MODEL (a C3v distorted octahedron, Bartell and Gavin's Model C: three Xe-F 1.912 and three 1.862 A): the molecule has no single measured geometry, and a quantum optimisation at the B3LYP/def2-SVP level relaxes it to a regular octahedron, so it is a starting point only. **BrO2F** now has separate Br=O (1.60) and Br-F (1.80 A) lengths and its O-Br-O (107.4) and O-Br-F (100) angles from the 2019 adduct crystal (Supporting Information, Table S4).
+- **Every geometry now says how well its numbers are known** (`measured`, `model`, `calculated` or `estimated`) in the conformer's note, and three more species are built: **TeF7-** (crystal, with the paper's ambiguous table said), **IF5(2-)** (a published calculation, labelled calculated) and **PCl3F2** (lengths transferred from the measured PCl2F3, labelled estimated). XeF6 is marked a model and ClF5 estimated.
+- **A hypervalent centre with organic or hydrogen groups now gets its measured core with the groups grown on it** (a new `chem/vsepr_graft.py`): triphenyldifluorophosphorane (two crystals), (CH3)2PF3 and CH3PF4 (gas electron diffraction) and PH3F2 (rotation-vibration spectra) are built with every hydrogen, several conformers and the core exactly as measured; another carbon ligand than the measured kind is labelled an estimate. **Cores for the most-drawn reagents are in too**: PhI(OAc)2 (two crystals), PhICl2 (a 100 K crystal) and aryl-SF5 (nine crystals, at the midpoints of the published ranges), each measured only for the kind of ligand that was measured and an estimate otherwise.
+
+### The regulatory screen refuses a structure it cannot read instead of saying "no matches"
+- **`RegulatoryEngine.screen` now raises `UnscreenableStructureError` for a structure RDKit cannot sanitise, and the Regulatory Screen calculator turns it into a stated limit (`HYPERVALENT_UNSUPPORTED`).** Before, a held ClF3, BrF3 or ClF5 handed to the engine or the calculator function answered "No matches in the 5 rulesets consulted", a silent false negative. The application's own route already refused such a structure; this closes the other ways in.
+- **The synthesis gate and a route's node screen already failed closed** (unscreened) and are now tested to. Structures RDKit accepts, including SF6, PF5, XeF2 and perchlorate, are screened exactly as before.
+
+### Topology analysis now runs on a drawn ClF3, BrF3 or ClF5
+- **Topology analysis, atom eccentricity and atom distance degree are allowed on a held hypervalent structure.** They are arithmetic on the heavy-atom graph, and were refused only because topology analysis counted a chiral centre on five- and six-coordinate atoms (fixed in the stereocentre work). Checked against a breadth-first search and the textbook definition of each index (Wiener, hyper-Wiener, Harary, Platt, Randic, Balaban with bond-order distances, Szeged, Wiener polarity, cyclomatic number) on eight held structures, including ones with a ring, an aromatic ring and a stereocentre.
+- **Still refused on a held structure, measured wrong or meaningless:** geometry analysis, surface analysis, the dipole moment (0.00 for a T-shaped ClF3), polarizability, logD, solubility, the CNS score and the regulatory screen.
+
+### Polarizability warns for over-coordinated centres: SF6 and SeF6 were measured 21% and 23% low
+- **The additive polarizability now carries a warning when a centre has five or more neighbours**, with the measured errors: against the CRC Handbook's values SF6 came out 21% low, SeF6 23% low and PF5 8% low, far outside the stated 2% on solvents and 8% on the CRC set. A xenon atom, or a halogen with more than one neighbour, is called unvalidated because the data holds no such molecule.
+- **Nothing changes for sulfones, sulfates, phosphates, sulfoxides or perchlorate** (mean absolute error 8.8% on the 20 the CRC and solvent data hold, near the CRC set's stated 8%), and no number moves; only the wording of the result for the affected molecules.
+
+### Geometry no longer shows a DREIDING energy for SF6, PF5, SF4, IF5, perchlorate and similar over-coordinated centres
+- **DREIDING refuses to type a centre that has more neighbours than its type allows**, so the Geometry report leaves the DREIDING energy empty instead of showing a number that means nothing. Measured before: SF6 typed `S_3` gave 708 kcal/mol, PF5 163, SF4 394, IF5 as a one-bond halogen 1053, a perchlorate chlorine 404, phenyl-SF5 623 and phenyl-iodine diacetate 256.
+- **The limit comes from the atom's own electrons for sp3 centres** (neutral C 4, N 3, P 3, O and S 2; N+, P+ 4, S+ 3, B- 4), one bond for a monovalent halogen, three for sp2 and resonant centres. Ammonium, phosphonium, sulfonium, borate, silane, thiols, amides, benzene, iodobenzene and PPh3 keep their types. The MMFF94 and UFF energies are unchanged.
+
+### SF6, PF5, PCl5, IF5, Ar-SF5 and CH3-PF4 are no longer reported as having a chiral centre
+- **Topology analysis said "Chiral center count: 1" and the stereo descriptors "1 stereo element(s), 1 undefined" for these**, because RDKit applies its tetrahedral model to centres with five or six neighbours. Only centres with three or four neighbours are counted now; a higher coordination is reported as "not assessed" (a chiral octahedral complex can be stereogenic, so it is not called achiral either).
+- **The always-on stereocentre count and the stereocentre calculators already said 0 and are unchanged**, as are CHFClBr, sulfoxides, sulfoximines, phosphines, ammonium centres and double bonds. The rule is `chem/stereo_elements.py`.
+
+### No NaN or infinity is published as a result: PF5, xenon and iodine(III) no longer show Gasteiger charges that were NaN
+- **A calculator, descriptor or per-atom dataset whose number is NaN or infinite is now refused as the method's limit (`ELEMENT_OUTSIDE_PARAMETER_SET`)**, naming the elements where it can, instead of being shown. Measured before: Gasteiger charges were NaN for PF5, PCl5, IF5, XeF2, XeF4, phenyl-iodine diacetate and CH3-PF4, in Properties and in the per-atom data.
+- **A per-atom set with one bad atom is refused whole** (charges with a hole do not sum to the structure's charge); the other descriptors of the same molecule are unaffected, and sulfate, DMSO, perchlorate, phosphate, ethanol, benzene, SF6 and SF4 publish what they did. The guard is `domain/finite_guard.py`, applied in `DescriptorService`.
+
+### Hypervalent geometries: SeF6, TeCl4 and five oxyfluorides added, PCl5 moved to its primary paper
+- **A drawn SeF6 and TeCl4 now get their measured 3D geometry** (SeF6 octahedral, Se-F 1.685 A; TeCl4 seesaw, 2.430 and 2.298 A, 175.9 and 103.0 degrees), and PCl5 cites Adams and Bartell 1971 instead of a compilation. Tellurium joins the hypervalent rule table.
+- **ClF3O, XeOF4, XeO2F2, SOF4 and SF5Cl are built from the published structures** (electron diffraction, microwave or, for XeO2F2, a neutron crystal), instead of the wrong shape RDKit embeds. The builder now takes molecules with two kinds of ligand and with a double bond to oxygen, and ClF3O (which RDKit refuses) is held like ClF3.
+- **An oxo molecule with no recorded geometry is untouched**: sulfuric acid, perchlorate, XeO3 and XeO4 still take the ordinary path.
+
+### ORCA runs on a drawn ClF3 (and BrF3): the VSEPR start is optimized and kept
+- **An ORCA optimization or single point now starts from a held hypervalent geometry.** ORCA needs atoms, charge and coordinates, so the run path reads the stored conformer through the opt-in parse (descriptors still refuse the structure). The panel's run display, the source-atom map and the charge default use it too, and the Tautomers button says the structure is outside its scope instead of raising.
+- **Measured on a real ORCA 6.1.1, B3LYP/def2-SVP, from the VSEPR geometry:** F-Cl-F 87.2, 87.2 and 174.3 degrees, Cl-F 1.654 (equatorial) and 1.740 Angstrom (axial). The T-shape holds; the lengths are longer than the gas-phase 1.597 and 1.697 A, as a small basis gives. `tests/test_hypervalent_orca.py` checks the written input (atom order, charge, multiplicity, Angstrom, no hydrogen) without ORCA and runs the optimization when `OPENCHEM_ORCA_EXE` names one.
+- **Found by driving the real window:** after redrawing ethanol as ClF3 the Properties header still read "C2H6O Molecule" (the header is the substance analysis, which a hypervalent structure refuses, so nothing replaced it). It now keeps only the molecule's name. The 3D builder also tilts every geometry by a fixed rotation, because the default camera looked straight down the axis ClF3 lay along (it drew as a line) and XeF2 would have drawn as a dot; no length or angle changes. `benchmarks/visual/hypervalent_3d.json` (PASS) draws seven hypervalent molecules through `canvas_edit`.
+
+### A drawn ClF3 (BrF3, ClF5) is now the molecule; calculators say why they have nothing for it
+- **Drawing chlorine trifluoride makes the molecule ClF3**: the editor, undo and redo, duplicate, "use this conformer in 2D", the conformer service and the ORCA panel's charge default hold structures OpenChem's hypervalent table accepts and RDKit cannot sanitise. Conformer generation gives the T-shape (F-Cl-F 87.45 and 174.9 degrees), labelled as an unoptimised VSEPR geometry.
+- **Everything that needs an RDKit molecule refuses, once, at the shared input step**, with the new limit code `HYPERVALENT_UNSUPPORTED` (kind LIMIT): a calculator result says "Not available for this hypervalent structure", and the always-on properties report the same sentence, with no traceback in the log. Measured on ClF3 first: Gasteiger charges came out NaN and Crippen logP and TPSA returned numbers that mean nothing, which is why nothing is allowed through by default. Five always-on properties are plain arithmetic on the atoms and stay available on ClF3 (molecular weight 92.447, exact mass 91.964, formula ClF3, formal charge, heavy-atom count); everything else is refused. An IF3-style structure with no measured geometry now fails conformer generation with a stated reason and a warning, not a traceback.
+- A real-window test (`tests/test_hypervalent_window.py`) holds the molecule to this, and fails on an exception inside a Qt slot as well as on a logged error, because the first version of the change had one in the ORCA panel that logging alone did not show.
+
+### Hypervalent molecules get a VSEPR geometry in conformer generation, labelled as unoptimised
+- **XeF2, XeF4, SF4, SF6, PF5 (and ClF3 / BrF3 when a structure can be held) are built from the VSEPR template instead of embedded.** Embedding gave XeF2 bent at 112 degrees and SF6 with 42 degree angles. The geometry is one deterministic conformer with an unknown energy; `converged` still means "reached a minimum" and is not raised by it, and the new `unoptimised` count says what it is.
+- **It is labelled honestly.** Its method is `vsepr_template` (not `rdkit+MMFF94/UFF`), the provenance records `force_field: null`, `geometry_method` and `conformers_unoptimised`, the status line says "idealised ... VSEPR geometry ..., not optimised", and a conformer chooser reads "idealised VSEPR geometry, not optimised". ORCA optimize is what refines it.
+- **A hypervalent structure with no recorded measured geometry (IF3, IF5, mixed ligands, PCl5) now fails with a stated reason instead of returning a wrong shape.** Ordinary molecules, sulfate and perchlorate included, take the unchanged search.
+- ClF3 and BrF3 reach this path now that the window holds them (see the calculator-refusal entry).
+
+### A VSEPR starting-geometry builder for hypervalent molecules (not wired in yet)
+- **`chem/vsepr_geometry.py` builds coordinates for ClF3 and BrF3 (T-shaped), XeF2 (linear), XeF4 (square planar), SF4 (seesaw), SF6 (octahedral) and PF5 (trigonal bipyramidal)** from the molecule's graph (one centre, terminal single bonds, no charge; lone pairs from the electron count) and published bond lengths and angles, each read from NIST's CCCBDB experimental-geometry table and recorded with its original source. The result is an idealised starting geometry: no energy, not optimised.
+- It reports three outcomes apart: built, hypervalent but unsupported (no measured geometry recorded, mixed ligands, no template; the caller must not fall back to embedding, which gives a wrong shape), and not applicable (everything else, left to the normal conformer path). Nothing is estimated from radii. ClF5, IF3, IF5, IF7 and XeF6 are deliberately not covered yet.
+- Nothing calls it yet; the conformer pipeline uses it in the next step.
+
+### AsF5, SeF4, PCl5 and the anions ClF4- and XeF5- get a VSEPR geometry; a drawn XeF5- is no longer rejected
+- **Five more starting geometries from the papers** (Clippard and Bartell 1970 for AsF5, Bowater, Brown and Burden 1968 for SeF4, Scheibe et al. 2020 for ClF4-, Christe et al. 1991 for XeF5-; PCl5 from NIST CCCBDB). The builder now accepts a formal charge on the centre (the lone pairs follow the outer shell less the charge), has a pentagonal planar template for XeF5-, and keys each reference by charge. The two anions are CRYSTAL structures and say so.
+- **A drawn XeF5- was rejected as invalid.** RDKit refuses it, but the acceptance test compared the atom's effective valence with RDKit's list and xenon's list already holds six. The test now asks whether RDKit actually refuses the atom and the hypervalent table allows it (and leaves anything RDKit sanitises, perchlorate included, alone). Arsenic and selenium join the table, since a paper was read for each.
+- Real ORCA B3LYP/def2-SVP (def2-SVPD, charge -1 for the anions) keeps every new shape: SeF4 100.0 and 170.2 degrees against 100.55 and 169.20 measured; ClF4- stays square planar and XeF5- a regular planar pentagon (`tests/test_hypervalent_orca.py`). XeOF4, SOF4 and SF5Cl are read or located and not shipped: they need per-ligand lengths and a Xe=O or S=O ligand.
+
+### The engine can hold a hypervalent structure (ClF3, BrF3, ClF5) when asked; nothing asks yet
+- **A structure OpenChem's hypervalent table accepts but RDKit will not sanitise now raises `UnsanitizableStructureError`**, a subclass of `InvalidStructureError`, so every existing caller behaves exactly as before. Its message says the structure is accepted but not supported yet, and names the atoms.
+- **`ChemistryEngine.hypervalent_mol_from_molblock` and `set_structure_from_molblock(..., allow_hypervalent=True)` are the opt-in path.** The valence test is waived only on the accepted atoms; any other wrong atom, or a ligand the table does not list, is still refused. The identity (SMILES, InChI) must read back from the stored molblock or the structure is refused. The shared rule is `checkers.valence.is_allowed_hypervalent`, used by the structure check too.
+- The window, the undo commands, the conformer service and the charge default pass the flag (see the calculator-refusal entry), after the calculators were made to refuse what they cannot compute.
+
+### Four more hypervalent geometries from the papers: BrF5, IF5, ClF5 and IF7
+- **BrF5, IF5 and ClF5 (square pyramids) and IF7 (pentagonal bipyramid) now get a VSEPR starting geometry**, read from the original papers rather than a compilation (Robiette, Bradley and Brier 1971; Bodenseh, Huttner and Nowicki 1976; Adams, Thompson and Bartell 1970). The registry (`docs/sources.toml`) and the literature log record what each paper does and does not determine, including the negative results.
+- **ClF5's two bond lengths are an assumption, and the row says so**: the microwave paper fixes only the apical-basal angle (86.5 +/- 1.0 degrees) and states that a complete structure is not possible, with both lengths about 1.65 A. NIST CCCBDB's single 1.650 A and its D3h point group (which cannot describe a square pyramid) were not usable as listed. A real ORCA B3LYP/def2-SVP optimisation from that start gives apical 1.664, basal 1.709 A and 85.6 degrees (`tests/test_hypervalent_orca.py`).
+- BrF5's basal-basal angle, 89.53 degrees as NIST lists it independently, is reproduced by the builder from the 84.8 degree apical-basal angle. IF3 and XeF6 stay unsupported (no gas-phase structure found; XeF6 is not one geometry).
+
+### A drawing the molecule cannot hold is now reported, not silently dropped
+- **Drawing chlorine trifluoride left the previous molecule (chlorine monofluoride) in the 3D viewer and in every result.** RDKit allows chlorine only one bond, so it refuses a drawn ClF3 (also BrF3 and ClF5), and the editor discarded the refusal with a bare `return`: the canvas showed the new drawing while the molecule kept the old structure. The window now says so in the status bar and the console, in RDKit's own words (the atom and its valence), and leaves the message up until a drawing is applied again. The molecule, its identity, conformers, results and undo/redo history are untouched.
+- This message stays for drawings that are genuinely not molecules (a carbon with five bonds). ClF3, BrF3 and ClF5 are accepted as of the hypervalent entries below.
+
+### Design note: hypervalent structures that RDKit accepts, and a defect scan behind it
+- **`docs/HYPERVALENT_COVERAGE_DESIGN.md`** records what was measured on SF6, PF5, XeF4, XeF2, SF4, IF5, PCl5, Ph-SF5, an iodine(III) reagent and six ordinary controls, why a class-wide refusal is the wrong design (RDKit's acceptance is arbitrary; the same atoms are everyday sulfone, phosphate and perchlorate chemistry), and seven work packages with acceptance tests. The two calculators and one dataset that showed objective defects are the first targets: the always-on Gasteiger charges are NaN for P(V), Xe and I(III) centres, and topology analysis reports a chiral centre for any five- or six-coordinate atom.
+- `benchmarks/hypervalent/defect_scan.py` reproduces the numbers (non-finite values, exceptions, spurious stereocentres only; nothing that needs a reference). No application behaviour changes.
+
+### Properties works on a drawn ClF3: five calculators verified against independent oracles
+- **Elemental analysis, mass spectrum, substance analysis, oxidation states and per-atom accessible surface now run on a structure RDKit cannot sanitise (ClF3, BrF3, ClF5)**; the Properties header reads "ClF3 Molecule" again instead of the molecule's name alone. Every other calculator still refuses with `HYPERVALENT_UNSUPPORTED`. The list is `calculation_input.HYPERVALENT_VERIFIED_CALCULATORS`.
+- **Each one was checked against values worked out separately, on ClF3, BrF3, SF6 and PF5** (`tests/test_hypervalent_calculators.py`): percent composition from IUPAC atomic weights, the chlorine (3:1), bromine (1:1) and sulfur isotope patterns from natural abundances, oxidation numbers by hand, and per-atom surface area against a second Shrake-Rupley implementation written in the test.
+- **Measured and deliberately NOT allowed:** topology analysis reports one chiral centre for octahedral SF6, geometry analysis includes a Dreiding energy for ClF3 that means nothing, surface analysis splits polar and hydrophobic area on charges these molecules do not have, the additive polarizability of SF6 is 21% below experiment, and the regulatory screen said "no matches" on a structure it could not read. **SF6, PF5, XeF4 and SF4 are accepted by RDKit, so they never met the refusal and still show those same defects on the ordinary path** (a follow-up).
+
+### A sidecar recipe rebuilds the planner environment without keeping the tree
+- `tools/sidecar_recipe.py` freezes Python, the lockfile hash, and sha256 of AiZynthFinder's public data files. Verify never installs; a missing file is absent, not a pass. The first recipe is `benchmarks/synthesis/sidecar_recipe.json`.
+
 ## [0.11.0] — 2026-11-12
 
 The first release since 0.9.0 (the 0.10.0 tag was never published as a release). Windows x64 only,
