@@ -10,6 +10,7 @@ not asserted.
 from __future__ import annotations
 
 import importlib.util
+import json
 import re
 import subprocess
 import sys
@@ -135,3 +136,9 @@ def test_the_page_describes_the_installer_and_where_its_script_lives():
     assert "setup.exe" in PAGE and "openchem.iss" in PAGE
     assert "per-user" in PAGE.lower() and "all-users" in PAGE.lower()
     assert (ROOT / "packaging" / "openchem.iss").is_file()
+
+
+def test_release_flow_config_is_readable_and_matches_our_tags():
+    """TokenSave Manager reads this file; a lone backslash once made all of it unreadable."""
+    flow = json.loads((ROOT / "release-flow.json").read_text(encoding="utf-8"))
+    assert re.search(flow["tag_pattern"], "v1.2.3")

@@ -1,7 +1,7 @@
 {
   "version_file": "pyproject.toml",
   "default_branch": "master",
-  "tag_pattern": "^v(\d+\.\d+\.\d+)$",
+  "tag_pattern": "^v(\\d+\\.\\d+\\.\\d+)$",
   "workflow": ".github/workflows/release.yml",
   "workflow_name": "release",
   "tag_check": ["python", "tools/release_info.py", "check-tag", "{tag}"],
