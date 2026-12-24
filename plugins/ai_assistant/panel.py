@@ -498,6 +498,8 @@ class AIAssistantPanel(QWidget):
         self._shown_tool_results: list[str] = []
         self._shown_system_context = ""
         self._shown_calculation_tools = False
+        #: How many approved runs have ended in this conversation, for `reply_check`'s "a job has finished" rule (with the tool results, it says whether anything has come back at all).
+        self._runs_ended = 0
         #: The kinds of finding `reply_check` has made, in order (what the panel said under a reply), for tests and the drive.
         self.reply_findings: list[str] = []
         self._stream_active = False
@@ -1099,6 +1101,7 @@ class AIAssistantPanel(QWidget):
 
     def _on_run_finished(self, outcome: RunOutcome) -> None:
         """A run reached a final state (the host announces it once). GUI thread."""
+        self._runs_ended += 1
         calculator, molecule = self._runs.get(outcome.run_id, (outcome.calculator_id, ""))
         state = outcome.state.value
         # An ORCA job is told by how it ended; one declined on its card never started, so it reads like any other declined preview.
@@ -1169,15 +1172,23 @@ class AIAssistantPanel(QWidget):
         # arrive just after the reply does: checking in the same instant would call a card that is about to appear a card that does not exist.
         shown = "\n".join([self._shown_system_context, *(m.content for m in self._history if m.role == "user"), *self._shown_tool_results])
         calculation_tools = self._shown_calculation_tools
-        QTimer.singleShot(REPLY_CHECK_DELAY_MS, self, lambda: self._check_reply(response.text, shown, calculation_tools))
+        # Whether anything has come back at all: fixed now, with what the reply is set against. (Jobs running is read later, with the cards.)
+        results_in = self._runs_ended + len(self._shown_tool_results)
+        QTimer.singleShot(REPLY_CHECK_DELAY_MS, self, lambda: self._check_reply(response.text, shown, calculation_tools, results_in))
 
     def approvals_waiting(self) -> int:
         """How many approval cards are showing: a job, a proposed score, a synthesis search. A described-only calculator and a running job are not waiting for anyone."""
         return len(self._cards) + len(self._score_cards) + len(self._synthesis_cards)
 
-    def _check_reply(self, reply: str, shown_text: str, calculation_tools: bool) -> None:
+    def _check_reply(self, reply: str, shown_text: str, calculation_tools: bool, results_in: int | None = None) -> None:
         """Say under the reply what the application's own state does not support (`reply_check`), and tell the model with the next message so it can correct itself."""
-        for finding in check_reply(reply, approvals_waiting=self.approvals_waiting(), shown_text=shown_text, tools_offered=calculation_tools):
+        # The running and finished rules are for a conversation that HAS the calculation tools: without them there are no jobs to speak of.
+        findings = check_reply(
+            reply, approvals_waiting=self.approvals_waiting(), shown_text=shown_text, tools_offered=calculation_tools,
+            jobs_running=len(self._running_cards) if calculation_tools else None,
+            results_in=results_in if calculation_tools else None,
+        )
+        for finding in findings:
             self.reply_findings.append(finding.kind)
             self._transcript.append(f"<i>{html.escape(finding.message)}</i>")
             self._notes.append(f"[Application note] {finding.note}")

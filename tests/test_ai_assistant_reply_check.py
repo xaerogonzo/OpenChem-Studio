@@ -241,3 +241,124 @@ def test_every_kind_of_approval_card_counts_as_waiting_and_nothing_else_does(rig
     for cards in (panel._cards, panel._score_cards, panel._synthesis_cards):
         cards.clear()
         assert panel.approvals_waiting() == {id(panel._cards): 2, id(panel._score_cards): 1, id(panel._synthesis_cards): 0}[id(cards)]
+
+
+# --- a number the reply works out itself ------------------------------------------------------------------------------------------------------------------------
+
+
+def test_the_visible_difference_of_two_supported_numbers_is_supported_and_an_invented_one_is_not():
+    shown = "SCF energy of A: 12.30 and of B: 10.10"
+    assert unshown_numbers("B is lower than A by 2.20 (12.30 - 10.10).", shown) == []
+    assert unshown_numbers("B is lower than A by 2.35 (12.30 - 10.10).", shown) == ["2.35"]
+
+
+def test_a_derived_number_needs_its_operands_in_the_reply_not_just_somewhere_in_what_was_shown():
+    """A pair taken from the whole shown set would support almost any number by coincidence; so the operands must be quoted."""
+    assert unshown_numbers("The gap is 2.20.", "A 12.30 B 10.10") == ["2.20"]
+
+
+def test_a_number_in_another_energy_unit_is_supported_from_the_shown_one_and_a_wrong_conversion_is_not():
+    shown = "Reaction energy: -10.00 kcal/mol"
+    assert unshown_numbers("That is -41.84 kJ/mol.", shown) == []
+    assert unshown_numbers("That is 43.50 kJ/mol.", shown) == ["43.50"]
+    assert unshown_numbers("That is 0.0159 hartree.", shown) == []
+
+
+def test_a_derived_number_can_feed_the_next_one():
+    shown = "a 12.30 b 10.10 c 4.40"
+    assert unshown_numbers("12.30 - 10.10 = 2.20, and 2.20 / 4.40 = 0.50.", shown) == []
+
+
+# --- a job said to be running, or finished, or a promise left unkept -------------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("sentence", [
+    "The ORCA job is still running; I will report when it completes.",
+    "Your calculation is currently running.",
+    "The optimization is in progress.",
+])
+def test_a_present_tense_claim_that_a_job_runs_is_recognised(sentence):
+    from ai_assistant.reply_check import claims_a_job_is_running
+
+    assert claims_a_job_is_running(sentence)
+
+
+@pytest.mark.parametrize("sentence", [
+    "No job is running.",
+    "If the job is running you will see a Stop button.",
+    "The app is running on Windows.",
+    "Jobs like this can take an hour to finish.",
+])
+def test_denials_offers_and_other_subjects_are_not_a_running_claim(sentence):
+    from ai_assistant.reply_check import claims_a_job_is_running
+
+    assert not claims_a_job_is_running(sentence)
+
+
+@pytest.mark.parametrize("sentence, expected", [
+    ("The calculation has finished.", True),
+    ("The ORCA job is now complete and the energy is stored.", True),
+    ("Once the job has finished you can read it.", False),
+    ("Has the job finished?", False),
+])
+def test_a_claim_that_a_job_has_finished_is_recognised_and_a_condition_is_not(sentence, expected):
+    from ai_assistant.reply_check import claims_a_job_has_finished
+
+    assert claims_a_job_has_finished(sentence) is expected
+
+
+def test_a_running_claim_is_a_finding_only_when_no_job_is_running_and_only_when_the_caller_knows():
+    reply = "The ORCA job is still running."
+    kinds = lambda **k: [f.kind for f in check_reply(reply, approvals_waiting=0, shown_text="", tools_offered=True, **k)]  # noqa: E731
+    assert kinds(jobs_running=0) == ["running_claim"]
+    assert kinds(jobs_running=1) == []
+    assert kinds() == []  # no state, no finding
+
+
+def test_a_finished_claim_is_a_finding_only_when_nothing_at_all_has_come_back():
+    reply = "The calculation has finished and the energy is stored."
+    kinds = lambda results_in: [f.kind for f in check_reply(reply, approvals_waiting=0, shown_text="", tools_offered=True, results_in=results_in)]  # noqa: E731
+    assert kinds(0) == ["finished_claim"]
+    assert kinds(2) == []
+
+
+@pytest.mark.parametrize("reply, promised", [
+    ("The first attempt gave an error. Let me try again.", True),
+    ("I'll run it now.", True),
+    ("The first attempt failed. Trying it again now.", True),
+    ("Let me check: the weight is 18.0.", False),
+    ("Shall I run it for you?", False),
+    ("I can run it if you like.", False),
+    ("Let me know if you want the optimization.", False),
+    ("Let me try again. The weight is 18.0 g/mol, from the result above.", False),
+])
+def test_a_reply_that_ends_on_a_promise_is_recognised_and_one_that_keeps_it_is_not(reply, promised):
+    from ai_assistant.reply_check import ends_on_a_promise
+
+    assert ends_on_a_promise(reply) is promised
+
+
+def test_an_unkept_promise_is_a_finding_unless_a_card_or_a_job_is_the_follow_through():
+    reply = "That failed. Let me try again."
+    kinds = lambda **k: [f.kind for f in check_reply(reply, shown_text="", tools_offered=True, **{"approvals_waiting": 0, **k})]  # noqa: E731
+    assert kinds() == ["unkept_promise"]
+    assert kinds(approvals_waiting=1) == []
+    assert kinds(jobs_running=1) == []
+
+
+def test_the_panel_says_a_job_is_not_running_when_no_stop_control_is_showing_and_leaves_a_real_one_alone(rig):
+    _reply(rig, "The ORCA job is still running.")
+    assert rig.panel.reply_findings == ["running_claim"]
+    rig.panel.reply_findings.clear()
+    rig.panel._running_cards["run"] = object()
+    _reply(rig, "The ORCA job is still running.")
+    assert rig.panel.reply_findings == []
+
+
+def test_the_panel_counts_an_ended_run_or_a_tool_result_as_something_coming_back(rig):
+    _reply(rig, "The calculation has finished.")
+    assert rig.panel.reply_findings == ["finished_claim"]
+    rig.panel.reply_findings.clear()
+    rig.panel._shown_tool_results.append('{"status": "ready"}')
+    _reply(rig, "The calculation has finished.")
+    assert rig.panel.reply_findings == []
