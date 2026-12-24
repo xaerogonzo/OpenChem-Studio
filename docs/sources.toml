@@ -7690,7 +7690,7 @@ license = "Apache-2.0"
 package_manifest = "src/openchem/services/tool_download_service.py"
 verification = "citation_and_claim"
 verified_date = 2026-08-31
-local = "D:/Xaero Stuff/Documents/Sci Downloads/eberhardt2021.pdf"
+local = "eberhardt2021.pdf"
 note = """
 Licence and both citations read from the project's own repository, which
 asks for the 1.2.0 paper (doi 10.1021/acs.jcim.1c00203) and the original
@@ -8172,7 +8172,7 @@ used_by = [
 ]
 verification = "citation_and_claim"
 verified_date = 2026-08-31
-local = "D:/Xaero Stuff/Documents/Sci Downloads/agarwal2022.pdf"
+local = "agarwal2022.pdf"
 note = """
 **WHY `DEFAULT_EXHAUSTIVENESS` IS 25 AND NOT A ROUNDER NUMBER.** Read from
 the paper rather than summarised, because the number it justifies is a
@@ -8218,7 +8218,7 @@ used_by = [
 ]
 verification = "citation_and_claim"
 verified_date = 2026-08-31
-local = "D:/Xaero Stuff/Documents/Sci Downloads/su2018.pdf"
+local = "su2018.pdf"
 note = """
 **THE SOURCE FOR "GOOD POSES, WEAK RANKING", which is what this application
 now tells the user about Vina.** CASF-2016 evaluates four separate abilities
@@ -8255,7 +8255,7 @@ used_by = [
 ]
 verification = "citation_and_claim"
 verified_date = 2026-09-03
-local = "D:/Xaero Stuff/Documents/Sci Downloads/quiroga2016.pdf"
+local = "quiroga2016.pdf"
 note = """
 Backs Vinardo being OFFERED, never a claim that it is better here. The
 paper's own sentence is unambiguous and is also exactly as far as it goes:
@@ -8343,7 +8343,7 @@ used_by = [
 ]
 verification = "citation_and_claim"
 verified_date = 2026-08-31
-local = "D:/Xaero Stuff/Documents/Sci Downloads/feinstein2015.pdf"
+local = "feinstein2015.pdf"
 note = """
 **THE PRINCIPLE BEHIND THE LIGAND-EXTENT WARNING, AND EXPLICITLY NOT ITS
 PREDICATE.** What the paper establishes, verbatim:
@@ -8383,7 +8383,7 @@ used_by = [
 ]
 verification = "citation_and_claim"
 verified_date = 2026-08-31
-local = "D:/Xaero Stuff/Documents/Sci Downloads/Molecular-recognition-of-morphine-and-fentanyl-by-the-human-opioid-receptor.pdf"
+local = "Molecular-recognition-of-morphine-and-fentanyl-by-the-human-opioid-receptor.pdf"
 note = """
 Primary provenance for **8EF5**, the fentanyl-bound human mu-opioid receptor
 in this project's receptor catalogue. The paper's own text lists 8EF5, 8EF6,
@@ -8426,7 +8426,7 @@ used_by = [
 ]
 verification = "citation_and_claim"
 verified_date = 2026-08-31
-local = "D:/Xaero Stuff/Documents/Sci Downloads/tenbrink2009.pdf"
+local = "tenbrink2009.pdf"
 note = """
 Supporting evidence that the ligand's prepared state reaches the result at
 all. The paper describes itself, verbatim:
@@ -8458,7 +8458,7 @@ used_by = [
 ]
 verification = "citation_and_claim"
 verified_date = 2026-08-31
-local = "D:/Xaero Stuff/Documents/Sci Downloads/1-s2.0-S2590123026036674-main.pdf"
+local = "1-s2.0-S2590123026036674-main.pdf"
 note = """
 Secondary corroboration that ranking and pose correctness are separate
 acceptance dimensions -- the same split [source:su2019] establishes, measured
@@ -8505,7 +8505,7 @@ used_by = [
 ]
 verification = "citation_and_claim"
 verified_date = 2026-08-31
-local = "D:/Xaero Stuff/Documents/Sci Downloads/mann1947.pdf"
+local = "mann1947.pdf"
 note = """
 **THE TEST THE REPLICATE REFUSAL RULE IMPLEMENTS, NAMED RATHER THAN
 REINVENTED.** `domain/affinity_range.py` orders two ligands only when their
@@ -8552,7 +8552,7 @@ used_by = [
 ]
 verification = "citation_and_claim"
 verified_date = 2026-08-31
-local = "D:/Xaero Stuff/Documents/Sci Downloads/nguyen2019.pdf"
+local = "nguyen2019.pdf"
 note = """
 **AN INDEPENDENT CORROBORATION OF THE RANKING CEILING, ON A DIFFERENT
 BENCHMARK FROM [source:su2019].** Over 800 protein-ligand complexes with both
@@ -8588,7 +8588,7 @@ identifier = "10.1021/ci300604z"
 status = "assessed_not_shipped"
 verification = "citation"
 verified_date = 2026-09-03
-local = "D:/Xaero Stuff/Documents/Sci Downloads/koes2013.pdf"
+local = "koes2013.pdf"
 reason = """
 **REGISTERED AHEAD OF THE ENGINE IT DESCRIBES.** smina is the planned second
 docking engine AND second rescorer, and this is its methodology paper. Read
@@ -8667,7 +8667,7 @@ identifier = "10.1021/ci200274q"
 status = "assessed_not_shipped"
 verification = "citation"
 verified_date = 2026-09-03
-local = "D:/Xaero Stuff/Documents/Sci Downloads/neudert2011.pdf"
+local = "neudert2011.pdf"
 reason = """
 **A CANDIDATE THAT DISPLACED THE ROADMAP'S NAMED ONE.** `docs/ROADMAP.md`
 named X-Score as the rescoring candidate; this paper is the better fit and
@@ -8733,7 +8733,7 @@ status = "assessed_not_shipped"
 verification = "citation"
 verified_date = 2026-09-03
 license = "CC BY 4.0"
-local = "D:/Xaero Stuff/Documents/Sci Downloads/mcnutt2021.pdf"
+local = "mcnutt2021.pdf"
 reason = """
 **RECORDED WITH ITS OWN SCOPE, SO NOBODY LATER CITES IT AS A RANKING FIX.**
 GNINA rescores poses with an ensemble of convolutional neural networks, which
@@ -8766,7 +8766,7 @@ identifier = "10.1093/bioinformatics/btq112"
 status = "assessed_not_shipped"
 verification = "citation"
 verified_date = 2026-09-03
-local = "D:/Xaero Stuff/Documents/Sci Downloads/ballester2010.pdf"
+local = "ballester2010.pdf"
 reason = """
 RF-Score, a random-forest scoring function, recorded as a future rescoring
 candidate from a third family (neither empirical nor knowledge-based).

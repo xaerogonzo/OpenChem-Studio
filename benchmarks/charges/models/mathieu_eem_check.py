@@ -13,6 +13,8 @@ unchanged.
 
 from __future__ import annotations
 
+import os
+
 import argparse
 import csv
 import hashlib
@@ -29,7 +31,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from openchem.chem import charge_equilibration as ce  # noqa: E402
 
-DEPOSIT = pathlib.Path(r"D:\Xaero Stuff\Documents\Sci Downloads\mathieu2007_si")
+DEPOSIT = pathlib.Path(os.environ.get("OPENCHEM_PDF_LIBRARY") or r"D:\Xaero Stuff\Documents\Sci Downloads") / "mathieu2007_si"
 EPAPS = DEPOSIT / "A6.11.108.EPAPS" / "EQ"
 FIXTURES = ROOT / "tests" / "fixtures" / "charge_models"
 FIXTURE = FIXTURES / "mathieu2007_eq.csv"

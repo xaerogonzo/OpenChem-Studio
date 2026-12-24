@@ -64,6 +64,8 @@ writing, which is what a test can call when the paper IS available.
 
 from __future__ import annotations
 
+import os
+
 import argparse
 import json
 import re
@@ -73,7 +75,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "src" / "openchem" / "chem" / "data" / "hansen_groups.json"
 
-DEFAULT_PDF = Path(r"D:\Xaero Stuff\Documents\Sci Downloads\stefanis2008.pdf")
+DEFAULT_PDF = Path(os.environ.get("OPENCHEM_PDF_LIBRARY") or r"D:\Xaero Stuff\Documents\Sci Downloads") / "stefanis2008.pdf"
 
 #: Zero-based page indices. Table 3 spans two pages.
 PAGES_FIRST_ORDER = (10, 11)

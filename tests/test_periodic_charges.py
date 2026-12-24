@@ -11,6 +11,8 @@ oracle.
 
 from __future__ import annotations
 
+import os
+
 import pathlib
 import random
 
@@ -21,7 +23,7 @@ from openchem.chem import periodic_charges as pc
 from openchem.chem.cif import read_cif
 from openchem.domain.crystal import Crystal, Lattice, Site
 
-SI = pathlib.Path(r"D:\Xaero Stuff\Documents\Sci Downloads\wilmer2012_si")
+SI = pathlib.Path(os.environ.get("OPENCHEM_PDF_LIBRARY") or r"D:\Xaero Stuff\Documents\Sci Downloads") / "wilmer2012_si"
 STRUCTURES = SI / "jz3008485_si_002" / "CrystalStructuresWithCharges"
 NACL = SI / "jz301439a_si_001" / "SubmittedCode" / "NaCl.cif"
 needs_si = pytest.mark.skipif(not STRUCTURES.exists(), reason="the Wilmer 2012 structures are not on this machine")

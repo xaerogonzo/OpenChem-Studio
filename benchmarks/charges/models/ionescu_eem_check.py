@@ -15,6 +15,8 @@ perception from a PDB; 2.8 records them BLOCKED on typing rather than comparing 
 
 from __future__ import annotations
 
+import os
+
 import argparse
 import collections
 import csv
@@ -27,7 +29,7 @@ import numpy as np
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 HERE = pathlib.Path(__file__).resolve().parent
-SI = pathlib.Path(r"D:\Xaero Stuff\Documents\Sci Downloads\ionescu2013_si")
+SI = pathlib.Path(os.environ.get("OPENCHEM_PDF_LIBRARY") or r"D:\Xaero Stuff\Documents\Sci Downloads") / "ionescu2013_si"
 FIXTURES = ROOT / "tests" / "fixtures" / "charges" / "ionescu2013"
 STRUCTURES = {"training_set": "training_set.pdb", "insulin": "test_insulin_3E7Y.pdb", "ubiquitin": "test_ubiquitin_1UBQ.pdb"}
 CHARGES = {"training_set": "QM_EEM_q_training_set.csv", "insulin": "QM_EEM_q_insulin.csv", "ubiquitin": "QM_EEM_q_ubiquitin.csv"}

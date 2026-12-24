@@ -20,6 +20,8 @@ bridge between the two.
 
 from __future__ import annotations
 
+import os
+
 import argparse
 import collections
 import csv
@@ -34,8 +36,7 @@ import numpy as np
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 HERE = pathlib.Path(__file__).resolve().parent
-STRUCTURES = pathlib.Path(r"D:\Xaero Stuff\Documents\Sci Downloads\wilmer2012_si\jz3008485_si_002"
-                          r"\CrystalStructuresWithCharges")
+STRUCTURES = pathlib.Path(os.environ.get("OPENCHEM_PDF_LIBRARY") or r"D:\Xaero Stuff\Documents\Sci Downloads") / "wilmer2012_si" / "jz3008485_si_002" / "CrystalStructuresWithCharges"
 TABLE = ROOT / "tests" / "fixtures" / "charges" / "eqeq" / "ionization.csv"
 
 #: The paper's own settings (p. 3 and SI S3), not chosen here.

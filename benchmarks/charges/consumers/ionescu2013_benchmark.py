@@ -12,6 +12,8 @@ recorded; only the per-fragment and summary outputs are committed.
 
 from __future__ import annotations
 
+import os
+
 import csv
 import hashlib
 import io
@@ -26,7 +28,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from openchem.chem import charge_equilibration as ce  # noqa: E402
 
-DEFAULT_SI = pathlib.Path("D:/Xaero Stuff/Documents/Sci Downloads/ionescu2013_si")
+DEFAULT_SI = pathlib.Path(os.environ.get("OPENCHEM_PDF_LIBRARY") or r"D:\Xaero Stuff\Documents\Sci Downloads") / "ionescu2013_si"
 SCHEME = "MPA/6-31G*/gas"
 HERE = pathlib.Path(__file__).resolve().parent
 ELEMENTS = ("H", "C", "N", "O")
