@@ -83,6 +83,9 @@ SIDE_EFFECT_MEANING = {
 #: calculator is a synchronous call that cannot be interrupted from inside, so the
 #: only honest bound is to end the process -- after writing the one envelope.
 DEFAULT_TIMEOUT_SECONDS = 120.0
+#: The same bound for `profile`, which runs every calculator in turn: a whole registry
+#: on one molecule is minutes, not seconds.
+PROFILE_TIMEOUT_SECONDS = 900.0
 
 #: Exit code by status. `needs_input` is a usage problem (supply the value);
 #: `needs_setup` is a prerequisite (configure the sidecar); the rest ran and have no
@@ -330,6 +333,119 @@ def _cmd_calculate(args: argparse.Namespace) -> Result:
                   human=f"{args.calculator}: {outcome.status}")
 
 
+def _configure_profile(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--smiles", required=True, help="the structure, as SMILES")
+    parser.add_argument("--category", default="", help="only calculators in this category")
+    parser.add_argument("--results", action="store_true",
+                        help="also include each ready result (each withheld whole past "
+                             "--max-bytes), not only its status")
+    parser.add_argument("--conformer", action="store_true",
+                        help="generate one seeded, unoptimised 3D conformer first, for the "
+                             "calculators that need real coordinates")
+    from openchem.cli.calculation import DEFAULT_CONFORMER_SEED
+
+    parser.add_argument("--conformer-seed", type=int, default=DEFAULT_CONFORMER_SEED,
+                        help="seed for --conformer, so the geometry repeats")
+    parser.add_argument("--timeout", type=float, default=PROFILE_TIMEOUT_SECONDS,
+                        help="end the process if the whole profile takes longer than this (seconds)")
+    parser.add_argument("--max-bytes", type=int, default=DEFAULT_MAX_BYTES,
+                        help="with --results, withhold a result larger than this, saying so")
+
+
+def _row_message(outcome) -> str:
+    """The one sentence a status row carries: why it did not answer, or nothing."""
+    if outcome.status in (rs.READY, rs.STALE):
+        return ""
+    refusal = outcome.refusal or {}
+    return (refusal.get("summary") or outcome.error
+            or str(getattr(outcome.result, "error", "") or "") or "")
+
+
+def _cmd_profile(args: argparse.Namespace) -> Result:
+    """Every calculator this command line can run, on one structure, as a status table.
+
+    The table is the point: which calculators answered, which refused and why (a limit
+    of the method, an input to supply, a sidecar to set up), which failed. Each run uses
+    the declared defaults, exactly as `calculate` does with no `--param`, and goes
+    through the same `run_calculator`, so a row equals what `calculate` would report.
+    The calculators the command line will not run are listed apart with the reason,
+    never dropped, so the table accounts for the whole registry.
+    """
+    from openchem.chem.engine import ChemistryEngine
+
+    from openchem.cli.calculation import (
+        StructureError, build_model, build_registry, run_calculator, runnable_reason,
+    )
+
+    if args.timeout <= 0 or args.max_bytes <= 0:
+        raise UsageProblem("--timeout and --max-bytes must be positive")
+    registry = build_registry()
+    definitions = [d for d in registry.definitions() if not args.category or d.category == args.category]
+    if args.category and not definitions:
+        raise UsageProblem(f"no calculators in category {args.category!r}; run `calculators` for the list")
+
+    engine = ChemistryEngine()
+    try:
+        model, conformer = build_model(
+            engine, args.smiles, conformer=args.conformer, seed=args.conformer_seed)
+    except StructureError as error:
+        raise UsageProblem(str(error)) from None
+
+    notes: list[str] = []
+    rows: list[dict] = []
+    skipped: list[dict] = []
+    counts: dict[str, int] = {}
+    needs_geometry = 0
+    for definition in definitions:
+        reason = runnable_reason(definition)
+        if reason:
+            skipped.append({"id": definition.calculator_id, "reason": reason})
+            continue
+        parameters = {p.name: p.default for p in definition.parameters}
+        outcome = run_calculator(registry, engine, model, definition.calculator_id, parameters)
+        counts[outcome.status] = counts.get(outcome.status, 0) + 1
+        if definition.calculation_input == GEOMETRY and not conformer["generated"]:
+            needs_geometry += 1
+        row: dict[str, Any] = {
+            "id": definition.calculator_id,
+            "display_name": definition.display_name,
+            "category": definition.category,
+            "calculation_input": definition.calculation_input,
+            "status": outcome.status,
+            "message": _row_message(outcome) or None,
+        }
+        if args.results and outcome.result is not None:
+            row["result"] = result_payload(outcome.result, args.max_bytes)
+        rows.append(row)
+
+    data = {
+        "input": {
+            "smiles": args.smiles,
+            "canonical_smiles": model.canonical_smiles,
+            "conformer": conformer,
+        },
+        "summary": {"run": len(rows), "skipped": len(skipped), "by_status": dict(sorted(counts.items()))},
+        "calculators": rows,
+        "skipped": skipped,
+    }
+    warnings = list(dict.fromkeys(notes))
+    if conformer["requested"] and not conformer["generated"]:
+        warnings.append(f"no conformer was generated: {conformer['error']}")
+    if needs_geometry and not conformer["generated"]:
+        warnings.append(
+            f"{needs_geometry} calculator(s) take a 3D structure and were handed none; "
+            "run again with --conformer")
+    if conformer["generated"]:
+        warnings.append(
+            "geometry values describe a seeded, unoptimised embedding (a starting geometry), "
+            "not a minimised structure")
+    # The profile RAN whatever the rows say: a refusal is an answer about the method, and
+    # exit 1 here would read as the tool failing. A caller reads `summary.by_status`.
+    return Result(EXIT_OK, data, warnings=warnings,
+                  human=f"profile: {len(rows)} run, {len(skipped)} skipped, "
+                        + ", ".join(f"{n} {s}" for s, n in sorted(counts.items())))
+
+
 def _cmd_commands(args: argparse.Namespace) -> Result:
     return Result(EXIT_OK, _manifest(), human=f"{len(COMMANDS)} command(s)")
 
@@ -347,6 +463,8 @@ COMMANDS: tuple[Command, ...] = (
             _cmd_calculators, _configure_calculators),
     Command("calculate", "run one calculator on one structure and report its status "
                          "and result", PURE_READ, _cmd_calculate, _configure_calculate),
+    Command("profile", "run every calculator this command line can on one structure "
+                       "and report a status table", PURE_READ, _cmd_profile, _configure_profile),
 )
 #: `COMMANDS` by name, for the dispatch.
 BY_NAME = {c.name: c for c in COMMANDS}

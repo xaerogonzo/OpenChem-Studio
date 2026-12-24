@@ -525,12 +525,12 @@ def _plugins_registering_reactions(root: Path) -> list[str]:
 DEFERRALS: list[Deferral] = [
     Deferral(
         claim="what the command line does not do yet",
-        # Four absences, all of which must still hold: no profile command, no way to
-        # name a sidecar interpreter for one run, `iupac_name` still refused, and the
-        # service-run entries (Docking, ORCA) still not runnable through it.
+        # Three absences, all of which must still hold: no way to name a sidecar
+        # interpreter for one run, `iupac_name` still refused, and the service-run
+        # entries (Docking, ORCA) still not runnable through it. (The whole-profile
+        # command was built 2026-12-24.)
         unbuilt=lambda: (
-            "profile" not in (_ROOT / "src/openchem/cli/commands.py").read_text(encoding="utf-8").split("COMMANDS: tuple")[1]
-            and "--interpreter" not in (_ROOT / "src/openchem/cli/commands.py").read_text(encoding="utf-8")
+            "--interpreter" not in (_ROOT / "src/openchem/cli/commands.py").read_text(encoding="utf-8")
             and '"iupac_name"' in (_ROOT / "src/openchem/cli/calculation.py").read_text(encoding="utf-8")
             and "ServiceExecution" not in (_ROOT / "src/openchem/cli/calculation.py").read_text(encoding="utf-8")
         ),

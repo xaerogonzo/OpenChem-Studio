@@ -546,3 +546,63 @@ def test_a_non_finite_result_is_refused_on_the_command_line_as_in_the_applicatio
 
     assert outcome.result is None
     assert outcome.refusal is not None and outcome.status != rs.READY
+
+
+# -- profile ----------------------------------------------------------------------
+
+
+def test_a_profile_accounts_for_the_whole_registry_and_each_row_equals_calculate(capsys):
+    """Every registered calculator is a row or a named skip, and a row's status is what
+    `calculate` reports for the same calculator -- one path, not a second implementation.
+    """
+    from openchem.chem.descriptor_providers import CALCULATOR_DEFINITIONS
+
+    code, envelope = run(capsys, "profile", "--smiles", ETHANOL, "--json")
+    data = envelope["data"]
+    ids = [r["id"] for r in data["calculators"]] + [s["id"] for s in data["skipped"]]
+    assert sorted(ids) == sorted(d.calculator_id for d in CALCULATOR_DEFINITIONS)
+    assert {s["id"] for s in data["skipped"]} == set(calculation.EXTERNAL_EFFECT_CALCULATORS)
+    assert all(s["reason"] for s in data["skipped"])
+    assert data["summary"]["run"] == len(data["calculators"])
+    assert sum(data["summary"]["by_status"].values()) == data["summary"]["run"]
+    # A profile ran whatever its rows say: refusals are answers about the method.
+    assert code == EXIT_OK and envelope["ok"] is True
+
+    by_id = {r["id"]: r for r in data["calculators"]}
+    for calculator in ("crippen_logp_contrib", "pka", "geometry_analysis", "lewis_adduct"):
+        _, single = calculate(capsys, ETHANOL, calculator)
+        assert by_id[calculator]["status"] == single["data"]["status"]
+    # A refusal says why, a ready row does not need to.
+    assert by_id["pka"]["message"] and by_id["crippen_logp_contrib"]["message"] is None
+    assert any("--conformer" in w for w in envelope["warnings"])
+
+
+def test_a_profile_with_a_conformer_runs_the_geometry_calculators(capsys):
+    _, envelope = run(capsys, "profile", "--smiles", ETHANOL, "--conformer", "--json")
+    rows = {r["id"]: r for r in envelope["data"]["calculators"]}
+    assert rows["geometry_analysis"]["status"] == "ready"
+    assert envelope["data"]["input"]["conformer"]["generated"] is True
+    assert not any("--conformer" in w for w in envelope["warnings"])
+
+
+def test_a_profile_can_carry_results_and_narrow_by_category(capsys):
+    from openchem.chem.descriptor_providers import CALCULATOR_DEFINITIONS
+
+    category = CALCULATOR_DEFINITIONS[0].category
+    expected = {d.calculator_id for d in CALCULATOR_DEFINITIONS if d.category == category}
+    _, plain = run(capsys, "profile", "--smiles", ETHANOL, "--category", category, "--json")
+    assert all("result" not in r for r in plain["data"]["calculators"])
+    _, full = run(capsys, "profile", "--smiles", ETHANOL, "--category", category, "--results", "--json")
+    rows = full["data"]["calculators"] + full["data"]["skipped"]
+    assert {r["id"] for r in rows} == expected
+    assert all("result" in r for r in full["data"]["calculators"] if r["status"] == "ready")
+
+
+@pytest.mark.parametrize("argv, fragment", [
+    (("profile", "--smiles", "not a smiles(("), "SMILES"),
+    (("profile", "--smiles", ETHANOL, "--category", "no-such-category"), "category"),
+    (("profile", "--smiles", ETHANOL, "--timeout", "0"), "positive"),
+])
+def test_a_profile_that_cannot_run_is_a_usage_envelope(capsys, argv, fragment):
+    code, envelope = run(capsys, *argv, "--json")
+    assert code == EXIT_USAGE and fragment in envelope["error"]
