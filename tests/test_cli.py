@@ -526,3 +526,132 @@ def test_the_declared_console_script_is_really_in_pyproject():
     assert len(modules) == 5
     for path in modules:
         assert re.search(r'REACHED_BY = \(\s*"console_script:', path.read_text(encoding="utf-8")), path.name
+
+
+def test_a_non_finite_result_is_refused_on_the_command_line_as_in_the_application(monkeypatch):
+    """The command line used to skip the application's non-finite guard (WP1), so a NaN
+    from a calculator was printed as a number. Both now go through `CalculationRun`."""
+    from dataclasses import replace
+    from openchem.chem.engine import ChemistryEngine
+    from openchem.domain import result_status as rs
+
+    registry = calculation.build_registry()
+    engine = ChemistryEngine()
+    model, _ = calculation.build_model(engine, ETHANOL, conformer=False, seed=1)
+    good = registry.compute("crippen_logp_contrib", engine.mol_from_model(model), model.uuid, {})
+    values = {index: float("nan") for index in good.values}
+    monkeypatch.setattr(registry, "compute", lambda *args, **kwargs: replace(good, values=values))
+
+    outcome = calculation.run_calculator(registry, engine, model, "crippen_logp_contrib", {})
+
+    assert outcome.result is None
+    assert outcome.refusal is not None and outcome.status != rs.READY
+
+
+# -- profile ----------------------------------------------------------------------
+
+
+def test_a_profile_accounts_for_the_whole_registry_and_each_row_equals_calculate(capsys):
+    """Every registered calculator is a row or a named skip, and a row's status is what
+    `calculate` reports for the same calculator -- one path, not a second implementation.
+    """
+    from openchem.chem.descriptor_providers import CALCULATOR_DEFINITIONS
+
+    code, envelope = run(capsys, "profile", "--smiles", ETHANOL, "--json")
+    data = envelope["data"]
+    ids = [r["id"] for r in data["calculators"]] + [s["id"] for s in data["skipped"]]
+    assert sorted(ids) == sorted(d.calculator_id for d in CALCULATOR_DEFINITIONS)
+    assert {s["id"] for s in data["skipped"]} == set(calculation.EXTERNAL_EFFECT_CALCULATORS)
+    assert all(s["reason"] for s in data["skipped"])
+    assert data["summary"]["run"] == len(data["calculators"])
+    assert sum(data["summary"]["by_status"].values()) == data["summary"]["run"]
+    # A profile ran whatever its rows say: refusals are answers about the method.
+    assert code == EXIT_OK and envelope["ok"] is True
+
+    by_id = {r["id"]: r for r in data["calculators"]}
+    for calculator in ("crippen_logp_contrib", "pka", "geometry_analysis", "lewis_adduct"):
+        _, single = calculate(capsys, ETHANOL, calculator)
+        assert by_id[calculator]["status"] == single["data"]["status"]
+    # A refusal says why, a ready row does not need to.
+    assert by_id["pka"]["message"] and by_id["crippen_logp_contrib"]["message"] is None
+    assert any("--conformer" in w for w in envelope["warnings"])
+
+
+def test_a_profile_with_a_conformer_runs_the_geometry_calculators(capsys):
+    _, envelope = run(capsys, "profile", "--smiles", ETHANOL, "--conformer", "--json")
+    rows = {r["id"]: r for r in envelope["data"]["calculators"]}
+    assert rows["geometry_analysis"]["status"] == "ready"
+    assert envelope["data"]["input"]["conformer"]["generated"] is True
+    assert not any("--conformer" in w for w in envelope["warnings"])
+
+
+def test_a_profile_can_carry_results_and_narrow_by_category(capsys):
+    from openchem.chem.descriptor_providers import CALCULATOR_DEFINITIONS
+
+    category = CALCULATOR_DEFINITIONS[0].category
+    expected = {d.calculator_id for d in CALCULATOR_DEFINITIONS if d.category == category}
+    _, plain = run(capsys, "profile", "--smiles", ETHANOL, "--category", category, "--json")
+    assert all("result" not in r for r in plain["data"]["calculators"])
+    _, full = run(capsys, "profile", "--smiles", ETHANOL, "--category", category, "--results", "--json")
+    rows = full["data"]["calculators"] + full["data"]["skipped"]
+    assert {r["id"] for r in rows} == expected
+    assert all("result" in r for r in full["data"]["calculators"] if r["status"] == "ready")
+
+
+@pytest.mark.parametrize("argv, fragment", [
+    (("profile", "--smiles", "not a smiles(("), "SMILES"),
+    (("profile", "--smiles", ETHANOL, "--category", "no-such-category"), "category"),
+    (("profile", "--smiles", ETHANOL, "--timeout", "0"), "positive"),
+])
+def test_a_profile_that_cannot_run_is_a_usage_envelope(capsys, argv, fragment):
+    code, envelope = run(capsys, *argv, "--json")
+    assert code == EXIT_USAGE and fragment in envelope["error"]
+
+
+# -- --interpreter ------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("value, fragment", [
+    ("pkasolver", "name=path"),
+    ("pkasolver=", "name=path"),
+    ("nosuch=" + sys.executable, "no sidecar"),
+    ("pkasolver=" + str(__file__), "not"),          # a file that is not a Python
+    ("admet=C:/definitely/not/here/python.exe", "Nothing exists"),
+])
+def test_an_interpreter_that_cannot_be_used_is_a_usage_envelope(capsys, value, fragment):
+    code, envelope = calculate(capsys, ETHANOL, "pka", "--interpreter", value)
+    assert code == EXIT_USAGE and fragment in envelope["error"]
+
+
+def test_a_named_interpreter_is_the_one_a_sidecar_calculator_runs(capsys):
+    """Without `--interpreter` a sidecar calculator is `needs_setup`; handed one it RUNS it
+    (here the test's own Python, which has no pkasolver, so the run fails by saying so --
+    which is the proof that the path reached the calculator and not a second refusal)."""
+    _, bare = calculate(capsys, ETHANOL, "pka")
+    assert bare["data"]["status"] == "needs_setup"
+    _, bound = calculate(capsys, ETHANOL, "pka", "--interpreter", f"pkasolver={sys.executable}")
+    assert bound["data"]["status"] != "needs_setup"
+    assert "pkasolver" in (bound["error"] or "") or bound["data"]["status"] == "ready"
+
+
+def test_a_sidecar_calculator_is_handed_the_path_of_its_own_sidecar():
+    """Solubility reads two sidecars independently, so each keyword gets its own path, and
+    a calculator with no sidecar is returned untouched."""
+    import dataclasses
+
+    from openchem.chem.sidecar_binding import SIDECAR_SETTINGS, bind_interpreters
+    from openchem.domain.calculator import RegistryExecution
+
+    registry = calculation.build_registry()
+    echo = RegistryExecution(compute=lambda mol, uuid, parameters, **paths: paths)
+    paths = {SIDECAR_SETTINGS["pkasolver"]: "P", SIDECAR_SETTINGS["admet"]: "A"}
+
+    solubility = bind_interpreters(
+        dataclasses.replace(registry.get("solubility"), execution=echo), lambda key: paths.get(key, ""))
+    assert solubility.execution.compute(None, "u", {}) == {
+        "interpreter_path": "P", "admet_interpreter_path": "A"}
+    admet = bind_interpreters(
+        dataclasses.replace(registry.get("admet_ml"), execution=echo), lambda key: paths.get(key, ""))
+    assert admet.execution.compute(None, "u", {}) == {"interpreter_path": "A"}
+    plain = dataclasses.replace(registry.get("elemental_analysis"), execution=echo)
+    assert bind_interpreters(plain, lambda key: "never") is plain

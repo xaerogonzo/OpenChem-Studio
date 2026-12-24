@@ -1,0 +1,3 @@
+### `openchem-cli profile`: every calculator on one structure
+- `profile --smiles S` runs every calculator the command line can run with its declared defaults and returns a status table (ready, inapplicable, needs_input, needs_setup, failed, with the refusal's sentence), a count per status, and the calculators it will not run listed apart with the reason. `--results` adds each ready result, `--category` narrows, `--conformer` supplies a seeded 3D structure for the geometry calculators.
+- Each row is what `calculate` reports for that calculator (same path), and the exit code is 0 because the profile ran, whatever its rows say.

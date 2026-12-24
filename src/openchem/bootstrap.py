@@ -1,21 +1,18 @@
 from __future__ import annotations
 
 import dataclasses
-import functools
 
 from openchem.app.settings import Settings
-from openchem.chem.admet_providers import ADMET_PYTHON_SETTING
 from openchem.chem import coverage_hooks
 from openchem.chem.bond_dissociation import METHOD_LABEL as BOND_DISSOCIATION_METHOD
 from openchem.chem.descriptor_providers import CALCULATOR_DEFINITIONS
 from openchem.chem.engine import ChemistryEngine
 from openchem.chem.orca_engine import CALC_TYPE_LABELS, METHOD_BASIS_PRESETS
-from openchem.chem.pka_providers import PKASOLVER_PYTHON_SETTING
+from openchem.chem.sidecar_binding import CALCULATOR_INTERPRETER_SETTING, bind_interpreters
 from openchem.chem.proton_affinity import METHOD_LABEL as PROTON_AFFINITY_METHOD
 from openchem.domain.calculator import (
     CalculatorDefinition,
     CalculatorParameter,
-    RegistryExecution,
     ServiceExecution,
 )
 from openchem.domain.builtin_execution_policies import BUILTIN_POLICIES
@@ -481,76 +478,16 @@ _EXTERNAL_CALCULATOR_DEFINITIONS.append(
 )
 
 
-# Calculators whose compute function needs the configured pkasolver
-# interpreter. `CalculatorRegistry.compute` deliberately passes only
-# (mol, molecule_uuid, parameters) -- a calculator has no business reaching
-# into app Settings itself, and `chem/` must not import `app/`. So the
-# composition root, which already owns Settings, binds the path in at
-# registration time. Read lazily per call (not captured once) so
-# reconfiguring the path in Tools > External Tools takes effect without a
-# restart.
-# Calculators that need the out-of-process pkasolver interpreter. They
-# take an extra `interpreter_path` argument, injected here by the
-# composition root -- `chem/` must not import `app/`, and
-# `CalculatorRegistry.compute` deliberately passes only
-# (mol, molecule_uuid, parameters).
-#
-# Three sidecars now, each with its own interpreter, so this is a mapping
-# from calculator to the setting holding ITS interpreter rather than one
-# branch per sidecar. The previous shape -- a frozenset per sidecar and an
-# if-block per set -- would have needed a third copy of the same six lines
-# to add ADMET.
-# A dict VALUE names one keyword argument each, for the calculators that
-# need more than one sidecar. Solubility is the case that forced it: its
-# pKa comes from pkasolver while its optional AqSolDB baseline comes from
-# the ADMET environment, and either can be configured without the other.
-# A plain string keeps meaning exactly what it did -- bind
-# `interpreter_path` -- so no existing entry changed.
-_CALCULATOR_INTERPRETER_SETTING: dict[str, str | dict[str, str]] = {
-    # pkasolver
-    "pka": PKASOLVER_PYTHON_SETTING,
-    "ionisable_sites": PKASOLVER_PYTHON_SETTING,
-    "logd": PKASOLVER_PYTHON_SETTING,
-    "pka_microspecies": PKASOLVER_PYTHON_SETTING,
-    "isoelectric_point": PKASOLVER_PYTHON_SETTING,
-    "cns_mpo": PKASOLVER_PYTHON_SETTING,
-    "bbb_descriptors": PKASOLVER_PYTHON_SETTING,
-    # For its ionization-model cross-check only: the charges are computed on
-    # Dimorphite-DL's species with or without it.
-    "gasteiger_charge_at_ph": PKASOLVER_PYTHON_SETTING,
-    # ADMET-AI (hERG / CYP / Ames)
-    "admet_ml": ADMET_PYTHON_SETTING,
-    # Both, independently.
-    "solubility": {
-        "interpreter_path": PKASOLVER_PYTHON_SETTING,
-        "admet_interpreter_path": ADMET_PYTHON_SETTING,
-    },
-}
+# Calculators that run in a sidecar interpreter take an extra path argument, bound here from
+# the person's settings, read per call so reconfiguring the path in Tools > External Tools
+# takes effect without a restart. The table and the wrapper are `chem/sidecar_binding.py`'s,
+# shared with the command line; the names below stay because tests and the execution-policy
+# note refer to them.
+_CALCULATOR_INTERPRETER_SETTING = CALCULATOR_INTERPRETER_SETTING
 
 
 def _bind_settings(definition: CalculatorDefinition, settings: Settings) -> CalculatorDefinition:
-    setting_key = _CALCULATOR_INTERPRETER_SETTING.get(definition.calculator_id)
-    if setting_key is None:
-        return definition
-    keys = {"interpreter_path": setting_key} if isinstance(setting_key, str) else dict(setting_key)
-    inner = definition.execution.compute
-
-    # Read lazily, per call: reconfiguring the path in Tools > External
-    # Tools then takes effect without restarting the application.
-    #
-    # **`functools.wraps` IS LOAD-BEARING, NOT TIDINESS.** A bare closure
-    # keeps none of the wrapped function's metadata, so every
-    # sidecar-backed calculator presented itself as a nameless `compute`
-    # with no docstring and, the part that bit, NO RETURN ANNOTATION.
-    # Measured when the calculator reference was generated: 12 of 59
-    # calculators could not say what they produce, and 9 of those 12 had an
-    # annotation all along -- this wrapper was eating it.
-    @functools.wraps(inner)
-    def compute(mol, molecule_uuid, parameters, _inner=inner, _keys=keys):
-        paths = {name: settings.get(key, "") for name, key in _keys.items()}
-        return _inner(mol, molecule_uuid, parameters, **paths)
-
-    return dataclasses.replace(definition, execution=RegistryExecution(compute=compute))
+    return bind_interpreters(definition, lambda key: settings.get(key, ""))
 
 
 def _with_policy(definition: CalculatorDefinition) -> CalculatorDefinition:

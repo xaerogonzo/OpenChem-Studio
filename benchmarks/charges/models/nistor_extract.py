@@ -20,6 +20,8 @@ only the fixtures, so CI never needs the PDFs.
 
 from __future__ import annotations
 
+import os
+
 import csv
 import io
 import pathlib
@@ -27,7 +29,7 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
-SCI = pathlib.Path(r"D:\Xaero Stuff\Documents\Sci Downloads")
+SCI = pathlib.Path(os.environ.get("OPENCHEM_PDF_LIBRARY") or r"D:\Xaero Stuff\Documents\Sci Downloads")
 OUT = ROOT / "tests" / "fixtures" / "charge_models"
 
 #: The index page's names, in its own numbering (1-21 Si-O-H, 22-30 Si-C-O-H,

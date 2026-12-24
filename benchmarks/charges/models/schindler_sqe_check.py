@@ -31,7 +31,7 @@ from scipy.special import erf
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 HERE = pathlib.Path(__file__).resolve().parent
-SI = pathlib.Path(os.environ.get("OPENCHEM_SCI_DOWNLOADS", r"D:\Xaero Stuff\Documents\Sci Downloads")) / "schindler2021_si"
+SI = pathlib.Path(os.environ.get("OPENCHEM_PDF_LIBRARY") or os.environ.get("OPENCHEM_SCI_DOWNLOADS") or r"D:\Xaero Stuff\Documents\Sci Downloads") / "schindler2021_si"
 SQE_PARAMETERS = ROOT / "tests" / "fixtures" / "charges" / "schindler2021" / "SQE_CCD_gen_parameters.json"
 GEIDL_NPA = ROOT / "tests" / "fixtures" / "charges" / "geidl2015" / "B3LYP_6-311G_NPA.par"
 CHARGEFW2_COMMIT = "19e73b248cc3983853892d3b42ca0e967a09954a"

@@ -1,5 +1,5 @@
 <!-- GENERATED FROM docs/sources.toml -- do not edit -->
-<!-- SOURCE SHA256: 1020df8b556a71f0589cb5ace6a56158678304a38ba96d6ffa7b94d2134de133 -->
+<!-- SOURCE SHA256: 902eb8b8e48f5e5f3b5fc68a6fa8ac84465dcef69bea0019ed92f3b150cb064b -->
 
 # Sources
 
@@ -6852,7 +6852,7 @@ Partly available by another route anyway: the donor number is DEFINED as
 | Status | shipped |
 | Verification | citation + claim |
 | Verified | 2026-08-31 |
-| Local copy | `D:/Xaero Stuff/Documents/Sci Downloads/agarwal2022.pdf` (not checked) |
+| Local copy | `agarwal2022.pdf` (not checked) |
 | Used by | `src/openchem/chem/docking_providers.py`, `docs/SCIENTIFIC_LIMITATIONS.md` |
 
 **WHY `DEFAULT_EXHAUSTIVENESS` IS 25 AND NOT A ROUNDER NUMBER.** Read from
@@ -6898,7 +6898,7 @@ of editing". Recorded rather than glossed.
 | Status | shipped |
 | Verification | citation + claim |
 | Verified | 2026-08-31 |
-| Local copy | `D:/Xaero Stuff/Documents/Sci Downloads/su2018.pdf` (not checked) |
+| Local copy | `su2018.pdf` (not checked) |
 | Used by | `docs/SCIENTIFIC_LIMITATIONS.md` |
 
 **THE SOURCE FOR "GOOD POSES, WEAK RANKING", which is what this application
@@ -6933,7 +6933,7 @@ discrepancy.
 | Status | shipped |
 | Verification | citation + claim |
 | Verified | 2026-09-03 |
-| Local copy | `D:/Xaero Stuff/Documents/Sci Downloads/quiroga2016.pdf` (not checked) |
+| Local copy | `quiroga2016.pdf` (not checked) |
 | Used by | `src/openchem/chem/docking_providers.py`, `src/openchem/chem/rescoring.py`, `src/openchem/ui/panels/docking_panel.py` |
 
 Backs Vinardo being OFFERED, never a claim that it is better here. The
@@ -7021,7 +7021,7 @@ being non-ML; this paper is what says it is also Vina's own ancestor.
 | Status | shipped |
 | Verification | citation + claim |
 | Verified | 2026-08-31 |
-| Local copy | `D:/Xaero Stuff/Documents/Sci Downloads/feinstein2015.pdf` (not checked) |
+| Local copy | `feinstein2015.pdf` (not checked) |
 | Used by | `src/openchem/chem/binding_site.py` |
 
 **THE PRINCIPLE BEHIND THE LIGAND-EXTENT WARNING, AND EXPLICITLY NOT ITS
@@ -7060,7 +7060,7 @@ appeared upon acceptance" -- recorded rather than presented as final.
 | Status | shipped |
 | Verification | citation + claim |
 | Verified | 2026-08-31 |
-| Local copy | `D:/Xaero Stuff/Documents/Sci Downloads/Molecular-recognition-of-morphine-and-fentanyl-by-the-human-opioid-receptor.pdf` (not checked) |
+| Local copy | `Molecular-recognition-of-morphine-and-fentanyl-by-the-human-opioid-receptor.pdf` (not checked) |
 | Used by | `src/openchem/chem/receptor_library.py`, `docs/SCIENTIFIC_LIMITATIONS.md` |
 
 Primary provenance for **8EF5**, the fentanyl-bound human mu-opioid receptor
@@ -7102,7 +7102,7 @@ case for it.
 | Status | shipped |
 | Verification | citation + claim |
 | Verified | 2026-08-31 |
-| Local copy | `D:/Xaero Stuff/Documents/Sci Downloads/tenbrink2009.pdf` (not checked) |
+| Local copy | `tenbrink2009.pdf` (not checked) |
 | Used by | `tests/test_ligand_preparation.py`, `docs/SCIENTIFIC_LIMITATIONS.md` |
 
 Supporting evidence that the ligand's prepared state reaches the result at
@@ -7134,7 +7134,7 @@ preserve coordinates while losing a stereochemical assignment.
 | Status | shipped |
 | Verification | citation + claim |
 | Verified | 2026-08-31 |
-| Local copy | `D:/Xaero Stuff/Documents/Sci Downloads/1-s2.0-S2590123026036674-main.pdf` (not checked) |
+| Local copy | `1-s2.0-S2590123026036674-main.pdf` (not checked) |
 | Used by | `docs/SCIENTIFIC_LIMITATIONS.md` |
 
 Secondary corroboration that ranking and pose correctness are separate
@@ -7181,7 +7181,7 @@ failed downloads are evidence about the downloads, not about the paper.
 | Status | shipped |
 | Verification | citation + claim |
 | Verified | 2026-08-31 |
-| Local copy | `D:/Xaero Stuff/Documents/Sci Downloads/mann1947.pdf` (not checked) |
+| Local copy | `mann1947.pdf` (not checked) |
 | Used by | `src/openchem/domain/affinity_range.py` |
 
 **THE TEST THE REPLICATE REFUSAL RULE IMPLEMENTS, NAMED RATHER THAN
@@ -7228,7 +7228,7 @@ predates them.
 | Status | shipped |
 | Verification | citation + claim |
 | Verified | 2026-08-31 |
-| Local copy | `D:/Xaero Stuff/Documents/Sci Downloads/nguyen2019.pdf` (not checked) |
+| Local copy | `nguyen2019.pdf` (not checked) |
 | Used by | `src/openchem/domain/affinity_range.py` |
 
 **AN INDEPENDENT CORROBORATION OF THE RANKING CEILING, ON A DIFFERENT
@@ -7266,7 +7266,7 @@ a discrepancy. The DOI was read from the file rather than reconstructed.
 | Status | **not shipped** |
 | Verification | citation |
 | Verified | 2026-09-03 |
-| Local copy | `D:/Xaero Stuff/Documents/Sci Downloads/koes2013.pdf` (not checked) |
+| Local copy | `koes2013.pdf` (not checked) |
 
 **Why it is not shipped.** **REGISTERED AHEAD OF THE ENGINE IT DESCRIBES.** smina is the planned second
 docking engine AND second rescorer, and this is its methodology paper. Read
@@ -7347,7 +7347,7 @@ Promote to `shipped` with a `used_by` if an engine ever lands.
 | Status | **not shipped** |
 | Verification | citation |
 | Verified | 2026-09-03 |
-| Local copy | `D:/Xaero Stuff/Documents/Sci Downloads/neudert2011.pdf` (not checked) |
+| Local copy | `neudert2011.pdf` (not checked) |
 
 **Why it is not shipped.** **A CANDIDATE THAT DISPLACED THE ROADMAP'S NAMED ONE.** `docs/ROADMAP.md`
 named X-Score as the rescoring candidate; this paper is the better fit and
@@ -7415,7 +7415,7 @@ useless without high docking power".
 | Verification | citation |
 | Verified | 2026-09-03 |
 | Licence | CC BY 4.0 |
-| Local copy | `D:/Xaero Stuff/Documents/Sci Downloads/mcnutt2021.pdf` (not checked) |
+| Local copy | `mcnutt2021.pdf` (not checked) |
 
 **Why it is not shipped.** **RECORDED WITH ITS OWN SCOPE, SO NOBODY LATER CITES IT AS A RANKING FIX.**
 GNINA rescores poses with an ensemble of convolutional neural networks, which
@@ -7450,7 +7450,7 @@ CUDA/Linux-oriented, which is a heavier dependency story than Vinardo's zero.
 | Status | **not shipped** |
 | Verification | citation |
 | Verified | 2026-09-03 |
-| Local copy | `D:/Xaero Stuff/Documents/Sci Downloads/ballester2010.pdf` (not checked) |
+| Local copy | `ballester2010.pdf` (not checked) |
 
 **Why it is not shipped.** RF-Score, a random-forest scoring function, recorded as a future rescoring
 candidate from a third family (neither empirical nor knowledge-based).
@@ -11386,7 +11386,7 @@ ships**, so the Classpath Exception is the operative term.
 | Verified | 2026-08-31 |
 | Licence | Apache-2.0 |
 | Version source | `src/openchem/services/tool_download_service.py` |
-| Local copy | `D:/Xaero Stuff/Documents/Sci Downloads/eberhardt2021.pdf` (not checked) |
+| Local copy | `eberhardt2021.pdf` (not checked) |
 
 Licence and both citations read from the project's own repository, which
 asks for the 1.2.0 paper (doi 10.1021/acs.jcim.1c00203) and the original
