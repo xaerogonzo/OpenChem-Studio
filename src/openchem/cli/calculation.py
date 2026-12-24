@@ -1,24 +1,17 @@
-"""One calculator run, without a window: the Qt-free twin of `_CalculationTask._run`.
+"""One calculator run, without a window: the Qt-free caller of `services.calculation_run`.
 
 `services.descriptor_service._CalculationTask` is what the application does for one
 calculator, and it is a `QRunnable` that publishes events -- so it cannot be imported
-without Qt. Everything it does *around* the call is small and Qt-free, and is
-reproduced here step for step, in the same order:
+without Qt. The steps around the call (look the definition up, resolve the structure
+it is handed, compute, apply the non-finite guard, stamp geometry and parameters into
+the provenance) live in `CalculationRun`, which both call; this module adds only what
+is the command line's own: an `Outcome` instead of events.
 
-    1. look the definition up                      `CalculatorRegistry.get`
-    2. resolve the structure the calculator is     `resolve_calculation_input`
-       handed (the drawing, or a stored 3D one)
-    3. note which geometry that is                 `geometry_provenance`
-    4. compute (scope, parameters, components)     `CalculatorRegistry.compute`
-    5. merge geometry and parameters into the      `_with_geometry_provenance`
-       result's provenance
-    6. a `CalculationRefusal` is a decline, not a crash, and carries a kind
-
-**Two paths that must agree are only the same until somebody changes one.**
-`tests/test_cli.py` runs the real task beside this and compares what each produced,
-for calculators that succeed, refuse and need input -- the discipline
-`tools/calculator_census.py` documents ("through the service, not by import"), kept
-here by a test instead of by routing the CLI through Qt.
+The two callers share the steps, so they cannot drift in them any more (they had: the
+command line lacked the hypervalent allowance and the non-finite guard).
+`tests/test_cli.py` still runs the real task beside this and compares what each
+produced, for calculators that succeed, refuse and need input -- the discipline
+`tools/calculator_census.py` documents ("through the service, not by import").
 
 What is deliberately left out, and why:
 
@@ -43,23 +36,22 @@ REACHED_BY = (
 )
 
 import logging
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from typing import Any
 
-from openchem.chem.calculation_input import (
-    INPUT_PREFIX,
-    geometry_provenance,
-    recordable_parameters,
-    resolve_calculation_input,
-)
 from openchem.chem.conformer_providers import RDKitConformerProvider
 from openchem.chem.descriptor_providers import CALCULATOR_DEFINITIONS
 from openchem.chem.engine import ChemistryEngine
 from openchem.domain import result_status as rs
-from openchem.domain.calculator import CalculationRefusal, CalculatorDefinition, RegistryExecution
+from openchem.domain.calculator import (
+    CalculationRefusal,
+    CalculatorDefinition,
+    RegistryExecution,
+)
 from openchem.domain.conformer import ConformerModel
 from openchem.domain.molecule import MoleculeModel
 from openchem.domain.refusal_kinds import RefusalKind
+from openchem.services.calculation_run import CalculationRun, UnknownCalculator
 from openchem.services.calculator_registry import CalculatorRegistry
 
 logger = logging.getLogger("openchem.cli")
@@ -170,29 +162,6 @@ class Outcome:
     input_fingerprint: str | None = None
 
 
-def with_geometry_provenance(
-    result: Any, model: MoleculeModel, calculation_input: str, parameters: dict,
-    geometry: dict,
-) -> Any:
-    """`_with_geometry_provenance`: which geometry and which parameters, merged in.
-
-    The calculator still wins any key collision, as in the application. A result with
-    no `provenance`, or one that will not take the replacement, comes back untouched:
-    recording where a number came from must never be able to lose the number.
-    """
-    provenance = getattr(result, "provenance", None)
-    if provenance is None:
-        return result
-    try:
-        merged = dict(geometry)
-        merged[f"{INPUT_PREFIX}parameters"] = recordable_parameters(parameters)
-        merged.update(provenance.parameters)
-        return replace(result, provenance=replace(provenance, parameters=merged))
-    except Exception:  # noqa: BLE001 - never lose a result over its metadata
-        logger.exception("Could not record geometry provenance for %s", model.uuid)
-        return result
-
-
 def refusal_status(refusal: CalculationRefusal) -> str:
     """The status a refusal reads as, in `status_of`'s own order.
 
@@ -226,23 +195,16 @@ def run_calculator(
     calculator_id: str, parameters: dict[str, Any],
 ) -> Outcome:
     """One calculator on one molecule. Never raises for anything the calculator does."""
-    definition = registry.get(calculator_id)
-    if definition is None:
-        return Outcome(rs.FAILED, error=f"Unknown calculator: {calculator_id}")
-    fingerprint: str | None = None
+    run = CalculationRun(registry, engine, model, calculator_id, parameters)
     try:
-        resolved = resolve_calculation_input(engine, model, definition.calculation_input)
-        fingerprint = resolved.fingerprint
-        geometry = geometry_provenance(model, definition.calculation_input)
-        result = registry.compute(calculator_id, resolved.mol, model.uuid, parameters)
-        result = with_geometry_provenance(
-            result, model, definition.calculation_input, parameters, geometry
-        )
+        result = run.execute()
+    except UnknownCalculator:
+        return Outcome(rs.FAILED, error=f"Unknown calculator: {calculator_id}")
     except CalculationRefusal as refusal:
         return Outcome(refusal_status(refusal), refusal=refusal_data(refusal),
-                       input_fingerprint=fingerprint)
-    except Exception as error:  # noqa: BLE001 - a bad calculator must not end the process
+                       input_fingerprint=run.fingerprint or None)
+    except Exception as error:
         logger.exception("Calculator %s failed", calculator_id)
         return Outcome(rs.FAILED, error=f"{type(error).__name__}: {error}",
-                       input_fingerprint=fingerprint)
-    return Outcome(rs.status_of(result), result=result, input_fingerprint=fingerprint)
+                       input_fingerprint=run.fingerprint or None)
+    return Outcome(rs.status_of(result), result=result, input_fingerprint=run.fingerprint or None)

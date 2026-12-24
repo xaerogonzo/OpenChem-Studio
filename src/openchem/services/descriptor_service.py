@@ -55,6 +55,12 @@ from openchem.events.events import (
     StructureSetComputed,
     TrajectoryComputed,
 )
+from openchem.services.calculation_run import (
+    CalculationRun,
+    UnknownCalculator,
+    with_geometry_provenance,
+    with_structure_version,
+)
 from openchem.services.calculator_registry import CalculatorRegistry
 from openchem.services.result_identity import application_version, make_identity
 
@@ -403,83 +409,10 @@ class _DescriptorComputeTask(QRunnable):
             self._record(descriptor)
 
 
-def _with_geometry_provenance(
-    result, model: MoleculeModel, calculation_input: str, parameters: dict | None = None,
-    geometry: dict | None = None,
-):
-    """`result` with which-geometry-was-used merged into its provenance.
-
-    `parameters` records WHAT IT WAS RUN WITH, under the same prefix and
-    for the same reason the geometry keys are here: the calculator knows
-    what it computed, and only this layer knows what it was asked for.
-    Without it a result cannot be replayed -- anything recomputing it
-    (the 3D overlay, for the conformer actually on screen) would use
-    today's defaults and quietly produce a different calculation under
-    the original's name. Defaulted so every existing caller and test
-    keeps working; see `recordable_parameters` for why unpersistable
-    values are dropped rather than stringified.
-
-    THE KEYS DO NOT COLLIDE BY CONSTRUCTION -- `geometry_provenance`
-    prefixes all of its own (see `INPUT_PREFIX`), because this layer
-    records what a calculator was HANDED while the calculator records
-    what it DID, and the two want the same words. Two really did collide
-    before the prefix: `steric_analysis.geometry_source` and
-    `molecular_dynamics.force_field`.
-
-    The calculator still wins on any collision that somehow remains --
-    it knows what it computed and this only knows what it was computed
-    ON -- but that is now a safety net rather than the mechanism, and
-    `test_no_calculator_provenance_key_collides_with_the_routing_layer`
-    fails if it ever becomes load-bearing again.
-
-    A result whose provenance cannot be replaced (no `provenance` field,
-    or a shape that will not take it) is returned untouched -- recording
-    where a number came from must never be able to lose the number.
-    """
-    provenance = getattr(result, "provenance", None)
-    if provenance is None:
-        return result
-    try:
-        merged = dict(geometry if geometry is not None else geometry_provenance(model, calculation_input))
-        merged[f"{INPUT_PREFIX}parameters"] = recordable_parameters(parameters)
-        merged.update(provenance.parameters)
-        return replace(result, provenance=replace(provenance, parameters=merged))
-    except Exception:  # noqa: BLE001 - never lose a result over its metadata
-        logger.exception("Could not record geometry provenance for %s", model.uuid)
-        return result
-
-
-def _with_structure_version(result, structure_version_of):
-    """`result` stamped with the structure revision it describes.
-
-    **REPORT-LEVEL, NEVER PER FACT.** A fact belongs to a report and a
-    report belongs to one revision of one molecule; making every fact
-    independently responsible for molecule-version state would be dozens
-    of copies of one number, all of which have to agree.
-
-    Only a `StructureReport` has the field -- a per-atom dataset, a
-    spectrum and a pH curve do not -- so anything else is returned
-    untouched rather than grown a field it has no meaning for.
-
-    A calculator that set the version ITSELF is left alone: it knows what
-    it computed, and this only knows what the checker's counter said when
-    the result came back. Same precedence `_with_geometry_provenance`
-    uses, and for the same reason.
-
-    Never lose a result over its metadata -- if the counter cannot be
-    consulted, the result comes back exactly as the calculator made it.
-    """
-    if structure_version_of is None or not isinstance(result, StructureReport):
-        return result
-    if result.structure_version:
-        return result
-    try:
-        return replace(
-            result, structure_version=int(structure_version_of(result.molecule_uuid))
-        )
-    except Exception:  # noqa: BLE001 - never lose a result over its metadata
-        logger.exception("Could not record the structure version for %s", result.molecule_uuid)
-        return result
+# The two stamping steps live in `calculation_run` (shared with the command line); these names
+# stay because the descriptor task and several tests call them.
+_with_geometry_provenance = with_geometry_provenance
+_with_structure_version = with_structure_version
 
 
 class _CalculationTask(QRunnable):
@@ -536,69 +469,23 @@ class _CalculationTask(QRunnable):
             )
 
     def _run(self) -> None:
-        definition = self._registry.get(self._request.calculator_id)
-        if definition is None:
+        run = CalculationRun(
+            self._registry, self._engine, self._model, self._request.calculator_id,
+            self._request.parameters, structure_version_of=self._structure_version_of,
+        )
+        try:
+            try:
+                result = run.execute()
+            finally:
+                # Read back even when the run raised: a failure is as structure-bound as
+                # a success, and `_publish_failed` stamps it with this fingerprint.
+                self._calculation_input = run.calculation_input
+                if run.fingerprint:
+                    self._fingerprint = run.fingerprint
+        except UnknownCalculator:
             logger.error("Unknown calculator_id: %s", self._request.calculator_id)
             self._publish_failed(f"Unknown calculator: {self._request.calculator_id}")
             return
-        self._calculation_input = definition.calculation_input
-        try:
-            # THE GAP THIS CLOSES: every registered calculator ran on the
-            # 2D DRAWING, so the Properties panel reported "The available
-            # conformer is 2D" while the 3D viewer showed "Conformer 3/3".
-            # `_DescriptorComputeTask` 78 lines above has supported a
-            # conformer override since Phase 14; this path never did.
-            #
-            # Only calculators that DECLARE they want geometry get it --
-            # eight of the 49 return a different number when handed a
-            # conformer purely because it carries explicit hydrogens.
-            #
-            # Resolved WITH its fingerprint, so the result is recorded
-            # against exactly the input it was computed on.
-            self._fingerprint = input_fingerprint(self._engine, self._model, DRAWING)
-            resolved = resolve_calculation_input(
-                self._engine, self._model, definition.calculation_input,
-                # A held hypervalent structure reaches ONLY the calculators verified on one
-                # (`HYPERVALENT_VERIFIED_CALCULATORS`); every other one gets the refusal.
-                allow_hypervalent=self._request.calculator_id in HYPERVALENT_VERIFIED_CALCULATORS,
-            )
-            self._fingerprint = resolved.fingerprint
-            mol = resolved.mol
-            # WHICH CONFORMER, READ WITH THE RESOLUTION, NOT AFTER THE RUN. It
-            # used to be read off the live model once the calculator returned,
-            # so a conformer search finishing mid-run filed the result under
-            # the NEW conformer's id beside the OLD one's fingerprint.
-            geometry = geometry_provenance(self._model, definition.calculation_input)
-            result = self._registry.compute(
-                self._request.calculator_id, mol, self._model.uuid, self._request.parameters
-            )
-            # NO NON-FINITE NUMBER IS PUBLISHED (WP1): a calculator that returns NaN or infinity has no parameters for
-            # part of this structure (gasteiger_charge_at_ph on PF5, xenon, iodine(III)); that is its limit, stated.
-            not_finite = refusal_for(
-                result, self._request.calculator_id, lambda index: mol.GetAtomWithIdx(index).GetSymbol()
-            )
-            if not_finite is not None:
-                raise not_finite
-            # Which geometry produced this, recorded on the way out rather
-            # than asked of each calculator -- they are handed a molecule
-            # and have no idea where it came from. Without it a steric
-            # number cannot answer "which of my 23 conformers is this",
-            # and the answer has to be an ID: index 0 today is index 3
-            # after the next regeneration.
-            result = _with_geometry_provenance(
-                result, self._model, definition.calculation_input, self._request.parameters, geometry=geometry
-            )
-            # WHICH STRUCTURE this describes, recorded on the way out for
-            # the same reason the geometry is: a calculator is handed a
-            # molecule and has no idea which revision of it that was.
-            #
-            # `StructureReport.structure_version` has existed since the
-            # report types were written -- "what makes a cached report safe
-            # to reuse" -- and was 0 on EVERY calculator result, because
-            # `report_from_fields` never set it. The field was there; the
-            # plumbing was not. Stamped HERE, once, rather than in each of
-            # the sixty calculators or in each panel that displays one.
-            result = _with_structure_version(result, self._structure_version_of)
         except CalculationRefusal as refusal:
             # A DECLINE, not a crash: no traceback in the log, and the code,
             # both sentences and the KIND reach the result (round 5, branch

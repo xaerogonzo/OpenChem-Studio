@@ -934,11 +934,15 @@ label says what it is.
 document may cite a file or a test that does not exist.
 
 
-- **OPEN** -- the command line reproduces `_CalculationTask._run`'s steps instead of sharing them
-  (see "The command line"). Extract one Qt-free function from the task, have both call it, and
-  keep `test_the_cli_path_agrees_with_the_application_path` as the proof the extraction changed
-  nothing. Not done in the change that added the command line, because it edits
-  `services/descriptor_service.py`.
+- **SETTLED** (2026-12-24) -- the command line no longer reproduces `_CalculationTask._run`'s steps.
+  They are `src/openchem/services/calculation_run.py`'s `CalculationRun`, which the task and `src/openchem/cli/calculation.py`
+  both call; each keeps only what is its own (events and the result store, or an `Outcome`).
+  The copies had drifted: the command line never applied the non-finite guard, so it could print a
+  NaN the application refuses, and never granted the hypervalent allowance
+  (`HYPERVALENT_VERIFIED_CALCULATORS`), which a SMILES cannot reach today (RDKit refuses ClF3, so
+  `build_model` fails first) but a future molblock input would. `test_the_cli_path_agrees_with_the_application_path`
+  stays as the proof the two agree.
+
 - **OPEN** -- what the command line does not do yet: the service-run entries (Docking, ORCA), which
   are not registry calculators; a way to name a sidecar interpreter for one run (`pka`, `admet_ml`,
   `solubility` refuse as `needs_setup` until then); a whole-profile command that runs every

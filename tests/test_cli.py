@@ -526,3 +526,23 @@ def test_the_declared_console_script_is_really_in_pyproject():
     assert len(modules) == 5
     for path in modules:
         assert re.search(r'REACHED_BY = \(\s*"console_script:', path.read_text(encoding="utf-8")), path.name
+
+
+def test_a_non_finite_result_is_refused_on_the_command_line_as_in_the_application(monkeypatch):
+    """The command line used to skip the application's non-finite guard (WP1), so a NaN
+    from a calculator was printed as a number. Both now go through `CalculationRun`."""
+    from dataclasses import replace
+    from openchem.chem.engine import ChemistryEngine
+    from openchem.domain import result_status as rs
+
+    registry = calculation.build_registry()
+    engine = ChemistryEngine()
+    model, _ = calculation.build_model(engine, ETHANOL, conformer=False, seed=1)
+    good = registry.compute("crippen_logp_contrib", engine.mol_from_model(model), model.uuid, {})
+    values = {index: float("nan") for index in good.values}
+    monkeypatch.setattr(registry, "compute", lambda *args, **kwargs: replace(good, values=values))
+
+    outcome = calculation.run_calculator(registry, engine, model, "crippen_logp_contrib", {})
+
+    assert outcome.result is None
+    assert outcome.refusal is not None and outcome.status != rs.READY
