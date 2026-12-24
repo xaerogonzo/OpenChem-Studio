@@ -15,11 +15,12 @@ produced, for calculators that succeed, refuse and need input -- the discipline
 
 What is deliberately left out, and why:
 
-* **`_bind_settings`.** The sidecar calculators (pKa, ADMET) read their interpreter
-  path from the person's settings store, which is `QSettings` -- on Windows, the
-  registry. A command line must neither read nor write that, so those calculators
-  run unconfigured and refuse as `needs_setup`, which is the true state of a machine
-  with no interpreter named.
+* **The settings store.** The application reads each sidecar's interpreter path from
+  `QSettings` -- on Windows, the registry -- and a command line must neither read nor
+  write that. The paths come from `--interpreter NAME=PATH` instead, bound by
+  `chem.sidecar_binding` (the table and the wrapper `bootstrap` also uses); with none
+  given the sidecar calculators run unconfigured and refuse as `needs_setup`, which is
+  the true state of a machine with no interpreter named.
 * **`structure_version`.** It is the editor's revision counter; a one-shot run has
   no revisions.
 * **Events, the thread pool, and `ResultRecorded`.** Nothing is retained.
@@ -42,6 +43,7 @@ from typing import Any
 from openchem.chem.conformer_providers import RDKitConformerProvider
 from openchem.chem.descriptor_providers import CALCULATOR_DEFINITIONS
 from openchem.chem.engine import ChemistryEngine
+from openchem.chem.sidecar_binding import SIDECAR_SETTINGS, bind_interpreters
 from openchem.domain import result_status as rs
 from openchem.domain.calculator import (
     CalculationRefusal,
@@ -95,10 +97,19 @@ def runnable_reason(definition: CalculatorDefinition) -> str:
     return EXTERNAL_EFFECT_CALCULATORS.get(definition.calculator_id, "")
 
 
-def build_registry() -> CalculatorRegistry:
-    """Every built-in calculator, registered in the application's own order."""
+def build_registry(interpreters: dict[str, str] | None = None) -> CalculatorRegistry:
+    """Every built-in calculator, registered in the application's own order.
+
+    `interpreters` maps a sidecar name (`SIDECAR_SETTINGS`) to the path of the Python
+    that has its model installed, which is what the person's settings supply in the
+    application. Handed none, the sidecar calculators run unconfigured and refuse as
+    `needs_setup`, which is the true state of a machine with no interpreter named.
+    """
+    by_setting = {SIDECAR_SETTINGS[name]: path for name, path in (interpreters or {}).items()}
     registry = CalculatorRegistry()
     for definition in CALCULATOR_DEFINITIONS:
+        if by_setting:
+            definition = bind_interpreters(definition, lambda key: by_setting.get(key, ""))
         registry.register(definition)
     return registry
 

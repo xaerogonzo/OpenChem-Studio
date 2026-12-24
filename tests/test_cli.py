@@ -606,3 +606,52 @@ def test_a_profile_can_carry_results_and_narrow_by_category(capsys):
 def test_a_profile_that_cannot_run_is_a_usage_envelope(capsys, argv, fragment):
     code, envelope = run(capsys, *argv, "--json")
     assert code == EXIT_USAGE and fragment in envelope["error"]
+
+
+# -- --interpreter ------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("value, fragment", [
+    ("pkasolver", "name=path"),
+    ("pkasolver=", "name=path"),
+    ("nosuch=" + sys.executable, "no sidecar"),
+    ("pkasolver=" + str(__file__), "not"),          # a file that is not a Python
+    ("admet=C:/definitely/not/here/python.exe", "Nothing exists"),
+])
+def test_an_interpreter_that_cannot_be_used_is_a_usage_envelope(capsys, value, fragment):
+    code, envelope = calculate(capsys, ETHANOL, "pka", "--interpreter", value)
+    assert code == EXIT_USAGE and fragment in envelope["error"]
+
+
+def test_a_named_interpreter_is_the_one_a_sidecar_calculator_runs(capsys):
+    """Without `--interpreter` a sidecar calculator is `needs_setup`; handed one it RUNS it
+    (here the test's own Python, which has no pkasolver, so the run fails by saying so --
+    which is the proof that the path reached the calculator and not a second refusal)."""
+    _, bare = calculate(capsys, ETHANOL, "pka")
+    assert bare["data"]["status"] == "needs_setup"
+    _, bound = calculate(capsys, ETHANOL, "pka", "--interpreter", f"pkasolver={sys.executable}")
+    assert bound["data"]["status"] != "needs_setup"
+    assert "pkasolver" in (bound["error"] or "") or bound["data"]["status"] == "ready"
+
+
+def test_a_sidecar_calculator_is_handed_the_path_of_its_own_sidecar():
+    """Solubility reads two sidecars independently, so each keyword gets its own path, and
+    a calculator with no sidecar is returned untouched."""
+    import dataclasses
+
+    from openchem.chem.sidecar_binding import SIDECAR_SETTINGS, bind_interpreters
+    from openchem.domain.calculator import RegistryExecution
+
+    registry = calculation.build_registry()
+    echo = RegistryExecution(compute=lambda mol, uuid, parameters, **paths: paths)
+    paths = {SIDECAR_SETTINGS["pkasolver"]: "P", SIDECAR_SETTINGS["admet"]: "A"}
+
+    solubility = bind_interpreters(
+        dataclasses.replace(registry.get("solubility"), execution=echo), lambda key: paths.get(key, ""))
+    assert solubility.execution.compute(None, "u", {}) == {
+        "interpreter_path": "P", "admet_interpreter_path": "A"}
+    admet = bind_interpreters(
+        dataclasses.replace(registry.get("admet_ml"), execution=echo), lambda key: paths.get(key, ""))
+    assert admet.execution.compute(None, "u", {}) == {"interpreter_path": "A"}
+    plain = dataclasses.replace(registry.get("elemental_analysis"), execution=echo)
+    assert bind_interpreters(plain, lambda key: "never") is plain

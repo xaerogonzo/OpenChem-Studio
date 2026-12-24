@@ -11,7 +11,8 @@
 This tool is **self-scoped**: it answers questions about OpenChem's own chemistry, so
 there is no `--project`. Every command is `pure_read`: it reads its arguments,
 computes, and prints. Nothing is written, nothing is retained, and the person's
-settings store is never opened. One calculator that would break that promise
+settings store is never opened. (`--interpreter` starts the Python a person names as a
+child process of the run, for the sidecar calculators; it exits with the run.) One calculator that would break that promise
 (`iupac_name`: Java, the network, temporary files) is refused by name.
 
 **A returned value is not a pass.** Status is `domain.result_status.status_of` --
@@ -247,6 +248,40 @@ def _cmd_calculators(args: argparse.Namespace) -> Result:
     return Result(EXIT_OK, {"calculators": rows}, human=f"{len(rows)} calculator(s)")
 
 
+def _add_interpreter_argument(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--interpreter", action="append", default=[], metavar="NAME=PATH",
+                        help="a Python with a sidecar's model installed, for the calculators "
+                             "that need one (NAME is pkasolver or admet); repeat for both. "
+                             "Without it they refuse as needs_setup")
+
+
+def _interpreters(assignments: list[str]) -> dict[str, str]:
+    """`--interpreter NAME=PATH` as a dict, each refused unless it names a known sidecar
+    and a Python 3 that actually starts (`interpreter_problem` runs it, because a file
+    called python.exe can still be broken)."""
+    from openchem.chem.sidecar_binding import SIDECAR_SETTINGS
+    from openchem.services.sidecar_env import interpreter_problem
+
+    paths: dict[str, str] = {}
+    for item in assignments:
+        name, separator, path = item.partition("=")
+        if not separator or not path.strip():
+            raise UsageProblem(f"--interpreter needs name=path, got {item!r}")
+        if name not in SIDECAR_SETTINGS:
+            raise UsageProblem(f"no sidecar {name!r}; it is one of {', '.join(SIDECAR_SETTINGS)}")
+        problem = interpreter_problem(path)
+        if problem:
+            raise UsageProblem(f"--interpreter {name}: {problem}")
+        paths[name] = os.path.abspath(path.strip())
+    if paths:
+        # One child process per structure that exits with the run, not a warm worker that
+        # outlives it: a command line leaves nothing running behind it.
+        from openchem.chem import pka_providers
+
+        pka_providers.PERSISTENT_WORKER_ENABLED = False
+    return paths
+
+
 def _configure_calculate(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--smiles", required=True, help="the structure, as SMILES")
     parser.add_argument("--calculator", required=True, help="a calculator id; see `calculators`")
@@ -259,6 +294,7 @@ def _configure_calculate(parser: argparse.ArgumentParser) -> None:
 
     parser.add_argument("--conformer-seed", type=int, default=DEFAULT_CONFORMER_SEED,
                         help="seed for --conformer, so the geometry repeats")
+    _add_interpreter_argument(parser)
     parser.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_SECONDS,
                         help="end the process if the calculation takes longer than this (seconds)")
     parser.add_argument("--max-bytes", type=int, default=DEFAULT_MAX_BYTES,
@@ -274,7 +310,7 @@ def _cmd_calculate(args: argparse.Namespace) -> Result:
 
     if args.timeout <= 0 or args.max_bytes <= 0:
         raise UsageProblem("--timeout and --max-bytes must be positive")
-    registry = build_registry()
+    registry = build_registry(_interpreters(args.interpreter))
     definition = registry.get(args.calculator)
     if definition is None:
         raise UsageProblem(f"no calculator {args.calculator!r}; run `calculators` for the list")
@@ -346,6 +382,7 @@ def _configure_profile(parser: argparse.ArgumentParser) -> None:
 
     parser.add_argument("--conformer-seed", type=int, default=DEFAULT_CONFORMER_SEED,
                         help="seed for --conformer, so the geometry repeats")
+    _add_interpreter_argument(parser)
     parser.add_argument("--timeout", type=float, default=PROFILE_TIMEOUT_SECONDS,
                         help="end the process if the whole profile takes longer than this (seconds)")
     parser.add_argument("--max-bytes", type=int, default=DEFAULT_MAX_BYTES,
@@ -379,7 +416,7 @@ def _cmd_profile(args: argparse.Namespace) -> Result:
 
     if args.timeout <= 0 or args.max_bytes <= 0:
         raise UsageProblem("--timeout and --max-bytes must be positive")
-    registry = build_registry()
+    registry = build_registry(_interpreters(args.interpreter))
     definitions = [d for d in registry.definitions() if not args.category or d.category == args.category]
     if args.category and not definitions:
         raise UsageProblem(f"no calculators in category {args.category!r}; run `calculators` for the list")

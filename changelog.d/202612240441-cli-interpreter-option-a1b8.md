@@ -1,0 +1,3 @@
+### `openchem-cli --interpreter`: run the sidecar calculators from the command line
+- `calculate` and `profile` take `--interpreter pkasolver=PATH` and `--interpreter admet=PATH` (repeat for both), so pKa, ionisable sites, logD, microspecies, isoelectric point, CNS MPO, BBB, the pH-dependent charges' cross-check, ADMET and solubility's two baselines can run headless instead of refusing as `needs_setup`. Each path is refused up front unless it is a Python 3 that starts.
+- The table of sidecar calculators and the wrapper that binds a path to them moved to `chem/sidecar_binding.py`, shared by the application and the command line. The command line still never opens the settings store, and the pKa warm worker is switched off for its runs so no child process outlives them.
