@@ -21,12 +21,12 @@ from openchem.chem.admet_providers import ADMET_PYTHON_SETTING
 from openchem.chem.pka_providers import PKASOLVER_PYTHON_SETTING
 from openchem.domain.calculator import CalculatorDefinition, RegistryExecution
 
-# Three sidecars of two kinds, each with its own interpreter, so this maps a calculator to
-# the setting holding ITS interpreter rather than branching per sidecar. A dict VALUE names
-# one keyword argument each, for the calculators that need more than one sidecar:
-# solubility's pKa comes from pkasolver while its optional AqSolDB baseline comes from the
-# ADMET environment, and either can be configured without the other. A plain string means
-# the keyword `interpreter_path`.
+#: Three sidecars of two kinds, each with its own interpreter, so this maps a calculator to
+#: the setting holding ITS interpreter rather than branching per sidecar. A dict VALUE names
+#: one keyword argument each, for the calculators that need more than one sidecar:
+#: solubility's pKa comes from pkasolver while its optional AqSolDB baseline comes from the
+#: ADMET environment, and either can be configured without the other. A plain string means
+#: the keyword `interpreter_path`.
 CALCULATOR_INTERPRETER_SETTING: dict[str, str | dict[str, str]] = {
     # pkasolver
     "pka": PKASOLVER_PYTHON_SETTING,
