@@ -102,6 +102,10 @@ pdf-library.json
 # output is not. See benchmarks/visual/README.md.
 artifacts/
 
+# Proton-affinity held-out campaign output (jsonl, structures, run logs).
+# Resume-safe on this machine; the map is docs/ORCA_CAMPAIGNS.md.
+benchmarks/proton_affinity/artifacts_heldout/
+
 # A driven run also writes `<script>.report.json` beside its script (the verdict,
 # the ledger, the measurements). It is per-run output, and the drive-script guard
 # counts every *.json in that directory as a script that needs a README row.
