@@ -1,6 +1,6 @@
 """ADMET endpoint prediction via ADMET-AI, run out of process.
 
-ADMET-AI (Swanson et al., MIT) is a multi-task chemprop model trained on
+ADMET-AI (Swanson et al., MIT, [source:swanson2024]) is a multi-task chemprop model trained on
 the Therapeutics Data Commons ADMET suite. It gives this app the two
 endpoints repeatedly deferred as impossible: hERG blockade and CYP450
 inhibition.

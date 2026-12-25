@@ -2,7 +2,7 @@
 
 BBB SCORE -- THE INPUTS SHIP, THE SCORE DOES NOT.
 
-Gupta et al. (2019, J. Med. Chem. 62, 9824) combine five descriptors --
+Gupta et al. (2019, J. Med. Chem. 62, 9824, [source:gupta2019]) combine five descriptors --
 aromatic ring count, heavy atom count, MWHBN, TPSA and the most basic pKa
 -- through stepwise and polynomial weight functions into a 0-6 score,
 where 4-6 indicates a CNS drug.

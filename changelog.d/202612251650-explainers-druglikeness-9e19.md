@@ -1,0 +1,2 @@
+### CNS MPO, BBB score descriptors and ADMET now explain themselves in the reference
+- CNS MPO Score, BBB Score Descriptors and ADMET (hERG, CYP, Ames, ADME) have hand-written explainers in `docs/CALCULATOR_REFERENCE.md` and the in-app help, including why the BBB composite is not computed and why the ADMET model's accuracy cannot be re-measured here. Three sources (Wager 2010, Gupta 2019, Swanson 2024) are now registered. The explainer debt falls from 16 to 13.
