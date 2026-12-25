@@ -46,16 +46,14 @@ _DOC = _ROOT / "docs" / "CALCULATOR_REFERENCE.md"
 EXPLAINER_DEBT = frozenset({
     "admet_ml", "atomic_polarizability", "bbb_descriptors",
     "cns_mpo", "crippen_logp_contrib", "crippen_mr_contrib", "detonation",
-    "docking.vina", "elemental_analysis", "hansen_solubility", "hbond_sites", "hbond_vs_ph", "ionisable_sites", "iupac_name", "isoelectric_point",
-    "joback_properties", "lewis_adduct", "lewis_hsab", "lewis_sites", "logd",
-    "major_microspecies", "markush_enumeration", "mass_spectrum",
+    "docking.vina", "elemental_analysis", "hansen_solubility", "hbond_sites", "iupac_name", "joback_properties", "lewis_adduct", "lewis_hsab", "lewis_sites", "markush_enumeration", "mass_spectrum",
     "nmr_database", "oxidation_states", "oxygen_balance",
     "polarizability", "regulatory_screen",
     "solubility", 
     "substance_analysis",
     "tsei_projection",
 })
-_DEBT_CEILING = 31
+_DEBT_CEILING = 26
 
 
 @pytest.fixture(scope="module")
