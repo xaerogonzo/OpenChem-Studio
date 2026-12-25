@@ -1,0 +1,2 @@
+### Elemental Analysis, Mass Spectrum, IUPAC Name, Markush Enumeration and Substance & Bonding now explain themselves in the reference
+- The five calculators have hand-written explainers in `docs/CALCULATOR_REFERENCE.md` and the in-app help. They state what each does and does not do: a computed isotope pattern is not a measured spectrum, a name that reads back is not necessarily the preferred name, a Markush size counts combinations rather than distinct molecules, and the Markush calculator does not read atom lists. The explainer debt falls from 13 to 8.
