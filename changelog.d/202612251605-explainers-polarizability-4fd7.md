@@ -1,0 +1,2 @@
+### Polarizability and Crippen contribution calculators now explain themselves in the reference
+- Polarizability (molecular), Polarizability (per atom), LogP Contribution and Molar Refractivity Contribution have hand-written explainers in `docs/CALCULATOR_REFERENCE.md` and the in-app help, including why the heavy-atom Crippen values do not sum to the molecule and what the additive scheme cannot see. The explainer debt falls from 20 to 16.
