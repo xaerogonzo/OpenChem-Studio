@@ -7,14 +7,12 @@ failure kind is its own assertion, so a failing run says whether a block is miss
 a method block is missing, an id is an orphan, a citation does not resolve or a keyword
 list is wrong, and the family PRs can be reviewed by reading one line of output.
 
-**THE COMPLETENESS RULE IS A RATCHET, AND IT HAS ITS OWN NAME.** `EXPLAINER_DEBT` is the
-set of built-in calculators still awaiting authored text. Every built-in must be in the
-debt set or have a block, never both, and a block must name a calculator that exists. The
-set only SHRINKS: `_DEBT_CEILING` is its size and is lowered whenever ids leave it, never
-raised, so adding to the set is a visible change in review. A new calculator therefore
-cannot be registered with neither (it fails here), and the day the set is empty it is
-deleted and replaced by the absolute rule. It is not `LEGACY_UNCLASSIFIED`, which is about
-how mature an implementation is; this is about whether anything explains it.
+**THE COMPLETENESS RULE IS ABSOLUTE.** Every built-in calculator has an authored block, and a
+block must name a calculator that exists. A new calculator therefore cannot be registered
+without one (it fails here). There is no debt set: it was a ratchet while the explainers were
+written family by family, and was deleted when the last id left it. It was never
+`LEGACY_UNCLASSIFIED`, which is about how mature an implementation is; this is about whether
+anything explains it.
 
 **SCOPE: THE BUILT-IN REGISTRY.** A checked-in source cannot curate a runtime plugin's ids.
 A plugin calculator keeps its declared metadata as the fallback and is outside this guard.
@@ -40,12 +38,6 @@ import calculator_explainers as ce  # noqa: E402
 from build_calculator_reference import anchor_for  # noqa: E402
 
 _DOC = _ROOT / "docs" / "CALCULATOR_REFERENCE.md"
-
-#: Built-in calculators with no authored explainer yet. LOWER `_DEBT_CEILING` whenever ids
-#: leave this set; never raise it. Emptied by the last family PR, then deleted.
-EXPLAINER_DEBT = frozenset()
-_DEBT_CEILING = 0
-
 
 @pytest.fixture(scope="module")
 def registry():
@@ -102,44 +94,18 @@ def test_there_is_at_least_one_explainer(explainers):
 # --- completeness: the partition and the ratchet -------------------------
 
 
-def test_every_built_in_calculator_is_explained_or_in_debt(definitions, explainers):
-    explained = set(explainers.blocks)
-    missing = sorted(set(definitions) - explained - EXPLAINER_DEBT)
+def test_every_built_in_calculator_is_explained(definitions, explainers):
+    missing = sorted(set(definitions) - set(explainers.blocks))
 
     assert not missing, (
-        f"{len(missing)} registered calculators have neither an explainer block nor an "
-        f"EXPLAINER_DEBT entry: {missing}"
+        f"{len(missing)} registered calculators have no explainer block in docs/explainers/: {missing}"
     )
-
-
-def test_no_calculator_is_both_explained_and_in_debt(explainers):
-    both = sorted(set(explainers.blocks) & EXPLAINER_DEBT)
-
-    assert not both, f"explained, so remove from EXPLAINER_DEBT and lower _DEBT_CEILING: {both}"
-
-
-def test_every_debt_id_is_still_a_registered_calculator(definitions):
-    stale = sorted(EXPLAINER_DEBT - set(definitions))
-
-    assert not stale, f"EXPLAINER_DEBT names calculators that no longer exist: {stale}"
 
 
 def test_every_block_names_a_registered_calculator(definitions, explainers):
     orphans = sorted(set(explainers.blocks) - set(definitions))
 
     assert not orphans, f"explainer blocks for calculators that do not exist (an id, not a display name): {orphans}"
-
-
-def test_the_debt_set_only_shrinks():
-    """The ratchet itself: lower `_DEBT_CEILING` when ids leave, never raise it."""
-    assert len(EXPLAINER_DEBT) <= _DEBT_CEILING, (
-        f"EXPLAINER_DEBT grew to {len(EXPLAINER_DEBT)} from {_DEBT_CEILING}; a new calculator "
-        "needs an explainer, not a debt entry"
-    )
-    assert len(EXPLAINER_DEBT) == _DEBT_CEILING, (
-        f"{_DEBT_CEILING - len(EXPLAINER_DEBT)} ids left EXPLAINER_DEBT: lower _DEBT_CEILING to "
-        f"{len(EXPLAINER_DEBT)} so the ratchet cannot be climbed back"
-    )
 
 
 # --- the schema ----------------------------------------------------------
