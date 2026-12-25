@@ -1,0 +1,2 @@
+### NMR Shifts (experimental), Hydrogen-Bond Sites and the TSEI projection now explain themselves in the reference
+- The three calculators have hand-written explainers in `docs/CALCULATOR_REFERENCE.md` and the in-app help, including what the good, medium and rough ratings were measured to be worth, which atoms the donor and acceptor counts include, and why the Cao-Liu index is topological and validated on a narrower set than it computes on. The explainer debt falls from 13 to 10 on this branch.
