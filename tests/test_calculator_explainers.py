@@ -44,22 +44,9 @@ _DOC = _ROOT / "docs" / "CALCULATOR_REFERENCE.md"
 #: Built-in calculators with no authored explainer yet. LOWER `_DEBT_CEILING` whenever ids
 #: leave this set; never raise it. Emptied by the last family PR, then deleted.
 EXPLAINER_DEBT = frozenset({
-<<<<<<< HEAD
-    "docking.vina", "elemental_analysis", "hbond_sites", "iupac_name", "markush_enumeration", "mass_spectrum",
-    "nmr_database",
-=======
-    "detonation",
-    "docking.vina", "hbond_sites",
-    "nmr_database", "oxidation_states", "oxygen_balance",
->>>>>>> 6c8bdaacb23b44a73a1a775feba4df3c679cb728
-    "regulatory_screen",
-    "tsei_projection",
+    "docking.vina", "hbond_sites", "nmr_database", "regulatory_screen", "tsei_projection",
 })
-<<<<<<< HEAD
-_DEBT_CEILING = 10
-=======
-_DEBT_CEILING = 8
->>>>>>> 6c8bdaacb23b44a73a1a775feba4df3c679cb728
+_DEBT_CEILING = 5
 
 
 @pytest.fixture(scope="module")
