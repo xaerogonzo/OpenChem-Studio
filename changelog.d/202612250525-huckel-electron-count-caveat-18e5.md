@@ -1,0 +1,2 @@
+### The Huckel analysis now says when a ring heteroatom's lone pair is not counted
+- Pyrrole, furan, thiophene and imidazole were given one pi electron per ring atom, so one short of the aromatic sextet, and the only warning was that heteroatom densities were "indicative only". The report now names the problem (the electron count, the pi energy, the gap and every density are for the short ring) and points at the Pi electrons option; no number changes.

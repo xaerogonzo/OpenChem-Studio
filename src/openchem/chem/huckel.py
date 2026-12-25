@@ -291,6 +291,32 @@ _HETEROATOM_CAVEAT = (
 )
 
 
+#: Added when a ring heteroatom donates its lone pair to the pi system. Measured on the shipped solver: pyrrole and furan get 5 electrons on 5 centres
+#: (total pi energy 5.854 beta, gap 2.236 beta), where the aromatic sextet is 6; setting the count to 6 gives 6.472 beta, the cyclopentadienyl anion's value.
+_DONOR_CAVEAT = (
+    "Note: a ring heteroatom that donates a lone pair to the pi system (the NH of pyrrole, the O of furan, the S of thiophene) is counted "
+    "with one pi electron like every other centre, not two, so the electron count, the total pi energy, the HOMO-LUMO gap and every "
+    "density are for a ring one electron short of its aromatic sextet. Set the 'Pi electrons' option to override the count."
+)
+
+
+def lone_pair_donors(mol: Chem.Mol, indices: list[int]) -> list[int]:
+    """Pi-system atoms that are pyrrole-type: an aromatic N with three connections (hydrogen included), or an aromatic O or S with two.
+
+    Each gives two electrons to the ring, which the one-electron-per-centre rule does not count. A pyridine-type nitrogen (two connections) gives one and
+    is not listed. A donor OUTSIDE the pi system (the nitrogen of aniline, an ether oxygen) is not in `indices` at all and is not found here.
+    """
+    donors: list[int] = []
+    for index in indices:
+        atom = mol.GetAtomWithIdx(index)
+        if not atom.GetIsAromatic():
+            continue
+        symbol, degree = atom.GetSymbol(), atom.GetTotalDegree()
+        if (symbol == "N" and degree == 3) or (symbol in ("O", "S") and degree == 2):
+            donors.append(index)
+    return donors
+
+
 def compute_huckel_analysis(
     mol: Chem.Mol, molecule_uuid: str, parameters: dict[str, Any] | None = None
 ) -> ReportResult:
@@ -353,6 +379,8 @@ def compute_huckel_analysis(
     lines.extend(microspecies_note(parameters))
     if _heteroatoms_present(target, result.atom_indices):
         lines.append(_HETEROATOM_CAVEAT)
+    if not int(override) and lone_pair_donors(target, result.atom_indices):
+        lines.append(_DONOR_CAVEAT)
 
     return report_from_fields(
         alert_id="huckel_analysis",
