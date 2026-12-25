@@ -11411,3 +11411,52 @@ verified_date = 2026-11-27
 reason = """
 Table 1 (journal page 21841, PDF page 3), column 'Solubility in pure water (M)': 4-hydroxy-TEMPO 2.11, 4-oxo-TEMPO 1.22, 4-amino-TEMPO 5.79, 4-cyano-TEMPO 2.6e-2, 4-carboxy-TEMPO 2.1e-2; UV-vis after 48 h equilibration of excess solid at 'room temperature' (no number). Plain TEMPO is not in the paper. Backs the warning on `solubility` for a radical: ESOL came out too low on all five (0.6 to 2.6 log units). The SI (zhou2020_SI.pdf) has Fig. S5, the UV-vis calibration spectra and absorbance-concentration lines behind these values ('summarized in Table 1', one 50-fold dilution noted), and no separate table.
 """
+
+[[source]]
+key = "wager2010"
+kind = "literature"
+citation = "T. T. Wager, X. Hou, P. R. Verhoest & A. Villalobos, 'Moving beyond Rules: The Development of a Central Nervous System Multiparameter Optimization (CNS MPO) Approach To Enable Alignment of Druglike Properties', ACS Chemical Neuroscience 2010, 1, 435-449."
+identifier_type = "doi"
+identifier = "10.1021/cn100008c"
+status = "shipped"
+used_by = ["src/openchem/chem/mpo_scores.py"]
+verification = "citation"
+verified_date = 2026-12-25
+note = """
+Bibliographic details (title, journal, volume, pages, year, first four authors) read from Crossref's record for
+this DOI on 2026-12-25. The paper itself was not opened here: the implementation's breakpoints were fixed by a
+documented worked example (aspirin, 5.75), and that check is recorded in `chem/mpo_scores.py`.
+"""
+
+[[source]]
+key = "gupta2019"
+kind = "literature"
+citation = "M. Gupta, H. J. Lee, C. J. Barden & D. F. Weaver, 'The Blood-Brain Barrier (BBB) Score', Journal of Medicinal Chemistry 2019, 62, 9824-9836."
+identifier_type = "doi"
+identifier = "10.1021/acs.jmedchem.9b01220"
+status = "shipped"
+used_by = ["src/openchem/chem/bbb_stereo.py"]
+verification = "citation"
+verified_date = 2026-12-25
+note = """
+Bibliographic details read from Crossref's record for this DOI on 2026-12-25. The paper itself was not opened
+here: only its five inputs are implemented, and the composite score is not, because its weight functions were not
+available to check against a published worked example.
+"""
+
+[[source]]
+key = "swanson2024"
+kind = "literature"
+citation = "K. Swanson, P. Walther, J. Leitz et al., 'ADMET-AI: a machine learning ADMET platform for evaluation of large-scale chemical libraries', Bioinformatics 2024, 40(7), btae416."
+identifier_type = "doi"
+identifier = "10.1093/bioinformatics/btae416"
+status = "shipped"
+used_by = ["src/openchem/chem/admet_providers.py"]
+verification = "citation"
+verified_date = 2026-12-25
+note = """
+Title, journal, volume, issue, year and the first three authors read from Crossref's record for this DOI on
+2026-12-25, and the citation names only the first three authors. The paper was not opened here.
+The accuracy figures this project quotes for the model are labelled as the model authors' own held-out numbers
+and were not re-derived (`chem/admet_providers.py`, `benchmarks/admet/`).
+"""

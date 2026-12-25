@@ -1,5 +1,5 @@
 <!-- GENERATED FROM docs/sources.toml -- do not edit -->
-<!-- SOURCE SHA256: 902eb8b8e48f5e5f3b5fc68a6fa8ac84465dcef69bea0019ed92f3b150cb064b -->
+<!-- SOURCE SHA256: d65802331b2a4cebab1949c97676b9ad910fa3ed35ddfb3834da62cfdee14f1b -->
 
 # Sources
 
@@ -238,6 +238,7 @@ Title and DOI first; the `key` is what prose and code cite (`[source:key]`) and 
 | Molecular structure of xenon tetroxide, XeO4 | [10.1063/1.1673060](https://doi.org/10.1063/1.1673060) | [`gundersen1970`](#gundersen1970) | literature | reference only | citation |
 | Calculation of hydrophile-lipophile balance for polyethoxylated surfactants by group contribution method | [10.1016/j.jcis.2005.12.009](https://doi.org/10.1016/j.jcis.2005.12.009) | [`guo2006`](#guo2006) | literature | reference only | citation + claim |
 | Bridging Chemists and AI: An Expert-Augmented Framework for Interpretable Route Evaluation | [10.48550/arXiv.2605.29108](https://doi.org/10.48550/arXiv.2605.29108) | [`guo2026routeevaluation`](#guo2026routeevaluation) | literature | reference only | citation |
+| The Blood-Brain Barrier (BBB) Score | [10.1021/acs.jmedchem.9b01220](https://doi.org/10.1021/acs.jmedchem.9b01220) | [`gupta2019`](#gupta2019) | literature | shipped | citation |
 | Solvent effects on the reactivities of organometallic compounds | [10.1016/S0010-8545(00)82045-7](https://doi.org/10.1016/S0010-8545(00)82045-7) | [`gutmann1976`](#gutmann1976) | literature | shipped | citation + claim |
 | Gutmann's Donor and Acceptor Numbers for Ionic Liquids and Deep Eutectic Solvents | [10.3389/fchem.2022.861379](https://doi.org/10.3389/fchem.2022.861379) | [`gutmann_frontiers2022`](#gutmann_frontiers2022) | literature | **not shipped** | citation |
 | Substituent-controlled, mild oxidative fluorination of iodoarenes: synthesis and structural study of aryl I(III)- and I(V)-fluorides | [10.1039/c9sc02162k](https://doi.org/10.1039/c9sc02162k) | [`haefliger2019`](#haefliger2019) | literature | shipped | citation + claim |
@@ -447,6 +448,7 @@ Title and DOI first; the `key` is what prose and code cite (`[source:key]`) and 
 | Abraham model correlations for estimating solute transfer of neutral molecules into anhydrous acetic acid from water and from the gas phase | [10.1016/j.molliq.2015.08.042](https://doi.org/10.1016/j.molliq.2015.08.042) | [`stovall2015`](#stovall2015) | literature | shipped | citation + claim |
 | A. Streitwieser Jr., Molecular Orbital Theory for Organic Chemists, Wiley, New York, 1961 |  | [`streitwieser1961`](#streitwieser1961) | literature | reference only | citation |
 | Comparative Assessment of Scoring Functions: The CASF-2016 Update | [10.1021/acs.jcim.8b00545](https://doi.org/10.1021/acs.jcim.8b00545) | [`su2019`](#su2019) | literature | shipped | citation + claim |
+| ADMET-AI: a machine learning ADMET platform for evaluation of large-scale chemical libraries | [10.1093/bioinformatics/btae416](https://doi.org/10.1093/bioinformatics/btae416) | [`swanson2024`](#swanson2024) | literature | shipped | citation |
 | A computer simulation method for the calculation of equilibrium constants for the formation of physical clusters of molecules: Application to small water clusters | [10.1063/1.442716](https://doi.org/10.1063/1.442716) | [`swope1982`](#swope1982) | literature | shipped | citation + claim |
 | Therapeutics Data Commons: Machine Learning Datasets and Tasks for Drug Discovery and Development | <https://tdcommons.ai/> | [`tdc_admet`](#tdc_admet) | dataset | reference only | citation |
 | Crystal and molecular structure of xenon trioxide | [10.1021/ja00889a037](https://doi.org/10.1021/ja00889a037) | [`templeton1963`](#templeton1963) | literature | shipped | citation + claim |
@@ -473,6 +475,7 @@ Title and DOI first; the `key` is what prose and code cite (`[source:key]`) and 
 | Structure Data of Free Polyatomic Molecules | [10.1007/978-3-030-29430-4](https://doi.org/10.1007/978-3-030-29430-4) | [`vogt2019`](#vogt2019) | literature | **not shipped** | citation |
 | Measuring local pH at interfaces from molecular tumbling: a concept for designing EPR-active pH-sensitive labels and probes | [10.1039/d4ob00167b](https://doi.org/10.1039/d4ob00167b) | [`voinov2024`](#voinov2024) | literature | reference only | citation + claim |
 | New Analytical Scattering-Factor Functions for Free Atoms and Ions | [10.1107/S0108767394013292](https://doi.org/10.1107/S0108767394013292) | [`waasmaier1995`](#waasmaier1995) | literature | shipped | citation + claim |
+| Moving beyond Rules: The Development of a Central Nervous System Multiparameter Optimization (CNS MPO) Approach To Enable Alignment of Druglike Properties | [10.1021/cn100008c](https://doi.org/10.1021/cn100008c) | [`wager2010`](#wager2010) | literature | shipped | citation |
 | A comparative study to predict regioselectivity, electrophilicity and nucleophilicity with Fukui function and Hirshfeld charge | [10.1007/s00214-019-2515-1](https://doi.org/10.1007/s00214-019-2515-1) | [`wang2019`](#wang2019) | literature | shipped | citation + claim |
 | CFM-ID 4.0: More Accurate ESI-MS/MS Spectral Prediction and Compound Identification | [10.1021/acs.analchem.1c01465](https://doi.org/10.1021/acs.analchem.1c01465) | [`wang2021`](#wang2021) | literature | reference only | citation |
 | Beyond the Ground State: Predicting Electron Ionization Mass Spectra Using Excited-State Molecular Dynamics | [10.1021/acs.jcim.2c00597](https://doi.org/10.1021/acs.jcim.2c00597) | [`wang2022`](#wang2022) | literature | reference only | citation |
@@ -9854,6 +9857,61 @@ The deposited CIF (SHELXL-97, 153 K, R 0.048; o-fluorophenyl-IF2 with a quarter 
 | Verified | 2026-11-27 |
 | Local copy | `zhou2020.pdf` (not checked) |
 | Used by | `src/openchem/chem/solubility.py`, `benchmarks/open_shell/solubility_rule.py`, `docs/OPEN_SHELL_AND_HYPERVALENT_COVERAGE_DESIGN.md` |
+
+### wager2010 — Moving beyond Rules: The Development of a Central Nervous System Multiparameter Optimization (CNS MPO) Approach To Enable Alignment of Druglike Properties
+
+<a id="wager2010"></a>
+
+> T. T. Wager, X. Hou, P. R. Verhoest & A. Villalobos, 'Moving beyond Rules: The Development of a Central Nervous System Multiparameter Optimization (CNS MPO) Approach To Enable Alignment of Druglike Properties', ACS Chemical Neuroscience 2010, 1, 435-449.
+
+| | |
+| --- | --- |
+| Identifier | [10.1021/cn100008c](https://doi.org/10.1021/cn100008c) |
+| Status | shipped |
+| Verification | citation |
+| Verified | 2026-12-25 |
+| Used by | `src/openchem/chem/mpo_scores.py` |
+
+Bibliographic details (title, journal, volume, pages, year, first four authors) read from Crossref's record for
+this DOI on 2026-12-25. The paper itself was not opened here: the implementation's breakpoints were fixed by a
+documented worked example (aspirin, 5.75), and that check is recorded in `chem/mpo_scores.py`.
+
+### gupta2019 — The Blood-Brain Barrier (BBB) Score
+
+<a id="gupta2019"></a>
+
+> M. Gupta, H. J. Lee, C. J. Barden & D. F. Weaver, 'The Blood-Brain Barrier (BBB) Score', Journal of Medicinal Chemistry 2019, 62, 9824-9836.
+
+| | |
+| --- | --- |
+| Identifier | [10.1021/acs.jmedchem.9b01220](https://doi.org/10.1021/acs.jmedchem.9b01220) |
+| Status | shipped |
+| Verification | citation |
+| Verified | 2026-12-25 |
+| Used by | `src/openchem/chem/bbb_stereo.py` |
+
+Bibliographic details read from Crossref's record for this DOI on 2026-12-25. The paper itself was not opened
+here: only its five inputs are implemented, and the composite score is not, because its weight functions were not
+available to check against a published worked example.
+
+### swanson2024 — ADMET-AI: a machine learning ADMET platform for evaluation of large-scale chemical libraries
+
+<a id="swanson2024"></a>
+
+> K. Swanson, P. Walther, J. Leitz et al., 'ADMET-AI: a machine learning ADMET platform for evaluation of large-scale chemical libraries', Bioinformatics 2024, 40(7), btae416.
+
+| | |
+| --- | --- |
+| Identifier | [10.1093/bioinformatics/btae416](https://doi.org/10.1093/bioinformatics/btae416) |
+| Status | shipped |
+| Verification | citation |
+| Verified | 2026-12-25 |
+| Used by | `src/openchem/chem/admet_providers.py` |
+
+Title, journal, volume, issue, year and the first three authors read from Crossref's record for this DOI on
+2026-12-25, and the citation names only the first three authors. The paper was not opened here.
+The accuracy figures this project quotes for the model are labelled as the model authors' own held-out numbers
+and were not re-derived (`chem/admet_providers.py`, `benchmarks/admet/`).
 
 ## Datasets
 

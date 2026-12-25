@@ -1,6 +1,6 @@
 """Multiparameter-optimisation scores and structural frameworks.
 
-CNS MPO (Wager et al.) sums six desirability functions, each mapping one
+CNS MPO (Wager et al., [source:wager2010]) sums six desirability functions, each mapping one
 property onto 0-1, for a total of 0-6. A score >= 4.0 is generally taken
 as favourable for CNS exposure.
 
