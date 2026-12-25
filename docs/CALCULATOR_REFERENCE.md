@@ -550,7 +550,7 @@ Donor and acceptor sites from the structure as drawn, each with the rule that fo
 <!-- help:calc-huckel-analysis -->
 ### Huckel Analysis
 
-Simple Huckel MO analysis of the conjugated pi system: orbital energies, total pi energy, HOMO/LUMO and their gap, all in units of beta. Treats every pi centre as an identical carbon, so heteroatom densities are indicative only.
+Simple Huckel MO analysis of the conjugated pi system: orbital energies, total pi energy, HOMO/LUMO and their gap, all in units of beta. Treats every pi centre as an identical carbon with one pi electron, so heteroatom densities are indicative only, and a ring heteroatom that donates a lone pair (pyrrole, furan) leaves the ring one electron short of its sextet.
 
 - Produces a list of facts, each with its own units, basis and evidence.
 - Runs on the 2D drawing, so no conformer is needed.

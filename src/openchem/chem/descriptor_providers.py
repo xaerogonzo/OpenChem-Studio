@@ -3512,7 +3512,8 @@ CALCULATOR_DEFINITIONS: list[CalculatorDefinition] = [
         description=(
             "Simple Huckel MO analysis of the conjugated pi system: orbital energies, total "
             "pi energy, HOMO/LUMO and their gap, all in units of beta. Treats every pi centre "
-            "as an identical carbon, so heteroatom densities are indicative only."
+            "as an identical carbon with one pi electron, so heteroatom densities are indicative only, and a ring "
+            "heteroatom that donates a lone pair (pyrrole, furan) leaves the ring one electron short of its sextet."
         ),
         execution=RegistryExecution(compute=compute_huckel_analysis),
         prediction_basis="ab_initio",
