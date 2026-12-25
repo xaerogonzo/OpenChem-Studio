@@ -45,9 +45,8 @@ _DOC = _ROOT / "docs" / "CALCULATOR_REFERENCE.md"
 #: leave this set; never raise it. Emptied by the last family PR, then deleted.
 EXPLAINER_DEBT = frozenset({
     "admet_ml", "atomic_polarizability", "bbb_descriptors",
-    "bird_aromaticity", "cns_mpo", "crippen_logp_contrib", "crippen_mr_contrib", "detonation",
-    "docking.vina", "elemental_analysis", "hansen_solubility", "hbond_sites", "hbond_vs_ph", "homa_aromaticity", "huckel_analysis",
-    "huckel_pi_density", "ionisable_sites", "iupac_name", "isoelectric_point",
+    "cns_mpo", "crippen_logp_contrib", "crippen_mr_contrib", "detonation",
+    "docking.vina", "elemental_analysis", "hansen_solubility", "hbond_sites", "hbond_vs_ph", "ionisable_sites", "iupac_name", "isoelectric_point",
     "joback_properties", "lewis_adduct", "lewis_hsab", "lewis_sites", "logd",
     "major_microspecies", "markush_enumeration", "mass_spectrum",
     "nmr_database", "oxidation_states", "oxygen_balance",
@@ -56,7 +55,7 @@ EXPLAINER_DEBT = frozenset({
     "substance_analysis",
     "tsei_projection",
 })
-_DEBT_CEILING = 35
+_DEBT_CEILING = 31
 
 
 @pytest.fixture(scope="module")
