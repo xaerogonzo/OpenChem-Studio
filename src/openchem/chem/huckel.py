@@ -53,7 +53,7 @@ from openchem.domain.report import ReportResult
 from openchem.chem.report_adapter import report_from_fields
 from openchem.domain.scientific_result import PerAtomDataset
 
-# Two electrons per filled orbital.
+#: Two electrons per filled orbital.
 _ELECTRONS_PER_ORBITAL = 2
 
 
@@ -107,13 +107,16 @@ def _conjugated_atoms(mol: Chem.Mol) -> set[int]:
     return indices
 
 
-# Streitwieser, Molecular Orbital Theory for Organic Chemists (1961), Table 3 (p. 135), for the nitroxide group R2N-O. only: the amine-type
-# (two-electron) nitrogen h = 1.5 with k(C-N) = 0.8, the one-electron oxygen h = 1.0, and k(N-O) = 0.7. Taken as printed and fixed in
-# `benchmarks/open_shell/huckel_nitroxide.py` BEFORE the comparison with ORCA was run; no value was adjusted afterwards. alpha_X = alpha + h*beta,
-# beta_CX = k*beta, in the same sign convention as the carbon-only matrix (a larger x is a more stable orbital).
+#: Streitwieser, Molecular Orbital Theory for Organic Chemists (1961), Table 3 (p. 135), for the nitroxide group R2N-O. only: the amine-type
+#: (two-electron) nitrogen h = 1.5 with k(C-N) = 0.8, the one-electron oxygen h = 1.0, and k(N-O) = 0.7. Taken as printed and fixed in
+#: `benchmarks/open_shell/huckel_nitroxide.py` BEFORE the comparison with ORCA was run; no value was adjusted afterwards. alpha_X = alpha + h*beta,
+#: beta_CX = k*beta, in the same sign convention as the carbon-only matrix (a larger x is a more stable orbital).
 NITROXIDE_H_N = 1.5
+#: The one-electron nitroxide oxygen's alpha offset, h(O), in units of beta.
 NITROXIDE_H_O = 1.0
+#: The C-N resonance integral of the nitroxide, k(C-N), in units of beta.
 NITROXIDE_K_CN = 0.8
+#: The N-O resonance integral of the nitroxide, k(N-O), in units of beta.
 NITROXIDE_K_NO = 0.7
 
 
@@ -233,11 +236,13 @@ def _heteroatoms_present(mol: Chem.Mol, indices: list[int]) -> bool:
     return any(mol.GetAtomWithIdx(index).GetSymbol() != "C" and index not in parametrised for index in indices)
 
 
+#: Refusal text for a molecule with fewer than two pi atoms.
 _NO_PI_SYSTEM = (
     "This molecule has no conjugated pi system (needs at least two atoms in "
     "double, triple or aromatic bonds)."
 )
 
+#: Refusal text for an unpaired electron the one-electron-per-centre rule cannot place (measured scope: carbon radicals and dialkyl nitroxides only).
 _OPEN_SHELL = (
     "Simple Huckel gives one pi electron to each pi centre, which is right for a carbon radical centre (benzyl, "
     "allyl) and, with Streitwieser's parameters, for a dialkyl nitroxide R2N-O. (its pi system the N-O pair alone), but not for a radical on any other heteroatom "
@@ -279,16 +284,44 @@ def open_shell_refusal(mol: Chem.Mol) -> bool:
     )
 
 
+#: Appended to a report that contains a nitroxide group, naming where its parameters come from and what its spin density is.
 _NITROXIDE_NOTE = (
     "Note: the nitroxide N and O use Streitwieser's Table 3 values (h 1.5 and 1.0, k 0.8 and 0.7), taken as printed; the spin density is the "
     "singly occupied orbital's square, a pi-only simple-Huckel figure, not a computed spin population."
 )
 
+#: Appended whenever the pi system holds a heteroatom that has no parameters of its own here (every one but a nitroxide's N and O).
 _HETEROATOM_CAVEAT = (
     "Note: simple Huckel treats every pi centre as an identical carbon. This molecule "
     "contains heteroatoms, whose real alpha/beta parameters differ -- densities on those "
     "atoms are indicative only."
 )
+
+
+#: Added when a ring heteroatom donates its lone pair to the pi system. Measured on the shipped solver: pyrrole and furan get 5 electrons on 5 centres
+#: (total pi energy 5.854 beta, gap 2.236 beta), where the aromatic sextet is 6; setting the count to 6 gives 6.472 beta, the cyclopentadienyl anion's value.
+_DONOR_CAVEAT = (
+    "Note: a ring heteroatom that donates a lone pair to the pi system (the NH of pyrrole, the O of furan, the S of thiophene) is counted "
+    "with one pi electron like every other centre, not two, so the electron count, the total pi energy, the HOMO-LUMO gap and every "
+    "density are for a ring one electron short of its aromatic sextet. Set the 'Pi electrons' option to override the count."
+)
+
+
+def lone_pair_donors(mol: Chem.Mol, indices: list[int]) -> list[int]:
+    """Pi-system atoms that are pyrrole-type: an aromatic N with three connections (hydrogen included), or an aromatic O or S with two.
+
+    Each gives two electrons to the ring, which the one-electron-per-centre rule does not count. A pyridine-type nitrogen (two connections) gives one and
+    is not listed. A donor OUTSIDE the pi system (the nitrogen of aniline, an ether oxygen) is not in `indices` at all and is not found here.
+    """
+    donors: list[int] = []
+    for index in indices:
+        atom = mol.GetAtomWithIdx(index)
+        if not atom.GetIsAromatic():
+            continue
+        symbol, degree = atom.GetSymbol(), atom.GetTotalDegree()
+        if (symbol == "N" and degree == 3) or (symbol in ("O", "S") and degree == 2):
+            donors.append(index)
+    return donors
 
 
 def compute_huckel_analysis(
@@ -353,6 +386,8 @@ def compute_huckel_analysis(
     lines.extend(microspecies_note(parameters))
     if _heteroatoms_present(target, result.atom_indices):
         lines.append(_HETEROATOM_CAVEAT)
+    if not int(override) and lone_pair_donors(target, result.atom_indices):
+        lines.append(_DONOR_CAVEAT)
 
     return report_from_fields(
         alert_id="huckel_analysis",
