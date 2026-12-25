@@ -1,0 +1,2 @@
+### Eight ORCA jobs now explain themselves in the reference
+- Single Point, Geometry Optimization, Optimization + Frequency, NMR, NMR + Spin-Spin Coupling, delta-SCF hardness and softness, the LED interaction breakdown and the Tautomer Distribution have hand-written explainers (what each does, how, what the result means, when not to use it) in `docs/CALCULATOR_REFERENCE.md` and the in-app help. The explainer debt falls from 50 to 42.
