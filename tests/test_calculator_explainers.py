@@ -51,15 +51,14 @@ EXPLAINER_DEBT = frozenset({
     "huckel_pi_density", "ionisable_sites", "iupac_name", "isoelectric_point",
     "joback_properties", "lewis_adduct", "lewis_hsab", "lewis_sites", "locants", "logd",
     "major_microspecies", "markush_enumeration", "mass_spectrum",
-    "nmr_database", "orca.delta_scf", "orca.led", "orca.nmr", "orca.nmr_coupling", "orca.opt",
-    "orca.opt_freq", "orca.sp", "orca.tautomer_distribution",     "oxidation_states", "oxygen_balance",
+    "nmr_database", "oxidation_states", "oxygen_balance",
     "polarizability", "regulatory_screen",
     "resonance_forms", "ring_systems", "solubility", 
     "structural_frameworks", "substance_analysis",
     "substructure_search", "tautomers", 
     "tsei_projection",
 })
-_DEBT_CEILING = 50
+_DEBT_CEILING = 42
 
 
 @pytest.fixture(scope="module")
