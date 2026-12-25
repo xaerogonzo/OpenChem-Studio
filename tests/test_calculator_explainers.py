@@ -45,13 +45,12 @@ _DOC = _ROOT / "docs" / "CALCULATOR_REFERENCE.md"
 #: leave this set; never raise it. Emptied by the last family PR, then deleted.
 EXPLAINER_DEBT = frozenset({
     "detonation",
-    "docking.vina", "elemental_analysis", "hbond_sites", "iupac_name", "markush_enumeration", "mass_spectrum",
+    "docking.vina", "hbond_sites",
     "nmr_database", "oxidation_states", "oxygen_balance",
     "regulatory_screen",
-    "substance_analysis",
     "tsei_projection",
 })
-_DEBT_CEILING = 13
+_DEBT_CEILING = 8
 
 
 @pytest.fixture(scope="module")
