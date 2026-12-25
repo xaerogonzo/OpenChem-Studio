@@ -54,12 +54,12 @@ EXPLAINER_DEBT = frozenset({
     "nmr_database", "orca.delta_scf", "orca.led", "orca.nmr", "orca.nmr_coupling", "orca.opt",
     "orca.opt_freq", "orca.sp", "orca.tautomer_distribution",     "oxidation_states", "oxygen_balance",
     "polarizability", "regulatory_screen",
-    "resonance_forms", "ring_systems", "solubility", "stereo_descriptors", "stereocenters",
-    "stereoisomers", "structural_frameworks", "substance_analysis",
-    "substructure_search", "tautomers", "topology_analysis",
-    "topology_distance_degree", "topology_eccentricity", "tsei_projection",
+    "resonance_forms", "ring_systems", "solubility", 
+    "structural_frameworks", "substance_analysis",
+    "substructure_search", "tautomers", 
+    "tsei_projection",
 })
-_DEBT_CEILING = 56
+_DEBT_CEILING = 50
 
 
 @pytest.fixture(scope="module")
