@@ -1,0 +1,2 @@
+### Oxidation States, Oxygen Balance and Detonation now explain themselves in the reference
+- The three calculators have hand-written explainers in `docs/CALCULATOR_REFERENCE.md` and the in-app help: which structures oxidation states refuses and why, the two oxygen-balance conventions and what each element burns to, and the two inputs the Kamlet-Jacobs estimate will not guess. The explainer debt falls from 13 to 10 on this branch.
