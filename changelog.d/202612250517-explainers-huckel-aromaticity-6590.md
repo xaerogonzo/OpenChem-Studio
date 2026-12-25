@@ -1,0 +1,2 @@
+### Four Hückel and aromaticity calculators now explain themselves in the reference
+- Huckel Analysis, Pi Electron Density (Huckel), Aromaticity (HOMA) and Aromaticity (Bird) have hand-written explainers (what each does, how, what the result means, when not to use it) in `docs/CALCULATOR_REFERENCE.md` and the in-app help. The Hückel pages state the measured limit that a ring heteroatom contributes one pi electron (pyrrole and furan come out with 5, not 6). The explainer debt falls from 35 to 31.
