@@ -43,7 +43,6 @@ _DOC = _ROOT / "docs" / "CALCULATOR_REFERENCE.md"
 
 #: Built-in calculators with no authored explainer yet. LOWER `_DEBT_CEILING` whenever ids
 #: leave this set; never raise it. Emptied by the last family PR, then deleted.
-<<<<<<< HEAD
 EXPLAINER_DEBT = frozenset()
 _DEBT_CEILING = 0
 
