@@ -1,0 +1,2 @@
+### Molecular Docking (Vina) and the Regulatory Screen now explain themselves in the reference
+- Both have hand-written explainers in `docs/CALCULATOR_REFERENCE.md` and the in-app help. The docking one gives the measured redocking figures (top pose within 2 Å for 35 of 47 receptors, best of nine for 44) and says the physical checks do not separate right poses from wrong ones; the regulatory one says "no matches" is not "not regulated" and what a dated screen cannot say. The explainer debt falls from 13 to 11 on this branch.
