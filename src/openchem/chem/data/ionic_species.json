@@ -29,6 +29,24 @@
       "source_key": "salt_ion_catalog"
     },
     {
+      "id": "fluoride",
+      "name": "fluoride",
+      "ion_smiles": "[F-]",
+      "charge": -1,
+      "parent_smiles": "F",
+      "relationship": "hydrohalide",
+      "source_key": "salt_ion_catalog"
+    },
+    {
+      "id": "hydroxide",
+      "name": "hydroxide",
+      "ion_smiles": "[OH-]",
+      "charge": -1,
+      "parent_smiles": "O",
+      "relationship": "first_dissociation",
+      "source_key": "salt_ion_catalog"
+    },
+    {
       "id": "hydrogen_sulfate",
       "name": "hydrogen sulfate",
       "ion_smiles": "O=S(=O)([O-])O",
@@ -83,11 +101,65 @@
       "source_key": "salt_ion_catalog"
     },
     {
+      "id": "formate",
+      "name": "formate",
+      "ion_smiles": "O=C[O-]",
+      "charge": -1,
+      "parent_smiles": "O=CO",
+      "relationship": "first_dissociation",
+      "source_key": "salt_ion_catalog"
+    },
+    {
       "id": "nitrate",
       "name": "nitrate",
       "ion_smiles": "O=[N+]([O-])[O-]",
       "charge": -1,
       "parent_smiles": "O[N+](=O)[O-]",
+      "relationship": "first_dissociation",
+      "source_key": "salt_ion_catalog"
+    },
+    {
+      "id": "nitrite",
+      "name": "nitrite",
+      "ion_smiles": "O=N[O-]",
+      "charge": -1,
+      "parent_smiles": "O=NO",
+      "relationship": "first_dissociation",
+      "source_key": "salt_ion_catalog"
+    },
+    {
+      "id": "hydrogen_carbonate",
+      "name": "hydrogen carbonate",
+      "ion_smiles": "O=C([O-])O",
+      "charge": -1,
+      "parent_smiles": "O=C(O)O",
+      "relationship": "first_dissociation",
+      "source_key": "salt_ion_catalog"
+    },
+    {
+      "id": "carbonate",
+      "name": "carbonate",
+      "ion_smiles": "O=C([O-])[O-]",
+      "charge": -2,
+      "parent_smiles": "O=C(O)O",
+      "relationship": "second_dissociation",
+      "source_key": "salt_ion_catalog"
+    },
+    {
+      "id": "oxalate",
+      "name": "oxalate",
+      "ion_smiles": "O=C([O-])C(=O)[O-]",
+      "charge": -2,
+      "parent_smiles": "O=C(O)C(=O)O",
+      "relationship": "second_dissociation",
+      "source_key": "salt_ion_catalog"
+    },
+    {
+      "id": "perchlorate",
+      "name": "perchlorate",
+      "ion_smiles": "[O-][Cl+3]([O-])([O-])[O-]",
+      "charge": -1,
+      "parent_smiles": "[O-][Cl+3]([O-])([O-])O",
       "relationship": "first_dissociation",
       "source_key": "salt_ion_catalog"
     },
@@ -107,6 +179,132 @@
       "charge": 1,
       "parent_smiles": "c1ccncc1",
       "relationship": "protonated_base",
+      "source_key": "salt_ion_catalog"
+    },
+    {
+      "id": "lithium",
+      "name": "lithium",
+      "ion_smiles": "[Li+]",
+      "charge": 1,
+      "parent_smiles": null,
+      "relationship": "element_cation",
+      "source_key": "salt_ion_catalog"
+    },
+    {
+      "id": "sodium",
+      "name": "sodium",
+      "ion_smiles": "[Na+]",
+      "charge": 1,
+      "parent_smiles": null,
+      "relationship": "element_cation",
+      "source_key": "salt_ion_catalog"
+    },
+    {
+      "id": "potassium",
+      "name": "potassium",
+      "ion_smiles": "[K+]",
+      "charge": 1,
+      "parent_smiles": null,
+      "relationship": "element_cation",
+      "source_key": "salt_ion_catalog"
+    },
+    {
+      "id": "silver",
+      "name": "silver",
+      "ion_smiles": "[Ag+]",
+      "charge": 1,
+      "parent_smiles": null,
+      "relationship": "element_cation",
+      "source_key": "salt_ion_catalog"
+    },
+    {
+      "id": "magnesium",
+      "name": "magnesium",
+      "ion_smiles": "[Mg+2]",
+      "charge": 2,
+      "parent_smiles": null,
+      "relationship": "element_cation",
+      "source_key": "salt_ion_catalog"
+    },
+    {
+      "id": "calcium",
+      "name": "calcium",
+      "ion_smiles": "[Ca+2]",
+      "charge": 2,
+      "parent_smiles": null,
+      "relationship": "element_cation",
+      "source_key": "salt_ion_catalog"
+    },
+    {
+      "id": "barium",
+      "name": "barium",
+      "ion_smiles": "[Ba+2]",
+      "charge": 2,
+      "parent_smiles": null,
+      "relationship": "element_cation",
+      "source_key": "salt_ion_catalog"
+    },
+    {
+      "id": "iron_ii",
+      "name": "iron(II)",
+      "ion_smiles": "[Fe+2]",
+      "charge": 2,
+      "parent_smiles": null,
+      "relationship": "element_cation",
+      "source_key": "salt_ion_catalog"
+    },
+    {
+      "id": "iron_iii",
+      "name": "iron(III)",
+      "ion_smiles": "[Fe+3]",
+      "charge": 3,
+      "parent_smiles": null,
+      "relationship": "element_cation",
+      "source_key": "salt_ion_catalog"
+    },
+    {
+      "id": "cobalt_ii",
+      "name": "cobalt(II)",
+      "ion_smiles": "[Co+2]",
+      "charge": 2,
+      "parent_smiles": null,
+      "relationship": "element_cation",
+      "source_key": "salt_ion_catalog"
+    },
+    {
+      "id": "nickel_ii",
+      "name": "nickel(II)",
+      "ion_smiles": "[Ni+2]",
+      "charge": 2,
+      "parent_smiles": null,
+      "relationship": "element_cation",
+      "source_key": "salt_ion_catalog"
+    },
+    {
+      "id": "copper_ii",
+      "name": "copper(II)",
+      "ion_smiles": "[Cu+2]",
+      "charge": 2,
+      "parent_smiles": null,
+      "relationship": "element_cation",
+      "source_key": "salt_ion_catalog"
+    },
+    {
+      "id": "zinc",
+      "name": "zinc",
+      "ion_smiles": "[Zn+2]",
+      "charge": 2,
+      "parent_smiles": null,
+      "relationship": "element_cation",
+      "source_key": "salt_ion_catalog"
+    },
+    {
+      "id": "aluminium",
+      "name": "aluminium",
+      "ion_smiles": "[Al+3]",
+      "charge": 3,
+      "parent_smiles": null,
+      "relationship": "element_cation",
       "source_key": "salt_ion_catalog"
     }
   ]
