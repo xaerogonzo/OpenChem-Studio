@@ -2380,7 +2380,7 @@ the expensive case, and it is usually the one you want.
 
 **Analyze drawing** reads disconnected ions as they are drawn and never rewrites their counts. A theoretical ratio is shown only as a diagnostic. Uncharged fragments are set aside and are not labelled hydrate.
 
-**Two neutrals** models `B + HA → BH+ + A−` when each side has a unique N/O/P/S ionization, then balances those ions. Metal hydroxide neutralization is refused. A molecular parent plus an already-drawn ion is refused: that mix does not supply the protons.
+**Two neutrals** has two workflows. Ordinary molecular acid/base is `B + HA → BH+ + A−` when each side has a unique N/O/P/S ionization, then those ions are balanced. One recognized metal hydroxide plus one molecular acid is neutralization: spectator metal cation, unique −1 conjugate of the acid, and water counted separately as a product (not a hydrate field). Either field can hold the hydroxide. Two hydroxides, or a hydroxide plus an already-drawn ion, are refused. The unique −1 acid state is not full deprotonation of a polyprotic acid.
 
 **Two ions as drawn** uses the charges you supplied. **Enumerate pair** lists charge-balanced combinations of those sides' ionization states (at most 50, in a fixed order) and does not rank them by pKa.
 

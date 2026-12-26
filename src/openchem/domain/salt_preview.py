@@ -15,7 +15,7 @@ DISCLAIMER = (
 
 #: Analyze one drawing's disconnected ions as drawn (Mode B).
 MODE_ANALYZE = "analyze"
-#: Two molecular neutrals, then B + HA → BH+ + A− (Mode A workflow 1).
+#: Two molecular neutrals (workflow 1) or one metal hydroxide plus one acid (workflow 3).
 MODE_NEUTRALS = "neutrals"
 #: Two already-charged species used as given (Mode A workflow 2).
 MODE_IONS = "ions"

@@ -1,8 +1,9 @@
 # Salt composition engine: design
 
-**Status: slices 1–5 are in the library and on Tools > Salt Composition
-(`balance_two`, Mode B, Mode A, ionization and catalog, Mode C enumerate, the
-window). Charge-valid is never an isolable salt.**
+**Status: slices 1–5 plus Mode A workflow 3 (metal-hydroxide neutralization)
+are in the library and on Tools > Salt Composition (`balance_two`, Mode B,
+Mode A including `compose_hydroxide_neutralization`, ionization and catalog,
+Mode C enumerate, the window). Charge-valid is never an isolable salt.**
 This note is the scientific and module-boundary contract. It is not an
 implementation plan: file names below are the intended homes when code exists,
 not a commitment to write them in this change. No calculator is registered. The
@@ -37,7 +38,8 @@ came from a carboxylic acid, a sulfonic acid, a hydrohalide, or a polyprotic
 inorganic acid.
 
 1. **Domain stoichiometry** — pure integer arithmetic, no RDKit, no import of
-   `lattice_energy`. Exact **binary** charge balance only (`balance_two`).
+   `lattice_energy`. Exact **binary** charge balance only (`balance_two`),
+   plus `compose_mode_a` and `compose_hydroxide_neutralization`.
 2. **Chemistry components** — graph-sensitive identity, formula, mass, formal
    charge. Mode B perception adapter.
 3. **Ionization** — a **fully specified** user-selected ionic structure is
@@ -49,7 +51,8 @@ inorganic acid.
    formula unit. Structures are primary; formula strings are presentation.
 5. **Evidence** — four independent claims, not a score.
 6. **UI** — Tools > Salt Composition (`ui/dialogs/salt_composition_dialog.py`),
-   companion to the pKa view: Analyze / two neutrals / two ions / enumerate.
+   companion to the pKa view: Analyze / two neutrals (workflows 1 and 3) /
+   two ions / enumerate.
    Never presented as a crystal.
 
 ```
@@ -179,20 +182,20 @@ named in an earlier research note is not in this tree.
 
 ## Modes
 
-**A. Generate.** Two different workflows; mixing them in one step without
-explicit proton accounting is a refusal.
+**A. Generate.** Three workflows; mixing them in one step without
+explicit proton accounting is a refusal. Workflow 1 (`compose_mode_a`)
+does not silently accept a metal hydroxide as an ordinary molecular
+base. Workflow 3 is `compose_hydroxide_neutralization`.
 
 1. **Two molecular neutrals** (organic or molecular parent + molecular parent
    acid/base). The ionization layer models proton transfer of the form
    `B + HA → BH+ + A−`, then `balance_two` runs on the resulting ions.
    Supplying acetic acid or sulfuric acid as a **molecular** parent is this
-   path. **Metal hydroxides are not.** NaOH is ordinarily `Na+` and `OH−`;
-   `HA + NaOH → NaA + H2O` is a different reaction class (spectator cation,
-   hydroxide as proton acceptor, water as a product). v1 **does not** model
-   that neutralization. Do not treat NaOH as a two-neutral parent. Use
-   workflow 2 if the user supplies `Na+` (already ionic, no invented
-   protons) or defer the hydroxide path until a later contract defines the
-   spectator, the water byproduct, and formula-unit conservation for it.
+   path. **Metal hydroxides are not this path.** NaOH is ordinarily `Na+`
+   and `OH−`; treating it as `B` is a `hydroxide_neutralization` refusal
+   of `compose_mode_a`. Use workflow 2 if the user supplies `Na+`
+   (already ionic, no invented protons), or workflow 3 for
+   `HA + M(OH)_n`.
 2. **Already ionic counter-species.** Supplying `Na+` or `SO4^2-` is not
    supplying the parent acid/base. The ion is used as given. The engine must
    **not** invent the hydrogens or charge needed to protonate a remaining
@@ -203,6 +206,53 @@ explicit proton accounting is a refusal.
    modelled proton donor (neutral parent acid or other accounted source).
    Distinguish **supplied** ionic components from species **generated** by
    proton transfer.
+3. **Metal hydroxide plus one molecular acid.** Spectator cation, hydroxide
+   as proton acceptor, water as a **neutralization product** (not a hydrate
+   field, not a salt component, not a Mode B extra):
+
+   `M(OH)_n + n_acid HA → M^{n+} + n_A A^{z−} + n H2O`
+
+   then `balance_two` on `M^{n+}` and `A^{z−}`. Keep `n` (hydroxide groups),
+   `n_acid` (acid molecules consumed), and `water_count` (waters produced)
+   as three integers even when they are equal. `water_count` is recorded
+   on the composition (`ModeAComposition.water_count`; 0 for workflows 1
+   and 2) and shown as a separate preview line. Conservation is
+   multiplicity-weighted over hydroxide + acid on the left and the two
+   ions **plus `n` H2O** (`WATER_COUNTS` = H2 O1) on the right.
+
+   **Parser** (chem layer; structured `MetalHydroxideParse`, not a
+   boolean). Metal = atomic number > 1 and not in the closed
+   non-metal/metalloid set `H, He, B, C, N, O, F, Ne, Si, P, S, Cl, Ar,
+   Ge, As, Se, Br, Kr, Sb, Te, I, Xe, At, Rn`. RDKit dummy/`*` is not a
+   metal. `B(OH)3` is excluded because B is in that set.
+
+   - **Disconnected:** any fragment order; one metal-only fragment (one
+     metal atom, charge `z > 0`); `n` hydroxide fragments (`O`+`H`, one
+     heavy atom, charge −1, one hydrogen); nothing else; **`z == n`**.
+   - **Connected:** one component, only M/O/H, one metal, net **charge 0**,
+     `n` = oxygen count ≥ 1. Each oxygen is bonded to the metal by a
+     single or RDKit dative bond, carries exactly one H (implicit or
+     explicit), and is not oxo. Charge-separated connected graphs are
+     refused (use the disconnected form). The product cation is isolated
+     `M` with charge `+n` and its own `fragment_key`; it is not the
+     hydroxide molecule's identity.
+
+   Hydroxide-like but unsupported (oxo such as FeO(OH), extra ligand,
+   `z ≠ n`, two metals, dummy) is a **named refusal**, not
+   `KIND_MOLECULAR_NEUTRAL` falling into workflow 1.
+
+   **Acid ionization** in the window is the Neutrals unique **net −1**
+   state. Polyprotic acids follow that unique −1 structure (sulfuric
+   acid → hydrogen sulfate when that is unique −1). Do not present the
+   result as fully deprotonated sulfate merely because the acid has two
+   ionizable hydrogens. `deltaH` is acid H minus anion H; `n_acid` is
+   the exact positive integer with `n_acid * deltaH == n`. pKa does not
+   pick `n`, `n_acid`, the anion, or the ratio.
+
+   Neutrals mode: exactly one recognized hydroxide and one uncharged
+   molecular acid, **either field order**. Two hydroxides refuse.
+   Hydroxide plus a supplied ion refuses (workflow 2 is Ions mode).
+   Analyze, Ions, and Enumerate do not run this path.
 
 **B. Analyze.** Already-charged disconnected fragments. Graph identity.
 `drawn_total_charge` on the drawn counts. Neutral fragments are unclassified
@@ -431,7 +481,9 @@ second protonation assessed with the **matching** conjugate-acid pKa, not the
 first; `B + 2 HA → BH2^2+ + 2 A−` multiplicity-weighted conservation;
 user-selected **structure** with pKa unused; pKa missing or incomparable;
 **neutral base + supplied sulfate** without a proton source is refused, not
-auto-protonated; **NaOH + HA** is out of v1 (not two-neutral proton transfer).
+auto-protonated; **NaOH + HA** is not two-neutral proton transfer
+(`compose_mode_a` still refuses); workflow 3 composes it with water as a
+product; unique −1 does not invent sulfate from sulfuric acid.
 
 **Classification.** Balanced binary; net-charge-nonzero drawing not reported
 as the theoretical salt; **unclassified** neutral extra (not labelled
@@ -444,7 +496,8 @@ several distinct cations and anions ambiguous; repeated identical components
 conservation on proton transfer; combined formula vs independent element
 arithmetic; mass vs independent RDKit component-mass sum; original identities
 and drawn counts preserved beside the theoretical ratio; extras not mixed
-into hydrate fields. Mode C: identical inputs → identical order and the same
+into hydrate fields. Workflow 3 conservation includes neutralization water
+and does not write a hydrate field. Mode C: identical inputs → identical order and the same
 generated / returned / omitted counts.
 
 Handbook checks: **one printed formula unit at a time**, not a bulk table.
@@ -455,8 +508,8 @@ These paths are not in the tree yet. They are named here so an
 implementation plan does not have to invent them; this document's
 citations stay on files that already exist.
 
-- domain salt_stoichiometry — `balance_two` only; no RDKit; no
-  lattice-energy import.
+- domain salt_stoichiometry — `balance_two`, `compose_mode_a`,
+  `compose_hydroxide_neutralization`; no RDKit; no lattice-energy import.
 - chem salt_components — graph identity; Mode B around `perceive`
   fragments, **not** `_components()`'s `(formula, charge)` key.
 - chem salt_ionization — fully specified user states; optional ladder
@@ -482,9 +535,9 @@ UI: Tools > Salt Composition, companion to the pKa view, never presented as a cr
 - Hydrates and solvates as first-class composition features.
 - Pharmaceutical safety or acceptability.
 - `balance_many()` / general multicomponent integer balancing.
-- Metal-hydroxide neutralization (`HA + NaOH → NaA + H2O`): spectator cation,
-  hydroxide as acceptor, water as product. Not the two-neutral `B + HA`
-  workflow. v1 does not invent that reaction class.
+- Automatic full deprotonation of polyprotic acids in workflow 3 (unique
+  −1 only).
+- Treating neutralization water as a first-class hydrate/solvate.
 
 Preserve `substance.py`'s distinction: an ionic **association** is not a
 covalent bond, carries no length, and must never grow a fake edge.
@@ -499,5 +552,5 @@ covalent bond, carries no length, and must never grow a fake edge.
 4. Fully specified user ionization, proton-source rules, small cited registry.
 5. Mode C state pairs with deterministic truncation; pKa as annotation only.
 6. UI.
-
-No `src/` in the change that lands or revises this document.
+7. Mode A workflow 3 (metal-hydroxide neutralization), library plus
+   Neutrals-mode dispatch.

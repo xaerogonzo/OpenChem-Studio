@@ -1,0 +1,3 @@
+Add Mode A workflow 3 so Neutrals can neutralize a metal hydroxide
+
+Two-neutral compose_mode_a still refuses NaOH as B; a separate function accounts for the spectator cation and water as a product, not a hydrate.
