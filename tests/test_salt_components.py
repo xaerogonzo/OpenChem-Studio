@@ -83,28 +83,74 @@ def test_two_sodium_and_sulfate_is_charge_neutral() -> None:
     assert sodium.drawn_count == 2
 
 
-def test_two_cations_and_one_anion_is_unsupported() -> None:
+def test_two_cations_and_one_anion_lists_many_ion_diagnostics() -> None:
+    from openchem.domain.salt_stoichiometry import ManyIonBalance
+
     mol = _mol("[Na+].[K+].[Cl-]")
     result = analyze_drawing(mol)
-    assert result.code == "unsupported_multicomponent"
+    assert result.code == "unbalanced"
     assert result.theoretical is None
     assert result.charge_valid is False
+    assert isinstance(result.theoretical_many, ManyIonBalance)
+    maps = [dict(hit.components) for hit in result.theoretical_many.hits]
+    assert {"[Cl-]": 2, "[K+]": 1, "[Na+]": 1} in maps
 
 
-def test_one_cation_and_two_anions_is_unsupported() -> None:
+def test_one_cation_and_two_anions_lists_many_ion_diagnostics() -> None:
+    from openchem.domain.salt_stoichiometry import ManyIonBalance
+
     mol = _mol("[Na+].[Cl-].[Br-]")
     result = analyze_drawing(mol)
-    assert result.code == "unsupported_multicomponent"
+    assert result.code == "unbalanced"
     assert result.theoretical is None
+    assert isinstance(result.theoretical_many, ManyIonBalance)
+    maps = [dict(hit.components) for hit in result.theoretical_many.hits]
+    assert {"[Br-]": 1, "[Cl-]": 1, "[Na+]": 2} in maps
+
+
+def test_drawn_sodium_count_is_not_the_theoretical_count() -> None:
+    from openchem.domain.salt_stoichiometry import ManyIonBalance
+
+    mol = _mol("[Na+].[Na+].[Na+].[Cl-].[Br-]")
+    result = analyze_drawing(mol)
+    sodium = next(c for c in result.ions if c.identity == "[Na+]")
+    assert sodium.drawn_count == 3
+    assert result.drawn_total_charge == 1
+    assert result.code == "unbalanced"
+    assert isinstance(result.theoretical_many, ManyIonBalance)
+    maps = [dict(hit.components) for hit in result.theoretical_many.hits]
+    assert {"[Br-]": 1, "[Cl-]": 1, "[Na+]": 2} in maps
 
 
 def test_nacl_and_kbr_is_ambiguous() -> None:
+    from openchem.domain.salt_stoichiometry import ManyIonBalance
+
     mol = _mol("[Na+].[Cl-].[K+].[Br-]")
     result = analyze_drawing(mol)
     assert result.code == "ambiguous_pairing"
     assert result.theoretical is None
     assert result.drawn_total_charge == 0
     assert result.charge_valid is True
+    assert isinstance(result.theoretical_many, ManyIonBalance)
+    assert result.theoretical_many.pairing_undetermined is True
+
+
+def test_same_sign_ions_do_not_search_many() -> None:
+    mol = _mol("[Na+].[K+].[Li+]")
+    result = analyze_drawing(mol)
+    assert result.code == "unbalanced"
+    assert result.theoretical_many is None
+
+
+def test_nine_identities_keep_drawn_charge_and_refuse_search() -> None:
+    from openchem.domain.salt_stoichiometry import BalanceManyRefusal
+
+    mol = _mol("[Li+].[Na+].[K+].[Rb+].[Cs+].[Ag+].[Cu+].[Zn+2].[F-]")
+    result = analyze_drawing(mol)
+    assert result.theoretical is None
+    assert isinstance(result.theoretical_many, BalanceManyRefusal)
+    assert result.theoretical_many.code == "too_many_identities"
+    assert result.code in {"charge_neutral", "unbalanced"}
 
 
 def test_ethanol_and_benzene_is_not_a_salt() -> None:

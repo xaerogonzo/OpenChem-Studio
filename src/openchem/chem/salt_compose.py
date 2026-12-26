@@ -47,7 +47,11 @@ from openchem.domain.salt_preview import (
 )
 from openchem.domain.salt_stoichiometry import (
     KIND_MOLECULAR_NEUTRAL,
+    MANY_ION_COUNT_CAP,
+    MANY_ION_RETURN_LIMIT,
+    BalanceManyRefusal,
     IonizationRefusal,
+    ManyIonBalance,
     ModeAComposition,
     ModeARefusal,
 )
@@ -119,6 +123,33 @@ def _ions_hydrate_lines(cation: Chem.Mol, anion: Chem.Mol) -> list[str]:
     return [_listed_hydrates_sentence(listed, ions_mode=True)]
 
 
+def _many_ion_lines(result: ModeBResult) -> list[str]:
+    many = result.theoretical_many
+    if many is None:
+        return []
+    if isinstance(many, BalanceManyRefusal):
+        return [f"Many-ion search refused ({many.code}): {many.reason}"]
+    if not isinstance(many, ManyIonBalance):
+        return []
+    if not many.hits:
+        return [
+            "No primitive all-species composition found within "
+            f"1–{MANY_ION_COUNT_CAP} copies per identity."
+        ]
+    lines = ["Theoretical compositions (not a pairing, not a crystal):"]
+    for hit in many.hits:
+        lines.append(
+            "  " + "; ".join(f"{identity} × {count}" for identity, count in hit.components)
+        )
+    if many.omitted:
+        lines.append(
+            f"Primitive compositions: generated {many.generated}; "
+            f"returned {MANY_ION_RETURN_LIMIT}; omitted {many.omitted}."
+        )
+        lines.append("Displayed in deterministic lexicographic order; not ranked.")
+    return lines
+
+
 def _pka_line(*, already_charged: bool) -> str:
     claim = assess_pka_compatible(
         already_charged=already_charged,
@@ -178,6 +209,7 @@ def _from_mode_b(result: ModeBResult) -> SaltPreview:
             "theoretical ratio (not a correction of the drawing): "
             f"{result.theoretical.cation_count} : {result.theoretical.anion_count}"
         )
+    lines.extend(_many_ion_lines(result))
     lines.extend(_analyze_hydrate_lines(result))
     lines.append(_pka_line(already_charged=True))
     return make_preview(

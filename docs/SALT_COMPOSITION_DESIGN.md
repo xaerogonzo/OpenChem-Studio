@@ -1,8 +1,8 @@
 # Salt composition engine: design
 
-**Status: slices 1–5 plus Mode A workflow 3 and drawn-water / listed-hydrate
-evidence are in the library and on Tools > Salt Composition. Charge-valid is
-never an isolable salt.**
+**Status: slices 1–5 plus Mode A workflow 3, drawn-water / listed-hydrate
+evidence, and bounded `balance_many` (Analyze diagnostic) are in the library
+and on Tools > Salt Composition. Charge-valid is never an isolable salt.**
 This note is the scientific and module-boundary contract. It is not an
 implementation plan: file names below are the intended homes when code exists,
 not a commitment to write them in this change. No calculator is registered. The
@@ -17,9 +17,12 @@ session with its own plan after this file is accepted.
 ## What is computed, and what is never claimed
 
 The engine answers: **given ionic species with known identities and formal
-charges, what is the smallest positive-integer composition whose charges
-cancel**, and (when asked) **what happens if a proton is transferred between
-two parent structures**.
+charges, what charge-neutral positive-integer compositions are allowed**, and
+(when asked) **what happens if a proton is transferred between two parent
+structures**. Exactly two opposite-sign identities have one unique reduced
+ratio (`balance_two`). Three or more distinct identities may have many
+primitive count vectors (`balance_many`, bounded); the search does not pick
+a winner and does not infer a pairing.
 
 It does **not** answer whether that composition crystallizes, is stable, is
 pharmaceutically acceptable, or has been isolated. Those are different
@@ -37,8 +40,9 @@ came from a carboxylic acid, a sulfonic acid, a hydrohalide, or a polyprotic
 inorganic acid.
 
 1. **Domain stoichiometry** — pure integer arithmetic, no RDKit, no import of
-   `lattice_energy`. Exact **binary** charge balance only (`balance_two`),
-   plus `compose_mode_a` and `compose_hydroxide_neutralization`.
+   `lattice_energy`. Exact **binary** charge balance (`balance_two`) and a
+   bounded many-ion enumerator (`balance_many`), plus `compose_mode_a` and
+   `compose_hydroxide_neutralization`.
 2. **Chemistry components** — graph-sensitive identity, formula, mass, formal
    charge. Mode B perception adapter.
 3. **Ionization** — a **fully specified** user-selected ionic structure is
@@ -58,7 +62,8 @@ inorganic acid.
 drawing / pair
     -> component identity
     -> ionization (user first; pKa ladder optional)
-    -> balance_two
+    -> balance_two (exactly one cation identity and one anion identity)
+    -> balance_many (three or more identities, both signs; Analyze diagnostic)
     -> element-count assembly
     -> independent evidence record
 ```
@@ -109,8 +114,10 @@ below.
 |---|---|
 | Exactly one distinct cation species and one distinct anion species, `drawn_total_charge = 0` | Eligible for Mode B as a charge-neutral input; report drawn counts and the theoretical ratio as **separate** facts |
 | Same two species, `drawn_total_charge ≠ 0` | Not a charge-neutral composition. May report `balance_two`'s theoretical ratio as a **diagnostic**. Must **not** present the drawing as that salt |
-| More than two distinct ionic species (two cations + one anion; one cation + two anions; or any larger set) | **Unsupported multicomponent.** Distinct refusal from ambiguous pairing. Do not call `balance_two`. Do not infer a pairing |
-| Several distinct cations **and** several distinct anions | Ambiguous pairing: refuse rather than infer (keep `substance.py`'s refusal). Do not invent NaCl+KBr versus NaBr+KCl |
+| More than two distinct ionic species, both signs, not several-cations-and-several-anions (two cations + one anion; one cation + two anions) | Classify from **drawn** charge (`charge_neutral` / `unbalanced`). Attach `balance_many` as a diagnostic: primitive all-species count vectors in `1..8`, at most 50, not ranked. Do not call `balance_two`. Do not infer a pairing. An empty bounded search is not a claim that no integer solution exists |
+| Several distinct cations **and** several distinct anions | Ambiguous pairing: keep that code; do not invent NaCl+KBr versus NaBr+KCl. Still attach `balance_many` count vectors as diagnostics when the search is attempted |
+| More than eight distinct ionic identities, both signs | Drawn-charge classification still applies. `balance_many` returns a typed species-cap **refusal**, not an empty successful search |
+| Three or more ionic identities, all the same sign | Unbalanced (no opposite-charge partner). Do not call `balance_many` |
 | Multiple copies of the **same** ionic species | One component identity; preserve the drawn count (`2 × Cl−` is one species, count 2) |
 | Ionic pair plus disconnected **neutral** fragment | Ions follow the two-species rules above. Non-water neutrals are **unclassified extras**, not a coformer or solvate. Ordinary molecular water is counted separately as **drawn water** (below), not labelled a crystal hydrate |
 | Drawn water beside a salt | Disconnected ordinary H2O (`fragment_key` `O`; charge 0) is `drawn_water_count` = sum of those `drawn_count`s. Not `[OH-]`, `[OH2+]`, H2O2, organics, or heavy water (`[2H]O[2H]` stays a distinct extra and is not ordinary H2O). Preview names the count; it is not `· n H2O` as a crystal formula |
@@ -138,16 +145,21 @@ ratio is 1:2. The engine may say so as a diagnostic. It must not report the
 drawing as calcium chloride. `[Ca+2].[Cl-].[Cl-]` is the balanced drawn
 input.
 
-Three facts stay distinct in every Mode B result:
+Facts stay distinct in every Mode B result:
 
-1. **Drawn counts** (component identity unchanged).
-2. **Reduced theoretical ratio** from `balance_two`.
+1. **Drawn counts** (component identity unchanged). `balance_many` receives
+   one `(identity, charge)` per distinct ion and never uses `drawn_count` as
+   a bound.
+2. **Reduced theoretical ratio** from `balance_two` (binary only) **or**
+   bounded primitive count vectors from `balance_many` (three or more
+   identities). Those diagnostics never rewrite the drawing.
 3. **Input charge validity** (`drawn_total_charge == 0` or not).
 
-`perceive()` already refuses `[Na+].[Cl-].[K+].[Br-]` as ambiguous. The
-engine keeps that refusal **and** refuses every other >2 distinct ionic
-species as unsupported multicomponent, even when `substance.py` would still
-call it an ionic salt (for example two distinct cations and one anion).
+`perceive()` already refuses `[Na+].[Cl-].[K+].[Br-]` as ambiguous pairing.
+The engine keeps that **code**. It does not invent which pair. Count vectors
+that include every identity are a separate diagnostic
+([source:salt_multicomponent_nomenclature] is nomenclature for component
+lists, not a derivation of the integer search).
 
 ### `lattice_energy.py` — sibling, not a dependency
 
@@ -263,9 +275,11 @@ neutralization water (`ModeAComposition.water_count`) and catalog
 `listed_n`. Those three are never added together. Zwitterion is one
 molecule. `balance_two` only when extras are set aside and **exactly one**
 distinct cation species and **exactly one** distinct anion species remain
-(drawn water does not enter `balance_two`). More than two distinct ionic
-species: unsupported or ambiguous, as in the table above. No silent
-correction of drawn counts.
+(drawn water does not enter `balance_two`). Three or more distinct ionic
+identities with both signs: `balance_many` as a diagnostic; 2+2 stays
+`ambiguous_pairing`; all-same-sign stays unbalanced without a many-ion
+search. No silent correction of drawn counts. Hydrate catalog lookup stays
+binary-pair only.
 
 Hydrate catalog lookup (Analyze) only for that binary ion pair, including
 an unbalanced pair. Verdicts, independent of `charge_valid`: `missing`
@@ -287,21 +301,43 @@ return those 50 in that order and those counts. Repeated runs of the same
 input must produce the same ordered list and the same three counts. This is
 **not** general multicomponent salt search.
 
-## Why `balance_many` is deferred
+## Bounded `balance_many` (Analyze diagnostic)
 
 For two opposite-sign charges `z+` and `z-`, the reduced positive integers
 
 `n_C = |z-| / gcd(|z+|, |z-|)`  
 `n_A = |z+| / gcd(|z+|, |z-|)`
 
-are unique. `sum n_i z_i = 0` for more than two species admits many positive
-integer solutions unless bounds and an optimization criterion are stated.
-Neutrality does not prove a unique pairing (`NaCl + KBr` versus `NaBr + KCl`).
-A later `balance_many` must define those constraints and **report
-non-uniqueness**. v1 does not silently extend the two-ion closed form.
+are unique. That closed form is **`balance_two` only**. `balance_many` refuses
+fewer than three distinct identities so it cannot become a second, bounded
+binary solver.
 
-Zero charge, same-sign charges, and non-positive multiplicities are refusals
-of `balance_two`, not compositions.
+For `m >= 3` distinct identities with charges `z_i`, the enumerator solves
+
+`sum n_i z_i = 0`
+
+subject to `1 <= n_i <= 8` (`MANY_ION_COUNT_CAP`) and `gcd(n_1,…,n_m) = 1`.
+Every hit includes every supplied identity exactly once. The search does not
+take subsets, partition ions into several salts, or pick a smallest-sum
+winner.
+
+Further bounds: at most eight identities (`MANY_ION_SPECIES_CAP`); at most
+50 returned hits (`MANY_ION_RETURN_LIMIT`, independent of `MODE_C_LIMIT`).
+Species are sorted by identity; count vectors are lexicographic in that
+order. `generated` is every primitive hit before truncation; `returned` is
+`len(hits)`; `omitted` is `generated - returned`. Search continues after 50
+so those integers stay exact. The first 50 are an ordering convention, **not
+a ranking**.
+
+A valid mixed-sign search with no hit in `1..8` is an empty `ManyIonBalance`,
+not a refusal, and does **not** mean no unbounded integer solution exists.
+Invalid input and more than eight identities are typed refusals.
+`pairing_undetermined` is true iff the input has at least two cation
+identities and at least two anion identities.
+
+Zero charge, same-sign charges, and non-positive multiplicities remain
+refusals of `balance_two` on the binary path. Same-sign Mode B drawings do
+not call `balance_many`.
 
 ## Ionization versus pKa
 
@@ -502,8 +538,9 @@ product; unique −1 does not invent sulfate from sulfuric acid.
 **Classification.** Balanced binary; net-charge-nonzero drawing not reported
 as the theoretical salt; **unclassified** non-water extra (not labelled
 coformer/solvate); drawn ordinary water counted separately; zwitterion vs disconnected ions;
-two cations + one anion unsupported; one cation + two anions unsupported;
-several distinct cations and anions ambiguous; repeated identical components
+two cations + one anion / one cation + two anions: drawn-charge code plus
+`balance_many` diagnostic; several distinct cations and anions ambiguous
+(count vectors still listed, not a pairing); repeated identical components
 (drawn vs reduced); ethanol + benzene not a salt.
 
 **Conservation and output.** Multiplicity-weighted elemental and hydrogen
@@ -522,7 +559,7 @@ Handbook checks: **one printed formula unit at a time**, not a bulk table.
 Named implementation modules. This document's citations stay on files
 that already exist.
 
-- domain salt_stoichiometry — `balance_two`, `compose_mode_a`,
+- domain salt_stoichiometry — `balance_two`, `balance_many`, `compose_mode_a`,
   `compose_hydroxide_neutralization`; no RDKit; no lattice-energy import.
 - chem salt_components — graph identity; Mode B around `perceive`
   fragments, **not** `_components()`'s `(formula, charge)` key.
@@ -552,7 +589,9 @@ UI: Tools > Salt Composition, companion to the pKa view, never presented as a cr
 - Crystal hydrate formula units and non-water solvates (ethanol as solvate).
   Drawn ordinary water may be counted; listed n is evidence only.
 - Pharmaceutical safety or acceptability.
-- `balance_many()` / general multicomponent integer balancing.
+- Unbounded or ranked multicomponent formula picking; inferred pairings;
+  claiming a double-salt crystal phase. Bounded `balance_many` is an Analyze
+  count-vector diagnostic only.
 - Automatic full deprotonation of polyprotic acids in workflow 3 (unique
   −1 only).
 - Treating neutralization water as a first-class hydrate/solvate.
@@ -573,3 +612,4 @@ covalent bond, carries no length, and must never grow a fake edge.
 7. Mode A workflow 3 (metal-hydroxide neutralization), library plus
    Neutrals-mode dispatch.
 8. Drawn water count and listed-hydrate evidence (Analyze / Ions lookup).
+9. Bounded `balance_many` (Analyze diagnostic; not a pairing or crystal).

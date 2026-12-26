@@ -113,6 +113,7 @@ def test_enumerate_pyridinium_acetate() -> None:
     assert "Drawn water" not in preview.body
     assert "Listed hydrates" not in preview.body
     assert "Hydrate evidence" not in preview.body
+    assert "Theoretical compositions" not in preview.body
 
 
 def test_analyze_copper_sulfate_pentahydrate_matches_listed() -> None:
@@ -165,6 +166,11 @@ def test_analyze_two_ion_pairs_has_no_catalog_evidence() -> None:
     assert "Drawn water: 1 (count as drawn, not a crystal formula)." in preview.body
     assert "Listed hydrates" not in preview.body
     assert "Hydrate evidence" not in preview.body
+    assert "Theoretical compositions (not a pairing, not a crystal):" in preview.body
+    assert "Several cation and anion species" in preview.headline
+    assert "not ranked" in preview.body
+    assert "Primitive compositions:" in preview.body
+    assert "double salt" not in preview.body.lower()
 
 
 def test_analyze_water_and_ethanol_counts_water_and_keeps_extra() -> None:
@@ -188,6 +194,7 @@ def test_ions_lists_catalog_without_drawn_water_or_listed_not_drawn() -> None:
         assert "Drawn water" not in preview.body
         assert "listed_not_drawn" not in preview.body
         assert "Hydrate evidence" not in preview.body
+        assert "Theoretical compositions" not in preview.body
     assert "Copper sulfate pentahydrate" in copper.body
     assert "gypsum" in gypsum.body.lower()
 
@@ -198,3 +205,41 @@ def test_neutrals_keep_neutralization_water_only() -> None:
     assert "Drawn water" not in preview.body
     assert "Listed hydrates" not in preview.body
     assert "Hydrate evidence" not in preview.body
+    assert "Theoretical compositions" not in preview.body
+
+
+def test_analyze_alum_like_lists_compositions() -> None:
+    preview = compose(
+        MODE_ANALYZE,
+        _mol("[K+].[Al+3].O=S(=O)([O-])[O-]"),
+        None,
+    )
+    assert "Theoretical compositions (not a pairing, not a crystal):" in preview.body
+    assert "[K+] × 1" in preview.body
+    assert "Listed hydrates" not in preview.body
+    assert preview.charge_valid is False
+
+
+def test_analyze_mixed_halide_lists_two_one_one() -> None:
+    preview = compose(MODE_ANALYZE, _mol("[Na+].[Cl-].[Br-]"), None)
+    assert "Theoretical compositions (not a pairing, not a crystal):" in preview.body
+    assert "[Na+] × 2" in preview.body
+    assert "Listed hydrates" not in preview.body
+
+
+def test_analyze_empty_bounded_search_says_within_range() -> None:
+    preview = compose(MODE_ANALYZE, _mol("[Na+9].[K+].[Cl-]"), None)
+    assert "within 1–8 copies per identity" in preview.body
+    assert "no neutral composition exists" not in preview.body.lower()
+    assert "charge_valid:" in preview.body
+
+
+def test_analyze_species_cap_refusal_keeps_drawn_charge() -> None:
+    preview = compose(
+        MODE_ANALYZE,
+        _mol("[Li+].[Na+].[K+].[Rb+].[Cs+].[Ag+].[Cu+].[Zn+2].[F-]"),
+        None,
+    )
+    assert "Many-ion search refused (too_many_identities)" in preview.body
+    assert "charge_valid:" in preview.body
+    assert "drawn total charge:" in preview.body

@@ -13,9 +13,9 @@ Mode B ``analyze_drawing`` rules:
 4. Nonzero-charge fragments group by ``identity`` (not formula). ``drawn_count``
    is the group size.
 5. Distinct ionic identities: if ``>= 2`` cations and ``>= 2`` anions →
-   ``ambiguous_pairing``, ``theoretical=None``, do not call ``balance_two``.
-6. Else if distinct ionic identities ``> 2`` → ``unsupported_multicomponent``,
-   ``theoretical=None``.
+   ``ambiguous_pairing``, ``theoretical=None``, attach ``balance_many``.
+6. Else if both signs and distinct ionic identities ``> 2`` → drawn-charge
+   ``charge_neutral`` / ``unbalanced``, attach ``balance_many``.
 7. Else if distinct ionic identities ``== 0``: if one fragment and that
    fragment has both a positive and a negative atom charge → ``zwitterion``;
    else ``not_a_salt``.
@@ -36,8 +36,11 @@ from rdkit import Chem
 from rdkit.Chem import rdMolDescriptors
 
 from openchem.domain.salt_stoichiometry import (
+    BalanceManyRefusal,
     ChargedSpecies,
+    ManyIonBalance,
     TwoIonBalance,
+    balance_many,
     balance_two,
 )
 
@@ -70,6 +73,7 @@ class ModeBResult:
     charge_valid: bool
     theoretical: TwoIonBalance | None
     drawn_water_count: int = 0
+    theoretical_many: ManyIonBalance | BalanceManyRefusal | None = None
 
 
 def is_ordinary_water(component: SaltComponent) -> bool:
@@ -167,7 +171,12 @@ def analyze_drawing(mol: Chem.Mol) -> ModeBResult:
 
     charge_valid = drawn_total == 0
 
-    def _result(code: str, reason: str, theoretical: TwoIonBalance | None) -> ModeBResult:
+    def _result(
+        code: str,
+        reason: str,
+        theoretical: TwoIonBalance | None,
+        theoretical_many: ManyIonBalance | BalanceManyRefusal | None = None,
+    ) -> ModeBResult:
         return ModeBResult(
             code,
             reason,
@@ -177,6 +186,12 @@ def analyze_drawing(mol: Chem.Mol) -> ModeBResult:
             charge_valid,
             theoretical,
             drawn_water_from_extras(extras),
+            theoretical_many,
+        )
+
+    def _many() -> ManyIonBalance | BalanceManyRefusal:
+        return balance_many(
+            tuple(ChargedSpecies(c.identity, c.charge) for c in ions)
         )
 
     if len(cations) >= 2 and len(anions) >= 2:
@@ -184,12 +199,22 @@ def analyze_drawing(mol: Chem.Mol) -> ModeBResult:
             "ambiguous_pairing",
             "Several cation and anion species; the drawing does not say which pair.",
             None,
+            _many(),
         )
-    if len(ions) > 2:
+    if len(cations) >= 1 and len(anions) >= 1 and len(ions) > 2:
+        many = _many()
+        if drawn_total == 0:
+            return _result(
+                "charge_neutral",
+                "Drawn charges cancel. The theoretical compositions are a separate fact.",
+                None,
+                many,
+            )
         return _result(
-            "unsupported_multicomponent",
-            "More than two distinct ionic species; v1 does not balance those.",
+            "unbalanced",
+            "Drawn charges do not cancel. The theoretical compositions are diagnostic only.",
             None,
+            many,
         )
     if len(cations) == 1 and len(anions) == 1:
         theoretical = balance_two(
