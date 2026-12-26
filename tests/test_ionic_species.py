@@ -28,6 +28,10 @@ def test_every_row_round_trips_to_its_charge_and_key() -> None:
 def test_catalog_is_not_a_pharma_whitelist() -> None:
     ids = {row.ion_id for row in load_ionic_species()}
     assert "chloride" in ids
+    assert "sodium" in ids
+    assert "copper_ii" in ids
+    assert "carbonate" in ids
+    assert "hydroxide" in ids
     # An unusual ion is simply absent, not forbidden.
     assert row_by_id("hexafluorophosphate") is None
 

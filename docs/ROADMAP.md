@@ -2405,8 +2405,8 @@ and three were checked again recently rather than taken on trust.
   Workflow 3 adds metal-hydroxide neutralization (`M(OH)_n` plus one molecular
   acid, water as a product, `compose_hydroxide_neutralization` separate from
   two-neutral `compose_mode_a`). Drawn ordinary water is counted separately
-  (`drawn_water_count`) and a small cited hydrate catalog annotates listed n
-  for a binary pair; it never invents water or a crystal formula.
+  (`drawn_water_count`) and   a cited hydrate catalog annotates listed n
+  for common binary pairs; it never invents water or a crystal formula.
   Charge-valid two-ion stoichiometry from identified ionic species, with
   proton-transfer conservation and independent evidence (`charge_valid` is
   not an isolable salt). Analyze also lists bounded primitive many-ion count

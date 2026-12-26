@@ -12,8 +12,7 @@ from openchem.chem.salt_hydrates import load_salt_hydrates
 
 def test_shipped_rows_are_canonical_ions_with_positive_n() -> None:
     rows = load_salt_hydrates()
-    assert len(rows) == 2
-    assert [row.listed_n for row in rows] == [5, 2]
+    assert len(rows) >= 2
     for row in rows:
         cation = Chem.MolFromSmiles(row.cation_identity)
         anion = Chem.MolFromSmiles(row.anion_identity)
@@ -24,6 +23,10 @@ def test_shipped_rows_are_canonical_ions_with_positive_n() -> None:
         assert fragment_formal_charge(anion) < 0
         assert row.listed_n > 0
         assert row.source_key == "salt_hydrate_catalog"
+    listed = {(row.cation_identity, row.anion_identity, row.listed_n) for row in rows}
+    assert ("[Cu+2]", "O=S(=O)([O-])[O-]", 5) in listed
+    assert ("[Ca+2]", "O=S(=O)([O-])[O-]", 2) in listed
+    assert ("[Mg+2]", "O=S(=O)([O-])[O-]", 7) in listed
     names = {row.name for row in rows}
     assert "Copper sulfate pentahydrate" in names
     assert "Calcium sulfate dihydrate (gypsum)" in names

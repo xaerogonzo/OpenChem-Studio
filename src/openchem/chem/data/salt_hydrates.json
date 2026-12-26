@@ -9,10 +9,122 @@
       "source_key": "salt_hydrate_catalog"
     },
     {
+      "cation_identity": "[Cu+2]",
+      "anion_identity": "O=S(=O)([O-])[O-]",
+      "listed_n": 1,
+      "name": "Copper sulfate monohydrate",
+      "source_key": "salt_hydrate_catalog"
+    },
+    {
       "cation_identity": "[Ca+2]",
       "anion_identity": "O=S(=O)([O-])[O-]",
       "listed_n": 2,
       "name": "Calcium sulfate dihydrate (gypsum)",
+      "source_key": "salt_hydrate_catalog"
+    },
+    {
+      "cation_identity": "[Mg+2]",
+      "anion_identity": "O=S(=O)([O-])[O-]",
+      "listed_n": 7,
+      "name": "Magnesium sulfate heptahydrate",
+      "source_key": "salt_hydrate_catalog"
+    },
+    {
+      "cation_identity": "[Na+]",
+      "anion_identity": "O=S(=O)([O-])[O-]",
+      "listed_n": 10,
+      "name": "Sodium sulfate decahydrate",
+      "source_key": "salt_hydrate_catalog"
+    },
+    {
+      "cation_identity": "[Fe+2]",
+      "anion_identity": "O=S(=O)([O-])[O-]",
+      "listed_n": 7,
+      "name": "Iron(II) sulfate heptahydrate",
+      "source_key": "salt_hydrate_catalog"
+    },
+    {
+      "cation_identity": "[Zn+2]",
+      "anion_identity": "O=S(=O)([O-])[O-]",
+      "listed_n": 7,
+      "name": "Zinc sulfate heptahydrate",
+      "source_key": "salt_hydrate_catalog"
+    },
+    {
+      "cation_identity": "[Cu+2]",
+      "anion_identity": "[Cl-]",
+      "listed_n": 2,
+      "name": "Copper(II) chloride dihydrate",
+      "source_key": "salt_hydrate_catalog"
+    },
+    {
+      "cation_identity": "[Ca+2]",
+      "anion_identity": "[Cl-]",
+      "listed_n": 2,
+      "name": "Calcium chloride dihydrate",
+      "source_key": "salt_hydrate_catalog"
+    },
+    {
+      "cation_identity": "[Ca+2]",
+      "anion_identity": "[Cl-]",
+      "listed_n": 6,
+      "name": "Calcium chloride hexahydrate",
+      "source_key": "salt_hydrate_catalog"
+    },
+    {
+      "cation_identity": "[Ba+2]",
+      "anion_identity": "[Cl-]",
+      "listed_n": 2,
+      "name": "Barium chloride dihydrate",
+      "source_key": "salt_hydrate_catalog"
+    },
+    {
+      "cation_identity": "[Mg+2]",
+      "anion_identity": "[Cl-]",
+      "listed_n": 6,
+      "name": "Magnesium chloride hexahydrate",
+      "source_key": "salt_hydrate_catalog"
+    },
+    {
+      "cation_identity": "[Co+2]",
+      "anion_identity": "[Cl-]",
+      "listed_n": 6,
+      "name": "Cobalt(II) chloride hexahydrate",
+      "source_key": "salt_hydrate_catalog"
+    },
+    {
+      "cation_identity": "[Ni+2]",
+      "anion_identity": "[Cl-]",
+      "listed_n": 6,
+      "name": "Nickel(II) chloride hexahydrate",
+      "source_key": "salt_hydrate_catalog"
+    },
+    {
+      "cation_identity": "[Fe+3]",
+      "anion_identity": "[Cl-]",
+      "listed_n": 6,
+      "name": "Iron(III) chloride hexahydrate",
+      "source_key": "salt_hydrate_catalog"
+    },
+    {
+      "cation_identity": "[Al+3]",
+      "anion_identity": "[Cl-]",
+      "listed_n": 6,
+      "name": "Aluminium chloride hexahydrate",
+      "source_key": "salt_hydrate_catalog"
+    },
+    {
+      "cation_identity": "[Na+]",
+      "anion_identity": "O=C([O-])[O-]",
+      "listed_n": 10,
+      "name": "Sodium carbonate decahydrate",
+      "source_key": "salt_hydrate_catalog"
+    },
+    {
+      "cation_identity": "[Na+]",
+      "anion_identity": "O=C([O-])[O-]",
+      "listed_n": 1,
+      "name": "Sodium carbonate monohydrate",
       "source_key": "salt_hydrate_catalog"
     }
   ]

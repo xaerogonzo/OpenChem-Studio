@@ -9877,7 +9877,7 @@ acceptability. Hydrogen sulfate and sulfate are different rows.
 [[source]]
 key = "salt_hydrate_catalog"
 kind = "dataset"
-citation = "OpenChem Studio v1 salt hydrate catalog: listed water counts for two binary ion pairs (copper sulfate pentahydrate n=5, calcium sulfate dihydrate n=2), keyed by fragment identity, not a crystal-phase list."
+citation = "OpenChem Studio v1 salt hydrate catalog: listed water counts for common binary ion pairs, keyed by fragment identity, not a crystal-phase list."
 identifier_type = "bibliographic"
 identifier = "OpenChem Studio v1 salt hydrate catalog"
 status = "shipped"
