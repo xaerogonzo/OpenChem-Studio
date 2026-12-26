@@ -1,5 +1,5 @@
 <!-- GENERATED FROM docs/sources.toml -- do not edit -->
-<!-- SOURCE SHA256: 26d15d48acd7c957ad84f4bd289b3e0b0f4e6bcb33e37f0700be2118cc82dc8a -->
+<!-- SOURCE SHA256: 05b52e943a6c0a2776d48c511bf9ecea523c3cb43afc03c82c2c20d76e18d639 -->
 
 # Sources
 
@@ -419,6 +419,7 @@ Title and DOI first; the `key` is what prose and code cite (`[source:key]`) and 
 | AiZynthFinder 4.0: developments based on learnings from 3 years of industrial application | [10.1186/s13321-024-00860-x](https://doi.org/10.1186/s13321-024-00860-x) | [`saigiridharan2024aizynthfinder4`](#saigiridharan2024aizynthfinder4) | literature | reference only | citation |
 | OpenChem Studio v1 salt hydrate catalog: listed water counts for two binary ion pairs (copper sulfate… |  | [`salt_hydrate_catalog`](#salt_hydrate_catalog) | dataset | shipped | citation |
 | OpenChem Studio v1 salt ion catalog: named common ions as canonical SMILES for composition, not a… |  | [`salt_ion_catalog`](#salt_ion_catalog) | dataset | shipped | citation |
+| A proposal for coherent nomenclature of multicomponent crystals | [10.1107/S2052520618015858](https://doi.org/10.1107/S2052520618015858) | [`salt_multicomponent_nomenclature`](#salt_multicomponent_nomenclature) | literature | shipped | citation |
 | Deconstructing the catalytic, vicinal difluorination of alkenes: HF-free synthesis and structural study of p-TolIF2 | [10.1021/acs.joc.7b01671](https://doi.org/10.1021/acs.joc.7b01671) | [`sarie2017`](#sarie2017) | literature | shipped | citation + claim |
 | Reversal in the Sequence of Two Highest Occupied Molecular Orbitals in the Series Thiophen, Selenophen, and Tellurophen | [10.1039/c39730000541](https://doi.org/10.1039/c39730000541) | [`schafer1973`](#schafer1973) | literature | shipped | citation + claim |
 | Synthesis and Characterization of the Tetrafluoridochlorates(III) A[ClF4] (A = K, Rb, Cs) | [10.1002/ejic.202000106](https://doi.org/10.1002/ejic.202000106) | [`scheibe2020`](#scheibe2020) | literature | shipped | citation + claim |
@@ -8359,6 +8360,23 @@ Nothing about xtb's accuracy against ORCA or Psi4 has been measured (`docs/EXTER
 | Verification | citation + claim |
 | Verified | 2026-10-30 |
 | Used by | `src/openchem/chem/typed_eem.py`, `src/openchem/chem/data/eem_second_models.json`, `src/openchem/chem/geometry_charges.py` |
+
+### salt_multicomponent_nomenclature — A proposal for coherent nomenclature of multicomponent crystals
+
+<a id="salt_multicomponent_nomenclature"></a>
+
+> M. Gryl, M. Kozieł & K. M. Stadnicka, 'A proposal for coherent nomenclature of multicomponent crystals', Acta Cryst. B 75, 53–58 (2019).
+
+| | |
+| --- | --- |
+| Identifier | [10.1107/S2052520618015858](https://doi.org/10.1107/S2052520618015858) |
+| Status | shipped |
+| Verification | citation |
+| Verified | 2026-12-26 |
+| Used by | `docs/SALT_COMPOSITION_DESIGN.md` |
+
+Background for listing multicomponent compositions as component counts,
+not an inferred pairing. Not a derivation of the bounded integer search.
 
 ### robiette1971 — Gas-phase molecular structures of BrF5 and IF5: information from electron diffraction and rotational constant data
 

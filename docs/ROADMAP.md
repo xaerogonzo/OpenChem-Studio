@@ -2409,10 +2409,11 @@ and three were checked again recently rather than taken on trust.
   for a binary pair; it never invents water or a crystal formula.
   Charge-valid two-ion stoichiometry from identified ionic species, with
   proton-transfer conservation and independent evidence (`charge_valid` is
-  not an isolable salt). `substance.py` is an adapter, not the engine; COD
-  search, ion-pair 3D, first-class crystal hydrates / non-water solvates,
-  pharmaceutical acceptability and `balance_many` stay out. Contract:
-  `docs/SALT_COMPOSITION_DESIGN.md`.
+  not an isolable salt). Analyze also lists bounded primitive many-ion count
+  vectors (`balance_many`; not a pairing, ranking, or crystal). `substance.py`
+  is an adapter, not the engine; COD search, ion-pair 3D, first-class crystal
+  hydrates / non-water solvates and pharmaceutical acceptability stay out.
+  Contract: `docs/SALT_COMPOSITION_DESIGN.md`.
 
 - **Peptide sequence building and polymer S-groups (recorded 2026-11-10; S-group probe 2026-11-14; peptide expander 2026-11-22).** The
   structure template library ships complete molecules only. Expanding

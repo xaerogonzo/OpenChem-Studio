@@ -3,6 +3,8 @@
 Contract: docs/SALT_COMPOSITION_DESIGN.md. The solver never sees a molecule.
 """
 
+import ast
+import time
 from pathlib import Path
 
 import pytest
@@ -11,17 +13,23 @@ from openchem.domain.salt_stoichiometry import (
     KIND_ION,
     KIND_METAL_HYDROXIDE,
     KIND_MOLECULAR_NEUTRAL,
+    MANY_ION_COUNT_CAP,
+    MANY_ION_RETURN_LIMIT,
+    MANY_ION_SPECIES_CAP,
     MODE_C_LIMIT,
     ORIGIN_LADDER,
     ORIGIN_USER,
+    BalanceManyRefusal,
     BalanceRefusal,
     ChargedSpecies,
     IonizationRefusal,
+    ManyIonBalance,
     ModeAComposition,
     ModeARefusal,
     ModeASpecies,
     ModeCCandidate,
     TwoIonBalance,
+    balance_many,
     balance_two,
     choose_ionization,
     WATER_COUNTS,
@@ -419,8 +427,196 @@ def test_user_states_come_before_ladder_states() -> None:
 
 
 def test_the_domain_module_does_not_import_lattice_energy() -> None:
-    text = Path("src/openchem/domain/salt_stoichiometry.py").read_text(
-        encoding="utf-8"
+    path = Path("src/openchem/domain/salt_stoichiometry.py")
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    imported: list[str] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            imported.extend(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            imported.append(node.module)
+    assert not any("lattice_energy" in name for name in imported)
+    assert not any(name == "rdkit" or name.startswith("rdkit.") for name in imported)
+
+
+def _hit_map(hit) -> dict[str, int]:
+    return dict(hit.components)
+
+
+def test_many_sodium_potassium_chloride_includes_one_one_two() -> None:
+    result = balance_many(
+        (
+            ChargedSpecies("[Na+]", 1),
+            ChargedSpecies("[K+]", 1),
+            ChargedSpecies("[Cl-]", -1),
+        )
     )
-    assert "lattice_energy" not in text
-    assert "rdkit" not in text.lower()
+    assert isinstance(result, ManyIonBalance)
+    assert result.pairing_undetermined is False
+    assert any(_hit_map(hit) == {"[Cl-]": 2, "[K+]": 1, "[Na+]": 1} for hit in result.hits)
+    assert not any(_hit_map(hit) == {"[Cl-]": 4, "[K+]": 2, "[Na+]": 2} for hit in result.hits)
+    for hit in result.hits:
+        mapping = _hit_map(hit)
+        assert set(mapping) == {"[Na+]", "[K+]", "[Cl-]"}
+        assert all(1 <= n <= MANY_ION_COUNT_CAP for n in mapping.values())
+        counts = tuple(n for _, n in hit.components)
+        from math import gcd
+        from functools import reduce
+
+        assert reduce(gcd, counts) == 1
+
+
+def test_many_sodium_potassium_sulfate_includes_one_one_one() -> None:
+    result = balance_many(
+        (
+            ChargedSpecies("[Na+]", 1),
+            ChargedSpecies("[K+]", 1),
+            ChargedSpecies("sulfate", -2),
+        )
+    )
+    assert isinstance(result, ManyIonBalance)
+    assert any(
+        _hit_map(hit) == {"[K+]": 1, "[Na+]": 1, "sulfate": 1} for hit in result.hits
+    )
+
+
+def test_many_sodium_chloride_bromide_includes_two_one_one() -> None:
+    result = balance_many(
+        (
+            ChargedSpecies("[Na+]", 1),
+            ChargedSpecies("[Cl-]", -1),
+            ChargedSpecies("[Br-]", -1),
+        )
+    )
+    assert isinstance(result, ManyIonBalance)
+    assert any(_hit_map(hit) == {"[Br-]": 1, "[Cl-]": 1, "[Na+]": 2} for hit in result.hits)
+    assert result.pairing_undetermined is False
+
+
+def test_many_nacl_kbr_includes_two_primitive_vectors() -> None:
+    result = balance_many(
+        (
+            ChargedSpecies("[Na+]", 1),
+            ChargedSpecies("[K+]", 1),
+            ChargedSpecies("[Cl-]", -1),
+            ChargedSpecies("[Br-]", -1),
+        )
+    )
+    assert isinstance(result, ManyIonBalance)
+    assert result.pairing_undetermined is True
+    maps = [_hit_map(hit) for hit in result.hits]
+    assert {"[Br-]": 1, "[Cl-]": 1, "[K+]": 1, "[Na+]": 1} in maps
+    assert {"[Br-]": 2, "[Cl-]": 1, "[K+]": 1, "[Na+]": 2} in maps
+
+
+def test_many_input_order_does_not_change_hits() -> None:
+    a = balance_many(
+        (
+            ChargedSpecies("[Na+]", 1),
+            ChargedSpecies("[K+]", 1),
+            ChargedSpecies("[Cl-]", -1),
+        )
+    )
+    b = balance_many(
+        (
+            ChargedSpecies("[Cl-]", -1),
+            ChargedSpecies("[Na+]", 1),
+            ChargedSpecies("[K+]", 1),
+        )
+    )
+    assert a == b
+
+
+@pytest.mark.parametrize(
+    ("species", "code"),
+    [
+        ((), "empty"),
+        ((ChargedSpecies("a", 1), ChargedSpecies("b", -1)), "too_few_identities"),
+        (
+            (ChargedSpecies("a", 1), ChargedSpecies("a", 1), ChargedSpecies("b", -1)),
+            "duplicate_identity",
+        ),
+        (
+            (ChargedSpecies("a", 1), ChargedSpecies("b", 0), ChargedSpecies("c", -1)),
+            "zero_charge",
+        ),
+        (
+            (ChargedSpecies("a", 1), ChargedSpecies("b", 2), ChargedSpecies("c", 3)),
+            "all_positive",
+        ),
+        (
+            (ChargedSpecies("a", -1), ChargedSpecies("b", -2), ChargedSpecies("c", -3)),
+            "all_negative",
+        ),
+    ],
+)
+def test_many_refusals(species, code: str) -> None:
+    result = balance_many(species)
+    assert isinstance(result, BalanceManyRefusal)
+    assert result.code == code
+
+
+def test_many_refuses_nine_identities() -> None:
+    species = tuple(ChargedSpecies(f"c{i}", 1 if i < 5 else -1) for i in range(9))
+    result = balance_many(species)
+    assert isinstance(result, BalanceManyRefusal)
+    assert result.code == "too_many_identities"
+    assert MANY_ION_SPECIES_CAP == 8
+
+
+def test_many_count_cap_empty_is_not_a_refusal() -> None:
+    result = balance_many(
+        (
+            ChargedSpecies("p", 9),
+            ChargedSpecies("q", 1),
+            ChargedSpecies("r", -1),
+        )
+    )
+    assert result == ManyIonBalance(
+        hits=(),
+        generated=0,
+        returned=0,
+        omitted=0,
+        pairing_undetermined=False,
+    )
+
+
+def test_many_return_cap_is_lexicographic_not_ranked() -> None:
+    result = balance_many(
+        (
+            ChargedSpecies("[Na+]", 1),
+            ChargedSpecies("[K+]", 1),
+            ChargedSpecies("[Cl-]", -1),
+            ChargedSpecies("[Br-]", -1),
+        )
+    )
+    assert isinstance(result, ManyIonBalance)
+    assert result.generated > MANY_ION_RETURN_LIMIT
+    assert result.returned == MANY_ION_RETURN_LIMIT
+    assert result.omitted == result.generated - result.returned
+    assert len(result.hits) == MANY_ION_RETURN_LIMIT
+    keys = [hit.components for hit in result.hits]
+    assert keys == sorted(keys)
+    again = balance_many(
+        (
+            ChargedSpecies("[Br-]", -1),
+            ChargedSpecies("[Cl-]", -1),
+            ChargedSpecies("[K+]", 1),
+            ChargedSpecies("[Na+]", 1),
+        )
+    )
+    assert again == result
+
+
+def test_many_eight_species_finishes_with_exact_generated() -> None:
+    species = tuple(
+        ChargedSpecies(f"{'c' if i < 4 else 'a'}{i}", 1 if i < 4 else -1)
+        for i in range(8)
+    )
+    started = time.perf_counter()
+    result = balance_many(species)
+    elapsed = time.perf_counter() - started
+    assert isinstance(result, ManyIonBalance)
+    assert result.generated == result.returned + result.omitted
+    assert result.returned == min(MANY_ION_RETURN_LIMIT, result.generated)
+    assert elapsed < 5.0, elapsed

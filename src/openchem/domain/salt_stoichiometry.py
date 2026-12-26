@@ -1,16 +1,20 @@
-"""Smallest charge-neutral integers for exactly two ions.
+"""Charge-neutral integer compositions for ions.
 
-No chemistry toolkit. No lattice-energy import. Identity is opaque: the solver uses
-charges only. Drawn multiplicities are a later layer's problem.
+No chemistry toolkit. Identity is opaque: the solver uses charges only.
+Drawn multiplicities are a later layer's problem.
 
     n_C = |z-| / gcd(|z+|, |z-|)
     n_A = |z+| / gcd(|z+|, |z-|)
+
+``balance_two`` is the only binary path. ``balance_many`` enumerates primitive
+all-species vectors for three or more identities (bounded; not ranked).
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from functools import reduce
 from math import gcd
 
 #: Uncharged molecular acid or base in Mode A (B or HA), not a drawn ion.
@@ -269,6 +273,140 @@ class BalanceRefusal:
 class IonizationRefusal:
     code: str
     reason: str
+
+
+#: Distinct ionic identities ``balance_many`` will search. Independent of Mode C.
+MANY_ION_SPECIES_CAP = 8
+#: Inclusive upper bound on each primitive count. Independent of Mode C.
+MANY_ION_COUNT_CAP = 8
+#: Hits returned after lexicographic truncation. Independent of MODE_C_LIMIT.
+MANY_ION_RETURN_LIMIT = 50
+
+
+@dataclass(frozen=True)
+class ManyIonHit:
+    """One primitive all-species count vector, identities sorted."""
+
+    components: tuple[tuple[str, int], ...]
+
+
+@dataclass(frozen=True)
+class ManyIonBalance:
+    hits: tuple[ManyIonHit, ...]
+    generated: int
+    returned: int
+    omitted: int
+    pairing_undetermined: bool
+
+
+@dataclass(frozen=True)
+class BalanceManyRefusal:
+    code: str
+    reason: str
+
+
+def balance_many(
+    species: Sequence[ChargedSpecies],
+) -> ManyIonBalance | BalanceManyRefusal:
+    """Enumerate primitive n with sum n_i z_i = 0, 1 <= n_i <= 8, gcd(n)=1.
+
+    Requires at least three distinct identities. Empty bounded search is a
+    successful result with zero hits, not a refusal.
+    """
+    if not species:
+        return BalanceManyRefusal(
+            code="empty",
+            reason="balance_many needs at least three distinct ionic identities.",
+        )
+    seen: set[str] = set()
+    for item in species:
+        if item.identity in seen:
+            return BalanceManyRefusal(
+                code="duplicate_identity",
+                reason=f"Duplicate identity {item.identity!r} is not grouped here.",
+            )
+        seen.add(item.identity)
+        if item.charge == 0:
+            return BalanceManyRefusal(
+                code="zero_charge",
+                reason=f"{item.identity!r} has charge 0; extras are not ions.",
+            )
+    if len(species) < 3:
+        return BalanceManyRefusal(
+            code="too_few_identities",
+            reason="balance_many needs at least three distinct identities; use balance_two.",
+        )
+    if len(species) > MANY_ION_SPECIES_CAP:
+        return BalanceManyRefusal(
+            code="too_many_identities",
+            reason=(
+                f"At most {MANY_ION_SPECIES_CAP} distinct ionic identities "
+                "are searched."
+            ),
+        )
+    positives = [item for item in species if item.charge > 0]
+    negatives = [item for item in species if item.charge < 0]
+    if not negatives:
+        return BalanceManyRefusal(
+            code="all_positive",
+            reason="All supplied charges are positive.",
+        )
+    if not positives:
+        return BalanceManyRefusal(
+            code="all_negative",
+            reason="All supplied charges are negative.",
+        )
+    ordered = sorted(species, key=lambda item: item.identity)
+    identities = [item.identity for item in ordered]
+    charges = [item.charge for item in ordered]
+    n = len(ordered)
+    cap = MANY_ION_COUNT_CAP
+    min_suffix = [0] * (n + 1)
+    max_suffix = [0] * (n + 1)
+    for i in range(n - 1, -1, -1):
+        z = charges[i]
+        if z >= 0:
+            min_suffix[i] = min_suffix[i + 1] + z
+            max_suffix[i] = max_suffix[i + 1] + z * cap
+        else:
+            min_suffix[i] = min_suffix[i + 1] + z * cap
+            max_suffix[i] = max_suffix[i + 1] + z
+    hits: list[ManyIonHit] = []
+    generated = 0
+    counts = [0] * n
+
+    def search(index: int, partial: int) -> None:
+        nonlocal generated
+        lo = partial + min_suffix[index]
+        hi = partial + max_suffix[index]
+        if hi < 0 or lo > 0:
+            return
+        if index == n:
+            if partial == 0 and reduce(gcd, counts) == 1:
+                generated += 1
+                if len(hits) < MANY_ION_RETURN_LIMIT:
+                    hits.append(
+                        ManyIonHit(
+                            tuple(
+                                (identities[j], counts[j]) for j in range(n)
+                            )
+                        )
+                    )
+            return
+        z = charges[index]
+        for count in range(1, cap + 1):
+            counts[index] = count
+            search(index + 1, partial + count * z)
+
+    search(0, 0)
+    returned = len(hits)
+    return ManyIonBalance(
+        hits=tuple(hits),
+        generated=generated,
+        returned=returned,
+        omitted=generated - returned,
+        pairing_undetermined=len(positives) >= 2 and len(negatives) >= 2,
+    )
 
 
 def balance_two(
