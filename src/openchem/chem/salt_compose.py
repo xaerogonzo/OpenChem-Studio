@@ -15,7 +15,14 @@ from openchem.chem.salt_components import (
     fragment_formal_charge,
 )
 from openchem.chem.salt_ionization import select_by_net_charge, structures_at_net_charge
-from openchem.chem.salt_mode_a import compose_from_ion_mols, compose_from_mols, species_from_mol
+from openchem.chem.salt_mode_a import (
+    MetalHydroxideParse,
+    compose_from_hydroxide_mols,
+    compose_from_ion_mols,
+    compose_from_mols,
+    parse_metal_hydroxide,
+    species_from_mol,
+)
 from openchem.chem.salt_mode_c import enumerate_pair
 from openchem.domain.salt_evidence import assess_pka_compatible
 from openchem.domain.salt_preview import (
@@ -27,7 +34,7 @@ from openchem.domain.salt_preview import (
     make_preview,
 )
 from openchem.domain.salt_stoichiometry import (
-    KIND_METAL_HYDROXIDE,
+    KIND_MOLECULAR_NEUTRAL,
     IonizationRefusal,
     ModeAComposition,
     ModeARefusal,
@@ -65,13 +72,19 @@ def _from_mode_a(
         return _from_identity(mode, result)
     if isinstance(result, ModeARefusal):
         return _refusal_preview(mode, result.code, result.reason)
+    lines = [
+        f"charge_valid: {result.charge_valid}",
+        _pka_line(already_charged=already_charged),
+    ]
+    if result.water_count:
+        lines.append(
+            f"Neutralization water: {result.water_count} "
+            "(product, not a hydrate field)."
+        )
     return make_preview(
         mode,
         f"Formula unit {result.cation_count} : {result.anion_count} (cation : anion).",
-        (
-            f"charge_valid: {result.charge_valid}",
-            _pka_line(already_charged=already_charged),
-        ),
+        tuple(lines),
         charge_valid=result.charge_valid,
     )
 
@@ -142,19 +155,45 @@ def compose(mode: str, first: Chem.Mol | None, second: Chem.Mol | None) -> SaltP
     if second is None:
         return make_preview(mode, "A pair needs two molecules.")
     if mode == MODE_NEUTRALS:
-        for parent in (first, second):
-            species = species_from_mol(parent)
-            if isinstance(species, IdentityRefusal):
-                return _from_identity(mode, species)
-            if species.kind == KIND_METAL_HYDROXIDE:
+        parsed_first = parse_metal_hydroxide(first)
+        parsed_second = parse_metal_hydroxide(second)
+        for parsed in (parsed_first, parsed_second):
+            if isinstance(parsed, IdentityRefusal):
+                return _from_identity(mode, parsed)
+            if isinstance(parsed, ModeARefusal):
+                return _refusal_preview(mode, parsed.code, parsed.reason)
+        hyd_first = isinstance(parsed_first, MetalHydroxideParse)
+        hyd_second = isinstance(parsed_second, MetalHydroxideParse)
+        if hyd_first and hyd_second:
+            return _refusal_preview(
+                mode,
+                "two_hydroxides",
+                "Two metal hydroxides are not an acid and a hydroxide.",
+            )
+        if hyd_first or hyd_second:
+            hydroxide_mol = first if hyd_first else second
+            acid_mol = second if hyd_first else first
+            acid_species = species_from_mol(acid_mol)
+            if isinstance(acid_species, IdentityRefusal):
+                return _from_identity(mode, acid_species)
+            if isinstance(acid_species, ModeARefusal):
+                return _refusal_preview(mode, acid_species.code, acid_species.reason)
+            if acid_species.kind != KIND_MOLECULAR_NEUTRAL or acid_species.charge != 0:
                 return _refusal_preview(
                     mode,
-                    "hydroxide_neutralization",
-                    (
-                        "Metal-hydroxide neutralization is not two-neutral proton "
-                        "transfer; v1 does not form water and a spectator cation."
-                    ),
+                    "unsupported_parents",
+                    "Hydroxide neutralization needs one uncharged molecular acid.",
                 )
+            anion = _unique_ion(acid_mol, -1)
+            if isinstance(anion, IdentityRefusal):
+                return _from_identity(mode, anion)
+            if isinstance(anion, IonizationRefusal):
+                return _refusal_preview(mode, anion.code, anion.reason)
+            return _from_mode_a(
+                mode,
+                compose_from_hydroxide_mols(hydroxide_mol, acid_mol, anion),
+                already_charged=False,
+            )
         cation = _unique_ion(first, 1)
         if isinstance(cation, IdentityRefusal):
             return _from_identity(mode, cation)

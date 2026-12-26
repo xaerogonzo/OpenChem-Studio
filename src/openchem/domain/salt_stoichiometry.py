@@ -17,8 +17,11 @@ from math import gcd
 KIND_MOLECULAR_NEUTRAL = "molecular_neutral"
 #: A supplied ion. Mixed with a molecular neutral this is a missing proton source, not a salt.
 KIND_ION = "ion"
-#: Alkali hydroxide. Neutralization is refused; it is not a salt-assembly path.
+#: Metal hydroxide. Workflow 3 neutralization; compose_mode_a still refuses it.
 KIND_METAL_HYDROXIDE = "metal_hydroxide"
+
+#: Neutralization water on the product side of workflow 3. Not a hydrate field.
+WATER_COUNTS: tuple[tuple[str, int], ...] = (("H", 2), ("O", 1))
 
 
 @dataclass(frozen=True)
@@ -34,6 +37,7 @@ class ModeAComposition:
     cation_count: int
     anion_count: int
     charge_valid: bool
+    water_count: int = 0
 
 
 @dataclass(frozen=True)
@@ -53,7 +57,7 @@ def compose_mode_a(
             code="hydroxide_neutralization",
             reason=(
                 "Metal-hydroxide neutralization is not two-neutral proton "
-                "transfer; v1 does not form water and a spectator cation."
+                "transfer; call compose_hydroxide_neutralization."
             ),
         )
     kinds = {base.kind, acid.kind}
@@ -101,6 +105,118 @@ def compose_mode_a(
         cation_count=balanced.cation_count,
         anion_count=balanced.anion_count,
         charge_valid=True,
+    )
+
+
+def _count(species: ModeASpecies, element: str) -> int:
+    return dict(species.element_counts).get(element, 0)
+
+
+def _metal_in_hydroxide(hydroxide: ModeASpecies) -> str | ModeARefusal:
+    metals = [
+        (el, n)
+        for el, n in hydroxide.element_counts
+        if el not in {"H", "O"}
+    ]
+    if len(metals) != 1 or metals[0][1] != 1:
+        return ModeARefusal(
+            code="metal_identity_mismatch",
+            reason="A metal hydroxide must contain exactly one metal atom.",
+        )
+    return metals[0][0]
+
+
+def compose_hydroxide_neutralization(
+    hydroxide: ModeASpecies,
+    acid: ModeASpecies,
+    metal_ion: ModeASpecies,
+    conjugate_anion: ModeASpecies,
+) -> ModeAComposition | ModeARefusal:
+    """M(OH)n + n_acid HA → M^{n+} + n_A A^{z-} + n H2O, then balance_two.
+
+    Water is WATER_COUNTS on the product side, not a hydrate field.
+    """
+    if (
+        hydroxide.kind != KIND_METAL_HYDROXIDE
+        or hydroxide.charge != 0
+        or acid.kind != KIND_MOLECULAR_NEUTRAL
+        or acid.charge != 0
+        or metal_ion.kind != KIND_ION
+        or metal_ion.charge <= 0
+        or conjugate_anion.kind != KIND_ION
+        or conjugate_anion.charge >= 0
+    ):
+        return ModeARefusal(
+            code="unsupported_parents",
+            reason=(
+                "Hydroxide neutralization needs an uncharged metal hydroxide, "
+                "an uncharged molecular acid, a metal cation, and an anion."
+            ),
+        )
+    n = _count(hydroxide, "O")
+    if n < 1:
+        return ModeARefusal(
+            code="hydroxide_count",
+            reason="A metal hydroxide needs at least one oxygen as an OH group.",
+        )
+    metal = _metal_in_hydroxide(hydroxide)
+    if isinstance(metal, ModeARefusal):
+        return metal
+    cation_metals = [
+        (el, count)
+        for el, count in metal_ion.element_counts
+        if el not in {"H", "O"}
+    ]
+    if cation_metals != [(metal, 1)] or _count(metal_ion, "O") or _count(metal_ion, "H"):
+        return ModeARefusal(
+            code="metal_identity_mismatch",
+            reason="The spectator cation must be that metal atom alone.",
+        )
+    if metal_ion.charge != n:
+        return ModeARefusal(
+            code="metal_charge_mismatch",
+            reason="The metal cation charge must equal the hydroxide count.",
+        )
+    delta_h = _count(acid, "H") - _count(conjugate_anion, "H")
+    if delta_h <= 0:
+        return ModeARefusal(
+            code="no_removable_hydrogen",
+            reason="The acid must donate hydrogen relative to the conjugate anion.",
+        )
+    if n % delta_h:
+        return ModeARefusal(
+            code="nonintegral_acid_multiplicity",
+            reason="Hydroxide count is not an integer number of acid proton steps.",
+        )
+    n_acid = n // delta_h
+    balanced = balance_two(
+        ChargedSpecies(metal_ion.identity, metal_ion.charge),
+        ChargedSpecies(conjugate_anion.identity, conjugate_anion.charge),
+    )
+    if isinstance(balanced, BalanceRefusal):
+        return ModeARefusal(code=balanced.code, reason=balanced.reason)
+    left = [
+        (dict(hydroxide.element_counts), 1),
+        (dict(acid.element_counts), n_acid),
+    ]
+    right = [
+        (dict(metal_ion.element_counts), balanced.cation_count),
+        (dict(conjugate_anion.element_counts), balanced.anion_count),
+        (dict(WATER_COUNTS), n),
+    ]
+    if not formula_unit_conserved(left, right):
+        return ModeARefusal(
+            code="conservation_failed",
+            reason=(
+                "Element counts of the hydroxide and acid do not match the "
+                "product ions plus neutralization water."
+            ),
+        )
+    return ModeAComposition(
+        cation_count=balanced.cation_count,
+        anion_count=balanced.anion_count,
+        charge_valid=True,
+        water_count=n,
     )
 
 

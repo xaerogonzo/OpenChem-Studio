@@ -24,6 +24,8 @@ from openchem.domain.salt_stoichiometry import (
     TwoIonBalance,
     balance_two,
     choose_ionization,
+    WATER_COUNTS,
+    compose_hydroxide_neutralization,
     compose_mode_a,
     compose_supplied_ions,
     enumerate_mode_c,
@@ -128,6 +130,145 @@ def test_naoh_plus_acetic_is_refused_as_hydroxide_neutralization() -> None:
     )
     assert isinstance(result, ModeARefusal)
     assert result.code == "hydroxide_neutralization"
+
+
+def test_ordinary_mode_a_composition_has_no_neutralization_water() -> None:
+    result = compose_mode_a(
+        _species("EtNH2", 0, KIND_MOLECULAR_NEUTRAL, {"C": 2, "H": 7, "N": 1}),
+        _species("AcOH", 0, KIND_MOLECULAR_NEUTRAL, {"C": 2, "H": 4, "O": 2}),
+        _species("EtNH3+", 1, KIND_ION, {"C": 2, "H": 8, "N": 1}),
+        _species("AcO-", -1, KIND_ION, {"C": 2, "H": 3, "O": 2}),
+    )
+    assert result == ModeAComposition(cation_count=1, anion_count=1, charge_valid=True)
+    assert result.water_count == 0
+
+
+def test_compose_hydroxide_neutralization_naoh_acetic_is_one_to_one() -> None:
+    result = compose_hydroxide_neutralization(
+        _species("NaOH", 0, KIND_METAL_HYDROXIDE, {"H": 1, "Na": 1, "O": 1}),
+        _species("AcOH", 0, KIND_MOLECULAR_NEUTRAL, {"C": 2, "H": 4, "O": 2}),
+        _species("Na+", 1, KIND_ION, {"Na": 1}),
+        _species("AcO-", -1, KIND_ION, {"C": 2, "H": 3, "O": 2}),
+    )
+    assert result == ModeAComposition(
+        cation_count=1, anion_count=1, charge_valid=True, water_count=1
+    )
+
+
+def test_compose_hydroxide_neutralization_calcium_is_one_to_two() -> None:
+    result = compose_hydroxide_neutralization(
+        _species("Ca(OH)2", 0, KIND_METAL_HYDROXIDE, {"Ca": 1, "H": 2, "O": 2}),
+        _species("AcOH", 0, KIND_MOLECULAR_NEUTRAL, {"C": 2, "H": 4, "O": 2}),
+        _species("Ca+2", 2, KIND_ION, {"Ca": 1}),
+        _species("AcO-", -1, KIND_ION, {"C": 2, "H": 3, "O": 2}),
+    )
+    assert result == ModeAComposition(
+        cation_count=1, anion_count=2, charge_valid=True, water_count=2
+    )
+
+
+def test_compose_hydroxide_neutralization_aluminium_is_one_to_three() -> None:
+    result = compose_hydroxide_neutralization(
+        _species("Al(OH)3", 0, KIND_METAL_HYDROXIDE, {"Al": 1, "H": 3, "O": 3}),
+        _species("AcOH", 0, KIND_MOLECULAR_NEUTRAL, {"C": 2, "H": 4, "O": 2}),
+        _species("Al+3", 3, KIND_ION, {"Al": 1}),
+        _species("AcO-", -1, KIND_ION, {"C": 2, "H": 3, "O": 2}),
+    )
+    assert result == ModeAComposition(
+        cation_count=1, anion_count=3, charge_valid=True, water_count=3
+    )
+
+
+def test_water_counts_constant_is_h2o() -> None:
+    assert WATER_COUNTS == (("H", 2), ("O", 1))
+
+
+def test_hydroxide_without_oxygen_is_refused() -> None:
+    result = compose_hydroxide_neutralization(
+        _species("Na", 0, KIND_METAL_HYDROXIDE, {"Na": 1}),
+        _species("AcOH", 0, KIND_MOLECULAR_NEUTRAL, {"C": 2, "H": 4, "O": 2}),
+        _species("Na+", 1, KIND_ION, {"Na": 1}),
+        _species("AcO-", -1, KIND_ION, {"C": 2, "H": 3, "O": 2}),
+    )
+    assert isinstance(result, ModeARefusal)
+    assert result.code == "hydroxide_count"
+
+
+def test_wrong_metal_ion_charge_is_refused() -> None:
+    result = compose_hydroxide_neutralization(
+        _species("Ca(OH)2", 0, KIND_METAL_HYDROXIDE, {"Ca": 1, "H": 2, "O": 2}),
+        _species("AcOH", 0, KIND_MOLECULAR_NEUTRAL, {"C": 2, "H": 4, "O": 2}),
+        _species("Ca+", 1, KIND_ION, {"Ca": 1}),
+        _species("AcO-", -1, KIND_ION, {"C": 2, "H": 3, "O": 2}),
+    )
+    assert isinstance(result, ModeARefusal)
+    assert result.code == "metal_charge_mismatch"
+
+
+def test_wrong_metal_identity_is_refused() -> None:
+    result = compose_hydroxide_neutralization(
+        _species("NaOH", 0, KIND_METAL_HYDROXIDE, {"H": 1, "Na": 1, "O": 1}),
+        _species("AcOH", 0, KIND_MOLECULAR_NEUTRAL, {"C": 2, "H": 4, "O": 2}),
+        _species("K+", 1, KIND_ION, {"K": 1}),
+        _species("AcO-", -1, KIND_ION, {"C": 2, "H": 3, "O": 2}),
+    )
+    assert isinstance(result, ModeARefusal)
+    assert result.code == "metal_identity_mismatch"
+
+
+def test_acid_with_no_removable_hydrogen_is_refused() -> None:
+    result = compose_hydroxide_neutralization(
+        _species("NaOH", 0, KIND_METAL_HYDROXIDE, {"H": 1, "Na": 1, "O": 1}),
+        _species("CO2", 0, KIND_MOLECULAR_NEUTRAL, {"C": 1, "O": 2}),
+        _species("Na+", 1, KIND_ION, {"Na": 1}),
+        _species("AcO-", -1, KIND_ION, {"C": 2, "H": 3, "O": 2}),
+    )
+    assert isinstance(result, ModeARefusal)
+    assert result.code == "no_removable_hydrogen"
+
+
+def test_nonintegral_acid_multiplicity_is_refused() -> None:
+    result = compose_hydroxide_neutralization(
+        _species("Al(OH)3", 0, KIND_METAL_HYDROXIDE, {"Al": 1, "H": 3, "O": 3}),
+        _species("H2A", 0, KIND_MOLECULAR_NEUTRAL, {"H": 2, "X": 1}),
+        _species("Al+3", 3, KIND_ION, {"Al": 1}),
+        _species("A-2", -2, KIND_ION, {"X": 1}),
+    )
+    assert isinstance(result, ModeARefusal)
+    assert result.code == "nonintegral_acid_multiplicity"
+
+
+def test_wrong_anion_counts_fail_conservation() -> None:
+    result = compose_hydroxide_neutralization(
+        _species("NaOH", 0, KIND_METAL_HYDROXIDE, {"H": 1, "Na": 1, "O": 1}),
+        _species("AcOH", 0, KIND_MOLECULAR_NEUTRAL, {"C": 2, "H": 4, "O": 2}),
+        _species("Na+", 1, KIND_ION, {"Na": 1}),
+        _species("wrong", -1, KIND_ION, {"C": 1, "H": 3, "O": 2}),
+    )
+    assert isinstance(result, ModeARefusal)
+    assert result.code == "conservation_failed"
+
+
+def test_wrong_hydroxide_kind_is_refused() -> None:
+    result = compose_hydroxide_neutralization(
+        _species("NaOH", 0, KIND_MOLECULAR_NEUTRAL, {"H": 1, "Na": 1, "O": 1}),
+        _species("AcOH", 0, KIND_MOLECULAR_NEUTRAL, {"C": 2, "H": 4, "O": 2}),
+        _species("Na+", 1, KIND_ION, {"Na": 1}),
+        _species("AcO-", -1, KIND_ION, {"C": 2, "H": 3, "O": 2}),
+    )
+    assert isinstance(result, ModeARefusal)
+    assert result.code == "unsupported_parents"
+
+
+def test_charged_acid_is_refused() -> None:
+    result = compose_hydroxide_neutralization(
+        _species("NaOH", 0, KIND_METAL_HYDROXIDE, {"H": 1, "Na": 1, "O": 1}),
+        _species("AcO-", -1, KIND_ION, {"C": 2, "H": 3, "O": 2}),
+        _species("Na+", 1, KIND_ION, {"Na": 1}),
+        _species("AcO-", -1, KIND_ION, {"C": 2, "H": 3, "O": 2}),
+    )
+    assert isinstance(result, ModeARefusal)
+    assert result.code == "unsupported_parents"
 
 
 def test_ethylamine_and_acetic_acid_is_one_to_one() -> None:
