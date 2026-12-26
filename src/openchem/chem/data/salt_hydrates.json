@@ -1,0 +1,19 @@
+{
+  "_source_key": "salt_hydrate_catalog",
+  "hydrates": [
+    {
+      "cation_identity": "[Cu+2]",
+      "anion_identity": "O=S(=O)([O-])[O-]",
+      "listed_n": 5,
+      "name": "Copper sulfate pentahydrate",
+      "source_key": "salt_hydrate_catalog"
+    },
+    {
+      "cation_identity": "[Ca+2]",
+      "anion_identity": "O=S(=O)([O-])[O-]",
+      "listed_n": 2,
+      "name": "Calcium sulfate dihydrate (gypsum)",
+      "source_key": "salt_hydrate_catalog"
+    }
+  ]
+}

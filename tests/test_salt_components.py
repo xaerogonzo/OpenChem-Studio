@@ -124,6 +124,7 @@ def test_a_neutral_extra_beside_nacl_is_unclassified() -> None:
     result = analyze_drawing(mol)
     assert result.code == "charge_neutral"
     assert len(result.extras) == 1
+    assert result.drawn_water_count == 0
     assert "coformer" not in result.reason.lower()
 
 
@@ -145,3 +146,62 @@ def test_drawn_counts_survive_when_the_ratio_reduces() -> None:
     assert calcium.drawn_count == 2
     assert chloride.drawn_count == 4
     assert result.theoretical == TwoIonBalance(cation_count=1, anion_count=2)
+
+
+def test_one_drawn_water_beside_nacl() -> None:
+    result = analyze_drawing(_mol("[Na+].[Cl-].O"))
+    assert result.drawn_water_count == 1
+    assert result.charge_valid is True
+    assert result.theoretical == TwoIonBalance(cation_count=1, anion_count=1)
+
+
+def test_two_drawn_waters_share_one_identity() -> None:
+    result = analyze_drawing(_mol("[Na+].[Cl-].O.O"))
+    assert result.drawn_water_count == 2
+    waters = [e for e in result.extras if e.identity == "O"]
+    assert len(waters) == 1
+    assert waters[0].drawn_count == 2
+
+
+def test_five_drawn_waters() -> None:
+    result = analyze_drawing(_mol("[Na+].[Cl-].O.O.O.O.O"))
+    assert result.drawn_water_count == 5
+
+
+def test_implicit_and_explicit_water_are_the_same_identity() -> None:
+    implicit = fragment_key(_mol("O"))
+    explicit = fragment_key(_mol("[H]O[H]"))
+    oh2 = fragment_key(_mol("[OH2]"))
+    assert implicit == explicit == oh2 == "O"
+    result = analyze_drawing(_mol("[Na+].[Cl-].O.[H]O[H]"))
+    assert result.drawn_water_count == 2
+
+
+def test_hydroxide_and_oxonium_are_not_drawn_water() -> None:
+    assert analyze_drawing(_mol("[Na+].[OH-]")).drawn_water_count == 0
+    assert analyze_drawing(_mol("[OH3+].[Cl-]")).drawn_water_count == 0
+
+
+def test_hydrogen_peroxide_is_not_drawn_water() -> None:
+    result = analyze_drawing(_mol("[Na+].[Cl-].OO"))
+    assert result.drawn_water_count == 0
+    assert len(result.extras) == 1
+
+
+def test_heavy_water_is_not_ordinary_drawn_water() -> None:
+    result = analyze_drawing(_mol("[Na+].[Cl-].[2H]O[2H]"))
+    assert result.drawn_water_count == 0
+    assert result.extras
+
+
+def test_water_beside_unbalanced_pair_is_still_counted() -> None:
+    result = analyze_drawing(_mol("[Ca+2].[Cl-].O"))
+    assert result.code == "unbalanced"
+    assert result.drawn_water_count == 1
+
+
+def test_water_and_ethanol_beside_nacl() -> None:
+    result = analyze_drawing(_mol("[Na+].[Cl-].O.CCO"))
+    assert result.drawn_water_count == 1
+    assert any(e.identity == "O" for e in result.extras)
+    assert any(e.identity != "O" for e in result.extras)

@@ -56,6 +56,10 @@ class SaltComponent:
     formula: str
 
 
+#: Canonical fragment_key of ordinary H2O (implicit O, explicit [H]O[H], [OH2]).
+ORDINARY_WATER_KEY = "O"
+
+
 @dataclass(frozen=True)
 class ModeBResult:
     code: str
@@ -65,6 +69,15 @@ class ModeBResult:
     drawn_total_charge: int
     charge_valid: bool
     theoretical: TwoIonBalance | None
+    drawn_water_count: int = 0
+
+
+def is_ordinary_water(component: SaltComponent) -> bool:
+    return component.charge == 0 and component.identity == ORDINARY_WATER_KEY
+
+
+def drawn_water_from_extras(extras: tuple[SaltComponent, ...]) -> int:
+    return sum(c.drawn_count for c in extras if is_ordinary_water(c))
 
 
 def fragment_formal_charge(mol: Chem.Mol) -> int:
@@ -120,6 +133,7 @@ def analyze_drawing(mol: Chem.Mol) -> ModeBResult:
             drawn_total_charge=0,
             charge_valid=False,
             theoretical=None,
+            drawn_water_count=0,
         )
     frags = Chem.GetMolFrags(mol, asMols=True, sanitizeFrags=False)
     extras_acc: dict[str, SaltComponent] = {}
@@ -135,6 +149,7 @@ def analyze_drawing(mol: Chem.Mol) -> ModeBResult:
                 drawn_total_charge=0,
                 charge_valid=False,
                 theoretical=None,
+                drawn_water_count=0,
             )
         charge = fragment_formal_charge(frag)
         formula = _formula(frag)
@@ -154,7 +169,14 @@ def analyze_drawing(mol: Chem.Mol) -> ModeBResult:
 
     def _result(code: str, reason: str, theoretical: TwoIonBalance | None) -> ModeBResult:
         return ModeBResult(
-            code, reason, ions, extras, drawn_total, charge_valid, theoretical
+            code,
+            reason,
+            ions,
+            extras,
+            drawn_total,
+            charge_valid,
+            theoretical,
+            drawn_water_from_extras(extras),
         )
 
     if len(cations) >= 2 and len(anions) >= 2:

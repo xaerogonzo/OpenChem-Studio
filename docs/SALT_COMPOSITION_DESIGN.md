@@ -1,9 +1,8 @@
 # Salt composition engine: design
 
-**Status: slices 1–5 plus Mode A workflow 3 (metal-hydroxide neutralization)
-are in the library and on Tools > Salt Composition (`balance_two`, Mode B,
-Mode A including `compose_hydroxide_neutralization`, ionization and catalog,
-Mode C enumerate, the window). Charge-valid is never an isolable salt.**
+**Status: slices 1–5 plus Mode A workflow 3 and drawn-water / listed-hydrate
+evidence are in the library and on Tools > Salt Composition. Charge-valid is
+never an isolable salt.**
 This note is the scientific and module-boundary contract. It is not an
 implementation plan: file names below are the intended homes when code exists,
 not a commitment to write them in this change. No calculator is registered. The
@@ -113,8 +112,10 @@ below.
 | More than two distinct ionic species (two cations + one anion; one cation + two anions; or any larger set) | **Unsupported multicomponent.** Distinct refusal from ambiguous pairing. Do not call `balance_two`. Do not infer a pairing |
 | Several distinct cations **and** several distinct anions | Ambiguous pairing: refuse rather than infer (keep `substance.py`'s refusal). Do not invent NaCl+KBr versus NaBr+KCl |
 | Multiple copies of the **same** ionic species | One component identity; preserve the drawn count (`2 × Cl−` is one species, count 2) |
-| Ionic pair plus disconnected **neutral** fragment | Ions follow the two-species rules above. Neutrals are **unclassified extras**, not automatically a coformer, hydrate, or solvate |
-| First-class hydrate / solvate formula unit | **Deferred.** v1 does not emit `· 5 H2O` as a claimed crystal formula |
+| Ionic pair plus disconnected **neutral** fragment | Ions follow the two-species rules above. Non-water neutrals are **unclassified extras**, not a coformer or solvate. Ordinary molecular water is counted separately as **drawn water** (below), not labelled a crystal hydrate |
+| Drawn water beside a salt | Disconnected ordinary H2O (`fragment_key` `O`; charge 0) is `drawn_water_count` = sum of those `drawn_count`s. Not `[OH-]`, `[OH2+]`, H2O2, organics, or heavy water (`[2H]O[2H]` stays a distinct extra and is not ordinary H2O). Preview names the count; it is not `· n H2O` as a crystal formula |
+| Listed hydrate (catalog) | Small cited rows of known `listed_n` for one cation identity and one anion identity. Evidence only: never invents water, never feeds `balance_two`, never rewrites ion counts. A match is not a phase |
+| First-class crystal hydrate / non-water solvate | **Still out.** v1 does not emit a claimed crystal formula unit or treat ethanol as a solvate |
 | Mixture of only neutrals | Not a salt (existing `MIXTURE` path) |
 | One connected zwitterion | One molecule, not a cation/anion pair |
 
@@ -255,12 +256,25 @@ base. Workflow 3 is `compose_hydroxide_neutralization`.
    Analyze, Ions, and Enumerate do not run this path.
 
 **B. Analyze.** Already-charged disconnected fragments. Graph identity.
-`drawn_total_charge` on the drawn counts. Neutral fragments are unclassified
-extras. Zwitterion is one molecule. `balance_two` only when extras are set
-aside and **exactly one** distinct cation species and **exactly one**
-distinct anion species remain. More than two distinct ionic species:
-unsupported or ambiguous, as in the table above. No silent correction of
-drawn counts.
+`drawn_total_charge` on the drawn counts. Neutral fragments stay in
+`extras`. Ordinary molecular water among them is **drawn water**
+(`ModeBResult.drawn_water_count`), a third water concept beside
+neutralization water (`ModeAComposition.water_count`) and catalog
+`listed_n`. Those three are never added together. Zwitterion is one
+molecule. `balance_two` only when extras are set aside and **exactly one**
+distinct cation species and **exactly one** distinct anion species remain
+(drawn water does not enter `balance_two`). More than two distinct ionic
+species: unsupported or ambiguous, as in the table above. No silent
+correction of drawn counts.
+
+Hydrate catalog lookup (Analyze) only for that binary ion pair, including
+an unbalanced pair. Verdicts, independent of `charge_valid`: `missing`
+(no row — even if drawn water is present; the shipped catalog does not
+know the pair, not that the hydrate is impossible); `listed_not_drawn`
+(rows exist, drawn water is 0); `drawn_matches_listed`; `drawn_not_listed`.
+Ions mode looks up listed n only and never emits `listed_not_drawn`.
+Neutrals and Enumerate do not consult the catalog. Neutralization water
+never becomes drawn water.
 
 **C. Enumerate (v1).** Cartesian product of **candidate ionization states of
 one selected two-component pair**. Deduplicate identical species+compositions.
@@ -486,8 +500,8 @@ auto-protonated; **NaOH + HA** is not two-neutral proton transfer
 product; unique −1 does not invent sulfate from sulfuric acid.
 
 **Classification.** Balanced binary; net-charge-nonzero drawing not reported
-as the theoretical salt; **unclassified** neutral extra (not labelled
-coformer/hydrate unless evidence says so); zwitterion vs disconnected ions;
+as the theoretical salt; **unclassified** non-water extra (not labelled
+coformer/solvate); drawn ordinary water counted separately; zwitterion vs disconnected ions;
 two cations + one anion unsupported; one cation + two anions unsupported;
 several distinct cations and anions ambiguous; repeated identical components
 (drawn vs reduced); ethanol + benzene not a salt.
@@ -496,17 +510,17 @@ several distinct cations and anions ambiguous; repeated identical components
 conservation on proton transfer; combined formula vs independent element
 arithmetic; mass vs independent RDKit component-mass sum; original identities
 and drawn counts preserved beside the theoretical ratio; extras not mixed
-into hydrate fields. Workflow 3 conservation includes neutralization water
-and does not write a hydrate field. Mode C: identical inputs → identical order and the same
+into a crystal hydrate field. Drawn water is a count as drawn. Workflow 3
+conservation includes neutralization water and does not write a hydrate
+field. Mode C: identical inputs → identical order and the same
 generated / returned / omitted counts.
 
 Handbook checks: **one printed formula unit at a time**, not a bulk table.
 
 ## Intended modules (when code exists)
 
-These paths are not in the tree yet. They are named here so an
-implementation plan does not have to invent them; this document's
-citations stay on files that already exist.
+Named implementation modules. This document's citations stay on files
+that already exist.
 
 - domain salt_stoichiometry — `balance_two`, `compose_mode_a`,
   `compose_hydroxide_neutralization`; no RDKit; no lattice-energy import.
@@ -515,6 +529,9 @@ citations stay on files that already exist.
 - chem salt_ionization — fully specified user states; optional ladder
   adapter; proton-source accounting when a counter-species is already ionic.
 - chem data ionic_species (JSON) — general ions, cited.
+- chem data salt_hydrates (JSON) — listed `n` for a binary ion pair, cited (`src/openchem/chem/data/salt_hydrates.json`).
+- chem salt_hydrates — loader; identities must equal `fragment_key`.
+- domain salt_hydrate_evidence — lookup vs drawn-water verdict; no RDKit.
 - chem salt_assembly — element counts; multiplicity-weighted formula-unit
   conservation; evidence record.
 
@@ -532,7 +549,8 @@ UI: Tools > Salt Composition, companion to the pKa view, never presented as a cr
   itself (documented for sodium acetate). The engine must not interpret
   composition as coordinates.
 - Crystal lattice reconstruction.
-- Hydrates and solvates as first-class composition features.
+- Crystal hydrate formula units and non-water solvates (ethanol as solvate).
+  Drawn ordinary water may be counted; listed n is evidence only.
 - Pharmaceutical safety or acceptability.
 - `balance_many()` / general multicomponent integer balancing.
 - Automatic full deprotonation of polyprotic acids in workflow 3 (unique
@@ -554,3 +572,4 @@ covalent bond, carries no length, and must never grow a fake edge.
 6. UI.
 7. Mode A workflow 3 (metal-hydroxide neutralization), library plus
    Neutrals-mode dispatch.
+8. Drawn water count and listed-hydrate evidence (Analyze / Ions lookup).

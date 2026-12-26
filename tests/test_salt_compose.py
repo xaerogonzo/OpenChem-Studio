@@ -110,3 +110,91 @@ def test_enumerate_pyridinium_acetate() -> None:
     assert preview.charge_valid is True
     assert "1 : 1" in preview.headline
     assert "omitted 0" in preview.body
+    assert "Drawn water" not in preview.body
+    assert "Listed hydrates" not in preview.body
+    assert "Hydrate evidence" not in preview.body
+
+
+def test_analyze_copper_sulfate_pentahydrate_matches_listed() -> None:
+    preview = compose(
+        MODE_ANALYZE,
+        _mol("[Cu+2].O=S(=O)([O-])[O-].O.O.O.O.O"),
+        None,
+    )
+    assert "Drawn water: 5 (count as drawn, not a crystal formula)." in preview.body
+    assert "Listed hydrates:" in preview.body
+    assert "Copper sulfate pentahydrate" in preview.body
+    assert "Hydrate evidence: drawn_matches_listed" in preview.body
+    assert "unclassified extra" not in preview.body
+    assert "· 5 H2O" not in preview.body
+    assert "· n H2O" not in preview.body
+
+
+def test_analyze_listed_not_drawn() -> None:
+    preview = compose(MODE_ANALYZE, _mol("[Cu+2].O=S(=O)([O-])[O-]"), None)
+    assert "Drawn water" not in preview.body
+    assert "Listed hydrates:" in preview.body
+    assert "Hydrate evidence: listed_not_drawn" in preview.body
+
+
+def test_analyze_drawn_not_listed() -> None:
+    preview = compose(
+        MODE_ANALYZE,
+        _mol("[Cu+2].O=S(=O)([O-])[O-].O.O.O"),
+        None,
+    )
+    assert "Drawn water: 3 (count as drawn, not a crystal formula)." in preview.body
+    assert "Hydrate evidence: drawn_not_listed" in preview.body
+
+
+def test_analyze_missing_catalog_row_even_with_water() -> None:
+    preview = compose(MODE_ANALYZE, _mol("[Na+].[Cl-].O"), None)
+    assert "Drawn water: 1 (count as drawn, not a crystal formula)." in preview.body
+    assert "Hydrate evidence: missing" in preview.body
+    assert "not in the shipped catalog" in preview.body
+    assert "unknown" not in preview.body.lower()
+    assert "impossible" not in preview.body.lower()
+
+
+def test_analyze_two_ion_pairs_has_no_catalog_evidence() -> None:
+    preview = compose(
+        MODE_ANALYZE,
+        _mol("[Na+].[K+].[Cl-].[Br-].O"),
+        None,
+    )
+    assert "Drawn water: 1 (count as drawn, not a crystal formula)." in preview.body
+    assert "Listed hydrates" not in preview.body
+    assert "Hydrate evidence" not in preview.body
+
+
+def test_analyze_water_and_ethanol_counts_water_and_keeps_extra() -> None:
+    preview = compose(
+        MODE_ANALYZE,
+        _mol("[Na+].[Cl-].O.CCO"),
+        None,
+    )
+    assert "Drawn water: 1 (count as drawn, not a crystal formula)." in preview.body
+    assert "1 unclassified extra occurrence(s) set aside" in preview.body
+    assert "hydrate field" in preview.body
+    assert "Hydrate evidence: missing" in preview.body
+
+
+def test_ions_lists_catalog_without_drawn_water_or_listed_not_drawn() -> None:
+    copper = compose(MODE_IONS, _mol("[Cu+2]"), _mol("O=S(=O)([O-])[O-]"))
+    gypsum = compose(MODE_IONS, _mol("[Ca+2]"), _mol("O=S(=O)([O-])[O-]"))
+    for preview in (copper, gypsum):
+        assert "Listed hydrates:" in preview.body
+        assert "catalog reference; no combined hydrate drawing supplied" in preview.body
+        assert "Drawn water" not in preview.body
+        assert "listed_not_drawn" not in preview.body
+        assert "Hydrate evidence" not in preview.body
+    assert "Copper sulfate pentahydrate" in copper.body
+    assert "gypsum" in gypsum.body.lower()
+
+
+def test_neutrals_keep_neutralization_water_only() -> None:
+    preview = compose(MODE_NEUTRALS, _mol("[Na]O"), _mol("CC(=O)O"))
+    assert "Neutralization water: 1 (product, not a hydrate field)." in preview.body
+    assert "Drawn water" not in preview.body
+    assert "Listed hydrates" not in preview.body
+    assert "Hydrate evidence" not in preview.body

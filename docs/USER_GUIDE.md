@@ -2378,7 +2378,7 @@ the expensive case, and it is usually the one you want.
 
 **A charge-balanced composition is not an isolable salt, a crystal, or a 3D ion pair.** The window says that on every result.
 
-**Analyze drawing** reads disconnected ions as they are drawn and never rewrites their counts. A theoretical ratio is shown only as a diagnostic. Uncharged fragments are set aside and are not labelled hydrate.
+**Analyze drawing** reads disconnected ions as they are drawn and never rewrites their counts. A theoretical ratio is shown only as a diagnostic. Disconnected ordinary water is counted as drawn water, not as a crystal hydrate formula. Other uncharged fragments stay unclassified extras. For a binary ion pair the window may list cited hydrate water counts from the shipped catalog and say whether the drawn count matches; a missing catalog row means the pair is not in that list, not that a hydrate is impossible.
 
 **Two neutrals** has two workflows. Ordinary molecular acid/base is `B + HA → BH+ + A−` when each side has a unique N/O/P/S ionization, then those ions are balanced. One recognized metal hydroxide plus one molecular acid is neutralization: spectator metal cation, unique −1 conjugate of the acid, and water counted separately as a product (not a hydrate field). Either field can hold the hydroxide. Two hydroxides, or a hydroxide plus an already-drawn ion, are refused. The unique −1 acid state is not full deprotonation of a polyprotic acid.
 

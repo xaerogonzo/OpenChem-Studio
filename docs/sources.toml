@@ -9874,6 +9874,28 @@ acceptability. Hydrogen sulfate and sulfate are different rows.
 """
 
 
+[[source]]
+key = "salt_hydrate_catalog"
+kind = "dataset"
+citation = "OpenChem Studio v1 salt hydrate catalog: listed water counts for two binary ion pairs (copper sulfate pentahydrate n=5, calcium sulfate dihydrate n=2), keyed by fragment identity, not a crystal-phase list."
+identifier_type = "bibliographic"
+identifier = "OpenChem Studio v1 salt hydrate catalog"
+status = "shipped"
+verification = "citation"
+verified_date = 2026-12-26
+used_by = ["src/openchem/chem/data/salt_hydrates.json"]
+note = """
+LISTED n ONLY. Each row is a cited hydrate water count for one cation
+identity and one anion identity. The catalog never invents water, never
+feeds charge balance, and a match is not a crystal formula unit.
+"""
+reason = """
+LISTED n ONLY. Each row is a cited hydrate water count for one cation
+identity and one anion identity. The catalog never invents water, never
+feeds charge balance, and a match is not a crystal formula unit.
+"""
+
+
 # =============================================================================
 # Hypervalent molecular geometries (chem/vsepr_geometry.py)
 # =============================================================================
