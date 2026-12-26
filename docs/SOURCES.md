@@ -1,5 +1,5 @@
 <!-- GENERATED FROM docs/sources.toml -- do not edit -->
-<!-- SOURCE SHA256: d65802331b2a4cebab1949c97676b9ad910fa3ed35ddfb3834da62cfdee14f1b -->
+<!-- SOURCE SHA256: 26d15d48acd7c957ad84f4bd289b3e0b0f4e6bcb33e37f0700be2118cc82dc8a -->
 
 # Sources
 
@@ -417,6 +417,7 @@ Title and DOI first; the `key` is what prose and code cite (`[source:key]`) and 
 | MetFrag relaunched: incorporating strategies beyond in silico fragmentation | [10.1186/s13321-016-0115-9](https://doi.org/10.1186/s13321-016-0115-9) | [`ruttkies2016`](#ruttkies2016) | literature | reference only | citation |
 | Computing Fukui functions without differentiating with respect to electron number. II. Calculation of condensed molecular Fukui functions | [10.1063/1.2736698](https://doi.org/10.1063/1.2736698) | [`sablon2007`](#sablon2007) | literature | shipped | citation + claim |
 | AiZynthFinder 4.0: developments based on learnings from 3 years of industrial application | [10.1186/s13321-024-00860-x](https://doi.org/10.1186/s13321-024-00860-x) | [`saigiridharan2024aizynthfinder4`](#saigiridharan2024aizynthfinder4) | literature | reference only | citation |
+| OpenChem Studio v1 salt hydrate catalog: listed water counts for two binary ion pairs (copper sulfate… |  | [`salt_hydrate_catalog`](#salt_hydrate_catalog) | dataset | shipped | citation |
 | OpenChem Studio v1 salt ion catalog: named common ions as canonical SMILES for composition, not a… |  | [`salt_ion_catalog`](#salt_ion_catalog) | dataset | shipped | citation |
 | Deconstructing the catalytic, vicinal difluorination of alkenes: HF-free synthesis and structural study of p-TolIF2 | [10.1021/acs.joc.7b01671](https://doi.org/10.1021/acs.joc.7b01671) | [`sarie2017`](#sarie2017) | literature | shipped | citation + claim |
 | Reversal in the Sequence of Two Highest Occupied Molecular Orbitals in the Series Thiophen, Selenophen, and Tellurophen | [10.1039/c39730000541](https://doi.org/10.1039/c39730000541) | [`schafer1973`](#schafer1973) | literature | shipped | citation + claim |
@@ -10505,6 +10506,24 @@ the one rule every calculator's `CalculatorScope` follows.
 STRUCTURES ONLY. Each row is a named ion's graph and its parent, so Mode A
 workflow 2 and the catalog agree on identity. No pKa numbers. Not safety or
 acceptability. Hydrogen sulfate and sulfate are different rows.
+
+### salt_hydrate_catalog — OpenChem Studio v1 salt hydrate catalog: listed water counts for two binary ion pairs (copper sulfate…
+
+<a id="salt_hydrate_catalog"></a>
+
+> OpenChem Studio v1 salt hydrate catalog: listed water counts for two binary ion pairs (copper sulfate pentahydrate n=5, calcium sulfate dihydrate n=2), keyed by fragment identity, not a crystal-phase list.
+
+| | |
+| --- | --- |
+| Identifier | OpenChem Studio v1 salt hydrate catalog |
+| Status | shipped |
+| Verification | citation |
+| Verified | 2026-12-26 |
+| Used by | `src/openchem/chem/data/salt_hydrates.json` |
+
+LISTED n ONLY. Each row is a cited hydrate water count for one cation
+identity and one anion identity. The catalog never invents water, never
+feeds charge balance, and a match is not a crystal formula unit.
 
 ### nist_cccbdb_geometries — NIST Computational Chemistry Comparison and Benchmark Database (CCCBDB), NIST Standard Reference Database…
 

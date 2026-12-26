@@ -5428,6 +5428,8 @@
   "tests/test_salt_compose.py": 0,
   "tests/test_salt_composition_dialog.py": 1,
   "tests/test_salt_evidence.py": 7,
+  "tests/test_salt_hydrate_evidence.py": 6,
+  "tests/test_salt_hydrates.py": 0,
   "tests/test_salt_ionization.py": 3,
   "tests/test_salt_mode_a.py": 1,
   "tests/test_salt_mode_c.py": 6,

@@ -11,9 +11,13 @@ from rdkit import Chem
 from openchem.chem.salt_components import (
     IdentityRefusal,
     ModeBResult,
+    SaltComponent,
     analyze_drawing,
     fragment_formal_charge,
+    fragment_key,
+    is_ordinary_water,
 )
+from openchem.chem.salt_hydrates import load_salt_hydrates
 from openchem.chem.salt_ionization import select_by_net_charge, structures_at_net_charge
 from openchem.chem.salt_mode_a import (
     MetalHydroxideParse,
@@ -25,6 +29,14 @@ from openchem.chem.salt_mode_a import (
 )
 from openchem.chem.salt_mode_c import enumerate_pair
 from openchem.domain.salt_evidence import assess_pka_compatible
+from openchem.domain.salt_hydrate_evidence import (
+    VERDICT_DRAWN_MATCHES_LISTED,
+    VERDICT_DRAWN_NOT_LISTED,
+    VERDICT_LISTED_NOT_DRAWN,
+    VERDICT_MISSING,
+    assess_drawn_hydrate,
+    lookup_listed_hydrates,
+)
 from openchem.domain.salt_preview import (
     MODE_ANALYZE,
     MODE_ENUMERATE,
@@ -39,6 +51,72 @@ from openchem.domain.salt_stoichiometry import (
     ModeAComposition,
     ModeARefusal,
 )
+
+
+def _binary_pair(ions: tuple[SaltComponent, ...]) -> tuple[str, str] | None:
+    cations = {c.identity for c in ions if c.charge > 0}
+    anions = {c.identity for c in ions if c.charge < 0}
+    if len(cations) == 1 and len(anions) == 1:
+        return next(iter(cations)), next(iter(anions))
+    return None
+
+
+def _listed_hydrates_sentence(listed, *, ions_mode: bool) -> str:
+    numbers = ", ".join(str(n) for n in sorted({row.listed_n for row in listed}))
+    names = ", ".join(dict.fromkeys(row.name for row in listed))
+    line = f"Listed hydrates: n = {numbers} ({names})"
+    if ions_mode:
+        return line + " (catalog reference; no combined hydrate drawing supplied)."
+    return line + "."
+
+
+def _hydrate_reason(verdict: str) -> str:
+    if verdict == VERDICT_MISSING:
+        return "this pair is not in the shipped catalog"
+    if verdict == VERDICT_LISTED_NOT_DRAWN:
+        return "listed n is catalog evidence; no ordinary water is drawn"
+    if verdict == VERDICT_DRAWN_MATCHES_LISTED:
+        return "drawn water count matches a listed n; not a crystal formula"
+    if verdict == VERDICT_DRAWN_NOT_LISTED:
+        return "drawn water count is not among the listed n values"
+    return verdict
+
+
+def _analyze_hydrate_lines(result: ModeBResult) -> list[str]:
+    lines: list[str] = []
+    if result.drawn_water_count:
+        lines.append(
+            f"Drawn water: {result.drawn_water_count} "
+            "(count as drawn, not a crystal formula)."
+        )
+    extras = sum(c.drawn_count for c in result.extras if not is_ordinary_water(c))
+    if extras:
+        lines.append(
+            f"{extras} unclassified extra occurrence(s) set aside; "
+            "they are not a hydrate field."
+        )
+    pair = _binary_pair(result.ions)
+    if pair is None:
+        return lines
+    listed = lookup_listed_hydrates(pair[0], pair[1], load_salt_hydrates())
+    assessment = assess_drawn_hydrate(result.drawn_water_count, listed)
+    if listed:
+        lines.append(_listed_hydrates_sentence(listed, ions_mode=False))
+    lines.append(
+        f"Hydrate evidence: {assessment.verdict} — {_hydrate_reason(assessment.verdict)}."
+    )
+    return lines
+
+
+def _ions_hydrate_lines(cation: Chem.Mol, anion: Chem.Mol) -> list[str]:
+    cat_key = fragment_key(cation)
+    an_key = fragment_key(anion)
+    if isinstance(cat_key, IdentityRefusal) or isinstance(an_key, IdentityRefusal):
+        return []
+    listed = lookup_listed_hydrates(cat_key, an_key, load_salt_hydrates())
+    if not listed:
+        return []
+    return [_listed_hydrates_sentence(listed, ions_mode=True)]
 
 
 def _pka_line(*, already_charged: bool) -> str:
@@ -100,10 +178,7 @@ def _from_mode_b(result: ModeBResult) -> SaltPreview:
             "theoretical ratio (not a correction of the drawing): "
             f"{result.theoretical.cation_count} : {result.theoretical.anion_count}"
         )
-    if result.extras:
-        lines.append(
-            f"{len(result.extras)} uncharged fragment(s) set aside; they are not a hydrate field."
-        )
+    lines.extend(_analyze_hydrate_lines(result))
     lines.append(_pka_line(already_charged=True))
     return make_preview(
         MODE_ANALYZE,
@@ -210,11 +285,18 @@ def compose(mode: str, first: Chem.Mol | None, second: Chem.Mol | None) -> SaltP
             already_charged=False,
         )
     if mode == MODE_IONS:
-        return _from_mode_a(
-            mode,
-            compose_from_ion_mols(first, second),
-            already_charged=True,
-        )
+        result = compose_from_ion_mols(first, second)
+        preview = _from_mode_a(mode, result, already_charged=True)
+        extra = _ions_hydrate_lines(first, second)
+        if extra and isinstance(result, ModeAComposition):
+            return make_preview(
+                preview.mode,
+                preview.headline,
+                tuple(preview.body.split("\n")[1:] + extra),
+                charge_valid=preview.charge_valid,
+                notes=preview.notes,
+            )
+        return preview
     if mode == MODE_ENUMERATE:
         cations = _states(first, True)
         anions = _states(second, False)
