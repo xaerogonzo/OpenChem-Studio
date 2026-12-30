@@ -107,6 +107,13 @@ def iter_dialog_fixtures() -> Iterator[DialogFixture]:
         # guard covers every one of its controls for free.
         return FormulationDialog()
 
+    def reaction_table(_context: DialogContext):
+        from openchem.domain.reaction_math import evaluate
+        from openchem.ui.dialogs.reaction_dialog import ReactionDialog
+
+        # No chemistry: an empty table needs none, and this list has no engine.
+        return ReactionDialog(calculate=lambda reaction: evaluate(reaction, [None] * len(reaction.rows)))
+
     def goal_wizard(context: DialogContext):
         from openchem.domain.calculator_goals import SCOPE_THIS
         from openchem.ui.dialogs.goal_wizard_dialog import GoalWizardDialog
@@ -449,6 +456,7 @@ def iter_dialog_fixtures() -> Iterator[DialogFixture]:
     yield DialogFixture("AboutDialog", about)
     yield DialogFixture("ConformerOptionsDialog", conformer_options)
     yield DialogFixture("FormulationDialog", formulation)
+    yield DialogFixture("ReactionDialog", reaction_table)
 
     yield DialogFixture("ParticleDialog", particle)
     yield DialogFixture("HelpDialog", help_window)

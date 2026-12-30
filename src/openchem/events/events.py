@@ -156,6 +156,24 @@ class FormulationChanged(Event):
 
 
 @dataclass(frozen=True)
+class ReactionSelected(Event):
+    """A reaction table was picked in the project tree. Never `MoleculeSelected`."""
+
+    reaction_uuid: str | None
+
+
+@dataclass(frozen=True)
+class ReactionChanged(Event):
+    """A reaction table was added, edited or removed.
+
+    Its own event for `FormulationChanged`'s reason: a reaction uuid must never
+    be looked up in `project.molecules`.
+    """
+
+    reaction_uuid: str | None
+
+
+@dataclass(frozen=True)
 class MoleculeSnapshotUpdated(Event):
     """A lightweight, read-only snapshot of a molecule's identity fields.
 

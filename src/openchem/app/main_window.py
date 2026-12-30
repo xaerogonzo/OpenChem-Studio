@@ -244,6 +244,7 @@ _MENU_KEYWORDS: dict[str, tuple[str, ...]] = {
         "mixture", "explosive", "detonation", "anfo", "blend",
     ),
     "Receptor Library...": ("pdb", "protein", "target", "docking"),
+    "Reaction Table...": ("stoichiometry", "yield", "limiting reagent", "equivalents", "atom economy"),
     "Run Calculators by Goal...": ("wizard", "guided", "recommended", "charge", "solubility", "shape", "drug-likeness"),
     # NOT "orca", "geometry" or "optimization": words of the label, which the palette finds directly.
     "ORCA Geometry Optimization...": ("optimize", "optimise", "relax", "minimize", "quantum", "conformer"),
@@ -533,6 +534,7 @@ class MainWindow(QMainWindow):
             on_identify=self._identify_structure,
             on_check=self._show_structure_check_panel,
             on_edit_formulation=self._edit_formulation,
+            on_edit_reaction=self._edit_reaction,
             on_new_molecule=self._new_molecule,
         )
         self._property_panel = PropertyPanel(
@@ -3199,6 +3201,10 @@ class MainWindow(QMainWindow):
             "new_formulation",
         )
         self._document(
+            file_menu.addAction("Reaction Table...", self._new_reaction),
+            "new_reaction",
+        )
+        self._document(
             file_menu.addAction("Receptor Library...", self._open_receptor_library),
             "receptor_library",
         )
@@ -4826,6 +4832,48 @@ class MainWindow(QMainWindow):
 
     def _show_formulation_report(self, formulation) -> None:
         self._formulation_report_dialog(formulation).exec()
+
+    # --- reaction tables ----------------------------------------------------
+
+    def _new_reaction(self) -> None:
+        self._edit_reaction(None)
+
+    def _reaction_dialog(self, reaction) -> QDialog:
+        """The window, built and not shown."""
+        from openchem.chem.reaction_components import evaluate_reaction
+        from openchem.ui.dialogs.reaction_dialog import ReactionDialog
+
+        return ReactionDialog(
+            reaction,
+            calculate=partial(evaluate_reaction, self._services.chemistry_engine),
+            molecules=self._project_component_choices(),
+            ask_csv_path=self._ask_reaction_csv_path,
+            parent=self,
+        )
+
+    def _ask_reaction_csv_path(self, name: str) -> str:
+        path_str, _ = QFileDialog.getSaveFileName(
+            self,
+            "Save Reaction Table",
+            suggested_save_path(self._settings, "reaction", name, ".csv"),
+            filter="CSV (*.csv)",
+        )
+        if path_str:
+            remember_chosen_path(self._settings, "reaction", path_str)
+        return path_str
+
+    def _edit_reaction(self, reaction) -> None:
+        """The one route in and out of the reaction table, new or existing."""
+        from openchem.commands.reaction_commands import SaveReactionCommand
+
+        project = self._session.project
+        if project is None:
+            return
+        dialog = self._reaction_dialog(reaction)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+        self._undo_stack.push(SaveReactionCommand(project, dialog.reaction(), self._services.event_bus))
+        self._project_explorer.refresh()
 
     def _export_molecule(self) -> None:
         molecule = self._current_molecule()

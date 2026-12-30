@@ -1,0 +1,2 @@
+### Reaction tables
+- File > Reaction Table works out quantities for an equation you write: amounts by mass, moles, volume or equivalents, liquids and solutions, the limiting reagent, theoretical and percent yield, a balance check, atom economy and an E-factor from the listed inputs, with copy and CSV export. Tables are saved in the project. A build older than this one drops them if it saves the project again.

@@ -189,7 +189,7 @@ MENU_SPECS: dict[str, MenuSpec] = {
         first=("New Project", "Open Project", "Save Project", "Save Project As"),
         groups={
             "Macromolecules and Crystals": ("Import Crystal Structure", "Import Macromolecule", "Receptor Library"),
-            "Molecules": ("Energetic Formulation", "Export Molecule", "Import Molecule", "New Molecule"),
+            "Molecules": ("Energetic Formulation", "Export Molecule", "Import Molecule", "New Molecule", "Reaction Table"),
         },
         last=("Exit",),
     ),

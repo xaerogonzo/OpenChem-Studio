@@ -2726,6 +2726,17 @@ The **Synthesis** panel (the rail's Extensions group, or **Plugins ▸ Plan Synt
 
 **What it was measured to do.** Every plan carries a sentence with the planner's benchmark result. On 51 routes from journal papers published after the planner's models were trained, the paper's own route was among the first 10 routes shown for 13 of 51 (25.5%, 95% interval 15.5% to 38.9%): 5 of 15 where the paper's route has one step, 6 of 10 at two, 2 of 14 at three, 0 of 12 at four. That is lower than on patent routes, where the planner found the patent route among the first 10 for 41.7% of 300 targets (81% at two steps, 39% at three, 4% at four) and returned a route for 96.7%; **the patent figure is for reactions the planner's models probably trained on and is not a figure for a molecule they have not seen.** **A route that differs from the paper's is the normal outcome, not a fault, and a missing paper route is not evidence that a plan is wrong:** a route made from the paper's own starting materials was among the first 10 for 17 of the 51 targets. The papers' routes are four reactions or fewer of ordinary analogue-library chemistry, so nothing is said about long or hard routes, and whether a route can be carried out was not measured. Read the routes as internally consistent, repeatable proposals that often differ from known routes, not as known routes; the numbers and what they do not show are in the Scientific Limitations document (Synthesis route planning).
 
+<!-- help:reactions -->
+## Reaction table
+
+**File ▸ Reaction Table...** works out quantities for a reaction you write. Add a row for each reactant, reagent, catalyst or additive, solvent and product, giving its structure as SMILES or picking a molecule from the project (the structure is copied, so editing the drawing later changes nothing). The window never predicts a product or balances the equation: it uses the coefficients you type, and warns if the two sides do not match.
+
+Give the reactant you are working from a quantity and tick **Basis**. Other rows take a quantity (g, mg, mol, mmol, L, mL, uL) or **equiv**, a molar ratio to the basis. A liquid measured by volume needs its density; a solution needs its concentration, and its solution density if you want its mass. A solvent can be given as **mol/L final**, which says what final volume to make the mixture up to. A value that cannot be worked out is blank, with the reason beside it, and the limiting reagent is not named while any consumed row is unknown.
+
+**Atom economy** is the mass of the products you tick as **Desired** over the mass of everything consumed, from the equation as written. The **E-factor** is an estimate from the listed inputs only: it counts everything else as waste and knows nothing of work-up materials or recovered solvent. It needs the actual mass you isolated.
+
+**Save** puts the table in the project; double-click it in the project list to open it again. **Copy** and **Save CSV** export it. A version of OpenChem Studio older than this feature drops reaction tables if it saves the project again.
+
 <!-- help:jobs -->
 ## Jobs and the console
 
