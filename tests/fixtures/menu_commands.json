@@ -205,6 +205,11 @@
   "default": ""
  },
  {
+  "id": "new_reaction",
+  "label": "Reaction Table",
+  "default": ""
+ },
+ {
   "id": "open_3d_viewer_miew",
   "label": "Open 3D Viewer (Miew)",
   "default": ""

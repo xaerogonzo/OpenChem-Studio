@@ -30,6 +30,7 @@ PRODUCT = "product"
 
 #: Consumed by the equation: these can be the limiting reagent.
 CONSUMED = (REACTANT, REAGENT)
+#: Every role the arithmetic knows.
 ROLES = (REACTANT, REAGENT, CATALYST, SOLVENT, PRODUCT)
 
 

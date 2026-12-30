@@ -54,6 +54,11 @@ binding-site boxes validated by redocking their own crystallographic ligands.
 Per-pose interaction analysis, chain exclusion, and a box that refuses to run
 when it contains no receptor.
 
+**Reaction tables.** File ▸ Reaction Table takes an equation you write and gives the limiting reagent, what to
+weigh or measure, theoretical and percent yield, atom economy and an E-factor from the listed inputs. It never
+predicts or balances, leaves a value blank with its reason rather than assuming one, and is checked against a
+worked aspirin example.
+
 **63 calculators across 22 categories** — physicochemical, topological,
 geometric, surface, medicinal-chemistry, ADMET, quantum, stereochemical and
 regulatory. Each is labelled `empirical` or `ab_initio` where a basis exists

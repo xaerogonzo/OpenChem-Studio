@@ -10,6 +10,7 @@ from openchem.chem.identifiers import identifier_for_molblock
 from openchem.commands.crystal_commands import DeleteCrystalCommand, RenameCrystalCommand
 from openchem.commands.formulation_commands import DeleteFormulationCommand
 from openchem.commands.molecule_commands import DeleteMoleculeCommand, RenameMoleculeCommand
+from openchem.commands.reaction_commands import DeleteReactionCommand
 from openchem.domain.conformer import quantum_engine_of, quantum_optimized_note
 from openchem.domain.molecule import MoleculeModel
 from openchem.domain.project import ProjectModel
@@ -20,6 +21,8 @@ from openchem.events.events import (
     CrystalSelected,
     FormulationChanged,
     FormulationSelected,
+    ReactionChanged,
+    ReactionSelected,
     MoleculeChanged,
     MoleculeSelected,
 )
@@ -33,6 +36,8 @@ _KIND_ROLE = Qt.ItemDataRole.UserRole + 1
 _MOLECULE = "molecule"
 _CRYSTAL = "crystal"
 _FORMULATION = "formulation"
+#: A reaction table's row.
+_REACTION = "reaction"
 #: Appended to a crystal row so one flat list stays readable. Chrome,
 #: never part of the stored name -- see `_on_item_changed`.
 _CRYSTAL_SUFFIX = "  [crystal]"
@@ -42,6 +47,8 @@ _CRYSTAL_SUFFIX = "  [crystal]"
 #: -- which is what the editor dialog already does, with every other
 #: field in front of the user rather than one of them alone.
 _FORMULATION_SUFFIX = "  [formulation]"
+#: Marks a reaction table in the one flat list.
+_REACTION_SUFFIX = "  [reaction]"
 #: Chrome on a MOLECULE row that holds a quantum-optimized geometry, the same shape as the two above: it says at a
 #: glance, in the one list every project has, which molecules have a quantum geometry, and which engine made it
 #: ("ORCA", "Psi4", or "quantum" when both did). Never part of the name; the tooltip says at what level of theory.
@@ -69,6 +76,7 @@ class ProjectExplorerPanel(QWidget):
         on_identify: Callable[[MoleculeModel], None] | None = None,
         on_check: Callable[[], None] | None = None,
         on_edit_formulation: Callable[[object], None] | None = None,
+        on_edit_reaction: Callable[[object], None] | None = None,
         on_new_molecule: Callable[[], None] | None = None,
     ) -> None:
         super().__init__(parent)
@@ -82,6 +90,7 @@ class ProjectExplorerPanel(QWidget):
         # both the dialog and the SMILES the picker offers -- deriving one
         # from a drawing needs RDKit, which this layer may not import.
         self._on_edit_formulation = on_edit_formulation
+        self._on_edit_reaction = on_edit_reaction
         self._on_new_molecule = on_new_molecule
         self._project: ProjectModel | None = None
         # Set while `refresh()` is rebuilding `_list` -- guards `_on_item_changed`
@@ -105,6 +114,9 @@ class ProjectExplorerPanel(QWidget):
         event_bus.subscribe(MoleculeChanged, self._on_molecule_changed)
         event_bus.subscribe(CrystalChanged, self._on_molecule_changed)
         event_bus.subscribe(FormulationChanged, self._on_molecule_changed)
+        event_bus.subscribe(ReactionChanged, self._on_molecule_changed)
+        # Opened on double-click or Enter, not on selection: the window edits.
+        self._list.itemActivated.connect(self._on_item_activated)
         event_bus.subscribe(ConformersChanged, self._on_conformers_changed)
 
     def set_project(self, project: ProjectModel | None) -> None:
@@ -144,6 +156,11 @@ class ProjectExplorerPanel(QWidget):
                 item.setData(Qt.ItemDataRole.UserRole, formulation.uuid)
                 item.setData(_KIND_ROLE, _FORMULATION)
                 self._list.addItem(item)
+            for reaction in self._project.reactions:
+                item = QListWidgetItem(f"{reaction.display_name}{_REACTION_SUFFIX}")
+                item.setData(Qt.ItemDataRole.UserRole, reaction.uuid)
+                item.setData(_KIND_ROLE, _REACTION)
+                self._list.addItem(item)
         self._list.blockSignals(False)
         self._refreshing = False
 
@@ -164,6 +181,9 @@ class ProjectExplorerPanel(QWidget):
                     formulation_uuid=current.data(Qt.ItemDataRole.UserRole)
                 )
             )
+            return
+        if current is not None and current.data(_KIND_ROLE) == _REACTION:
+            self._event_bus.publish(ReactionSelected(reaction_uuid=current.data(Qt.ItemDataRole.UserRole)))
             return
         molecule_uuid = current.data(Qt.ItemDataRole.UserRole) if current is not None else None
         self._event_bus.publish(MoleculeSelected(molecule_uuid=molecule_uuid))
@@ -256,6 +276,10 @@ class ProjectExplorerPanel(QWidget):
         # "Copy SMILES" on a mixture is a question with no answer, and
         # `_molecule_for_item` would return None for every entry on it --
         # a menu whose items all silently do nothing.
+        reaction = self._reaction_for_item(item)
+        if reaction is not None:
+            self._show_reaction_menu(reaction, pos)
+            return
         formulation = self._formulation_for_item(item)
         if formulation is not None:
             self._show_formulation_menu(formulation, pos)
@@ -317,6 +341,32 @@ class ProjectExplorerPanel(QWidget):
         elif chosen is delete_action:
             self._delete_item(item)
 
+    def _reaction_for_item(self, item: QListWidgetItem):
+        """The reaction table a row stands for, or None."""
+        if self._project is None or item.data(_KIND_ROLE) != _REACTION:
+            return None
+        return self._project.find_reaction(item.data(Qt.ItemDataRole.UserRole))
+
+    def _on_item_activated(self, item: QListWidgetItem) -> None:
+        reaction = self._reaction_for_item(item)
+        if reaction is not None and self._on_edit_reaction:
+            self._on_edit_reaction(reaction)
+
+    def _show_reaction_menu(self, reaction, pos) -> None:
+        menu = QMenu(self._list)
+        new_action = self._offer_new_molecule(menu)
+        if new_action is not None:
+            menu.addSeparator()
+        edit_action = menu.addAction("Edit...") if self._on_edit_reaction else None
+        delete_action = menu.addAction("Delete")
+        chosen = menu.exec(self._list.mapToGlobal(pos))
+        if new_action is not None and chosen is new_action:
+            self._on_new_molecule()
+        elif edit_action is not None and chosen is edit_action:
+            self._on_edit_reaction(reaction)
+        elif chosen is delete_action and self._project is not None:
+            self._undo_stack.push(DeleteReactionCommand(self._project, reaction, self._event_bus))
+
     def _show_formulation_menu(self, formulation, pos) -> None:
         """Edit and Delete, which is the whole surface a recipe has here.
 
@@ -375,6 +425,10 @@ class ProjectExplorerPanel(QWidget):
             self._undo_stack.push(
                 DeleteFormulationCommand(self._project, formulation, self._event_bus)
             )
+            return
+        reaction = self._reaction_for_item(item)
+        if reaction is not None:
+            self._undo_stack.push(DeleteReactionCommand(self._project, reaction, self._event_bus))
             return
         molecule = self._molecule_for_item(item)
         if molecule is None:

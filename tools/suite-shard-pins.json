@@ -5362,6 +5362,7 @@
   "tests/test_reaction_prediction_plugin.py": 6,
   "tests/test_reaction_prediction_providers.py": 7,
   "tests/test_reaction_templates_example_plugin.py": 0,
+  "tests/test_reaction_window.py": 7,
   "tests/test_read_census.py": 6,
   "tests/test_reader_entries.py": 5,
   "tests/test_reader_state.py": 7,

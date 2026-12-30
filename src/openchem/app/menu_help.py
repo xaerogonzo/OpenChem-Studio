@@ -128,6 +128,16 @@ MENU_HELP: dict[str, HelpTooltip] = {
         ),
         tier=2, help_id="file.new_formulation", topic=_M, help_anchor="projects",
     ),
+    "new_reaction": HelpTooltip(
+        text=(
+            "Works out quantities for a reaction you write: moles and what to weigh or "
+            "measure, the limiting reagent, theoretical and percent yield, atom economy "
+            "and an E-factor from the listed inputs.\n\n"
+            "It uses the coefficients as typed and warns when the equation does not "
+            "balance. It never predicts a product or balances one for you."
+        ),
+        tier=2, help_id="file.new_reaction", topic=_M, help_anchor="reactions",
+    ),
     "particle_editor": HelpTooltip(
         text=(
             "Composes a hadron from quarks and reports what its quantum "
