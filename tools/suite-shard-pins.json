@@ -4679,6 +4679,7 @@
   "tests/test_atom_numbering.py": 4,
   "tests/test_atom_report.py": 6,
   "tests/test_atom_selection_sync.py": 5,
+  "tests/test_atomic_save.py": 1,
   "tests/test_batch_analytics.py": 0,
   "tests/test_batch_detail_dialog.py": 7,
   "tests/test_batch_panel.py": 4,

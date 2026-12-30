@@ -717,6 +717,10 @@ replays rather than recomputes. The drawing and its conformers are counted
 separately: each conformer search is a new GEOMETRY fingerprint, and one
 shared list let a run of searches evict the results of a drawing still on
 screen.
+Save writes through `services/atomic_write.py`: a temporary file beside the
+target, flushed, then renamed over it, so the file on disk is the old one or
+the new one and never part of each.
+
 `services/recovery_service.py` writes the same text Save writes to
 `<data root>/recovery/`. A generation counter drops a write that was queued
 before a Save. Recovery is off in `MainWindow` unless `main.py` enables it,
