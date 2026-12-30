@@ -5357,6 +5357,8 @@
   "tests/test_quick_fixes.py": 5,
   "tests/test_rank_power_console.py": 4,
   "tests/test_reaction_depiction.py": 3,
+  "tests/test_reaction_document.py": 1,
+  "tests/test_reaction_math.py": 4,
   "tests/test_reaction_prediction_plugin.py": 6,
   "tests/test_reaction_prediction_providers.py": 7,
   "tests/test_reaction_templates_example_plugin.py": 0,

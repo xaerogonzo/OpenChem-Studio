@@ -11,6 +11,7 @@ from openchem.domain.formulation import FormulationModel
 from openchem.domain.docking import DockingResultModel
 from openchem.domain.macromolecule import MacromoleculeModel
 from openchem.domain.molecule import MoleculeModel
+from openchem.domain.reaction import ReactionModel
 
 SCHEMA_VERSION = 1
 APPLICATION_VERSION = "0.1.0"
@@ -71,6 +72,8 @@ class ProjectModel:
     #: `molecules` would hand it to every molecular calculator, none
     #: of which can answer about a mixture.
     formulations: list[FormulationModel] = field(default_factory=list)
+    #: Reaction tables: amounts and yields for equations a person typed.
+    reactions: list[ReactionModel] = field(default_factory=list)
     docking_results: list[DockingResultModel] = field(default_factory=list)
     notes: str = ""
     tags: list[str] = field(default_factory=list)
@@ -90,6 +93,9 @@ class ProjectModel:
 
     def find_formulation(self, formulation_uuid: str) -> FormulationModel | None:
         return _find_by_uuid(self.formulations, formulation_uuid)
+
+    def find_reaction(self, reaction_uuid: str) -> ReactionModel | None:
+        return _find_by_uuid(self.reactions, reaction_uuid)
 
     def find_crystal(self, crystal_uuid: str) -> CrystalModel | None:
         return _find_by_uuid(self.crystals, crystal_uuid)
@@ -128,7 +134,7 @@ class ProjectModel:
         self.modified_at = time.time()
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        data = {
             "uuid": self.uuid,
             "name": self.name,
             "molecules": [m.to_dict() for m in self.molecules],
@@ -146,6 +152,11 @@ class ProjectModel:
             "application_version": self.application_version,
             "schema_version": self.schema_version,
         }
+        # Written only when there is one, so a project without reaction
+        # tables is the file it always was.
+        if self.reactions:
+            data["reactions"] = [r.to_dict() for r in self.reactions]
+        return data
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> ProjectModel:
@@ -163,6 +174,7 @@ class ProjectModel:
             formulations=[
                 FormulationModel.from_dict(f) for f in data.get("formulations", [])
             ],
+            reactions=[ReactionModel.from_dict(r) for r in data.get("reactions", [])],
             docking_results=[
                 DockingResultModel.from_dict(d) for d in data.get("docking_results", [])
             ],
