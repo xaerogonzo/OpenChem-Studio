@@ -18,6 +18,7 @@ from pathlib import Path
 #: hold the target open for a moment, which Windows reports as PermissionError.
 _RETRY_DELAYS = (0.05, 0.1, 0.2, 0.4)
 
+#: How a half-written file is named, should a killed process leave one behind.
 TEMPORARY_PREFIX = ".openchem-writing-"
 
 
