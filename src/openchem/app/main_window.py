@@ -83,7 +83,6 @@ from openchem.commands.molecule_commands import (
     EditStructureCommand,
     RenameMoleculeCommand,
 )
-from openchem.commands.project_commands import OpenProjectCommand, SaveProjectCommand
 from openchem.domain.appearance import Appearance, appearance_from_stored
 from openchem.domain.crystal import CrystalModel
 from openchem.domain.macromolecule import MacromoleculeModel
@@ -4199,15 +4198,17 @@ class MainWindow(QMainWindow):
         """Open a project from a path already chosen: the file dialog's answer, or one handed to
         the program on its command line (double-clicking a `.ocsproj`). The caller has dealt with
         unsaved changes; a freshly started program has none."""
-        command = OpenProjectCommand(self._services.project_service, path)
-        self._undo_stack.push(command)
-        if command.loaded_project is not None:
-            self._set_project(
-                command.loaded_project, command.loaded_results, command.loaded_qc_runs, command.loaded_recipe_runs,
-                command.loaded_derived_scores, command.loaded_synthesis_plans,
-                command.loaded_property_executions,
-            )
-            self._project_path = str(path)
+        try:
+            document = self._services.project_service.load_document(path)
+        except Exception as exc:  # noqa: BLE001 - any unreadable file is reported, and the open project stays
+            logger.exception("Could not open %s", path)
+            QMessageBox.critical(self, "Could not open the project", f"{path}\n\n{exc}")
+            return
+        self._set_project(
+            document.project, document.results, document.qc_runs, document.recipe_runs, document.derived_scores,
+            document.synthesis_plans, document.property_executions,
+        )
+        self._project_path = str(path)
 
     def _save_project(self) -> bool:
         """Save to the file this project already has; ask for one only when it has none.
@@ -4225,14 +4226,13 @@ class MainWindow(QMainWindow):
             return False
         known = getattr(self, "_project_path", "")
         if known and Path(known).parent.is_dir():
-            self.save_project_to(Path(known))
-            return True
+            return self._save_or_report(Path(known))
         return self._save_project_as()
 
     def _save_project_as(self) -> bool:
         """Always ask where to save, offering the current file's name and folder first.
 
-        True when the project reached disk (False if the person cancelled)."""
+        True when the project reached disk (False if the person cancelled or the write failed)."""
         if self._session.project is None:
             return False
         known = getattr(self, "_project_path", "")
@@ -4250,22 +4250,40 @@ class MainWindow(QMainWindow):
         remember_chosen_path(self._settings, "project", path_str)
         if not path_str.endswith(".ocsproj"):
             path_str += ".ocsproj"
-        self.save_project_to(Path(path_str))
+        return self._save_or_report(Path(path_str))
+
+    def _save_or_report(self, path: Path) -> bool:
+        """`save_project_to` for a person: a failure is shown, and answered as False, so that close,
+        New and Open do not go on over work that is not on disk."""
+        try:
+            self.save_project_to(path)
+        except Exception as exc:  # noqa: BLE001 - whatever stopped the write, the work must be kept
+            logger.exception("Could not save the project to %s", path)
+            QMessageBox.critical(
+                self,
+                "Project not saved",
+                f"The project was not saved to\n{path}\n\n{exc}\n\nIt is still open and unsaved. "
+                "Try Save Project As with another folder.",
+            )
+            return False
         return True
 
     def save_project_to(self, path: Path) -> None:
         """Write the project, with its retained results, to `path`.
 
         Everything Save does after the file dialog, so a scripted run saves
-        through the same command and the same results the menu does.
+        with the same results the menu does.
+
+        **Raises when the write fails, and changes nothing then.** It is not a
+        `QUndoCommand`: PySide prints an exception raised in `redo()` and
+        carries on, so a failed write was marked clean and its recovery copy
+        deleted. A push also discarded the redo history.
         """
         results, fingerprints, qc_runs, recipe_runs = self._current_results()
-        command = SaveProjectCommand(
-            self._services.project_service, self._session.project, path, results, fingerprints, qc_runs,
-            recipe_runs, self._current_scores(), self._current_plans(),
-            self._current_property_executions(),
+        self._services.project_service.save(
+            self._session.project, path, results, fingerprints, qc_runs, recipe_runs, self._current_scores(),
+            self._current_plans(), self._current_property_executions(),
         )
-        self._undo_stack.push(command)
         self._session.mark_clean()
         self._project_path = str(path)
         self._settle_recovery()

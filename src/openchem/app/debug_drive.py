@@ -2494,34 +2494,32 @@ class _Driver(QObject):
 
         `{"do": "open_project", "path": "D:/.../MPMI.ocsproj"}`
 
-        Goes through `OpenProjectCommand` and `_set_project`, the same two
+        Goes through `load_document` and `_set_project`, the same two
         the File menu uses -- only the dialog is skipped, which is the rule
         every step in this file follows.
         """
         from pathlib import Path as _Path
 
-        from openchem.commands.project_commands import OpenProjectCommand
-
         path = _Path(str(step.get("path", "")))
         if not path.is_file():
             logger.error("OPENCHEM_DRIVE: no project at %s", path)
             return
-        command = OpenProjectCommand(self._window._services.project_service, path)
-        self._window._undo_stack.push(command)
-        if command.loaded_project is None:
-            logger.error("OPENCHEM_DRIVE: could not load %s", path)
+        try:
+            document = self._window._services.project_service.load_document(path)
+        except Exception:  # noqa: BLE001 - logged, not a dialog: nobody is there to answer one
+            logger.exception("OPENCHEM_DRIVE: could not load %s", path)
             return
         # EVERYTHING THE FILE MENU PASSES. This step used to hand over the results alone, so a driven reopen
         # lost the saved quantum-chemistry runs the real File > Open keeps, and a save-then-reopen script
         # could not have noticed: a harness disagreeing with the app about what a reopened project holds.
         self._window._set_project(
-            command.loaded_project, command.loaded_results, command.loaded_qc_runs, command.loaded_recipe_runs,
-            command.loaded_derived_scores, command.loaded_synthesis_plans,
+            document.project, document.results, document.qc_runs, document.recipe_runs,
+            document.derived_scores, document.synthesis_plans, document.property_executions,
         )
         logger.warning(
             "OPENCHEM_DRIVE: opened %s -- %d molecule(s)",
             path.name,
-            len(command.loaded_project.molecules),
+            len(document.project.molecules),
         )
 
     def _do_save_project(self, step: dict[str, Any]) -> None:
