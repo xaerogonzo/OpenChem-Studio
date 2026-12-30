@@ -59,6 +59,9 @@ weigh or measure, theoretical and percent yield, atom economy and an E-factor fr
 predicts or balances, leaves a value blank with its reason rather than assuming one, and is checked against a
 worked aspirin example.
 
+**A solution calculator.** Tools ▸ Solution Calculator works out what to weigh for a molar solution, or how to
+dilute a stock.
+
 **63 calculators across 22 categories** — physicochemical, topological,
 geometric, surface, medicinal-chemistry, ADMET, quantum, stereochemical and
 regulatory. Each is labelled `empirical` or `ab_initio` where a basis exists

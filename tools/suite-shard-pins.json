@@ -5480,6 +5480,7 @@
   "tests/test_sidecar_recipe.py": 2,
   "tests/test_sidecar_setup_rerun.py": 6,
   "tests/test_solubility.py": 5,
+  "tests/test_solution_calculator.py": 3,
   "tests/test_sources_are_current.py": 2,
   "tests/test_space_groups.py": 4,
   "tests/test_spatial_annotations.py": 6,

@@ -244,6 +244,7 @@ _MENU_KEYWORDS: dict[str, tuple[str, ...]] = {
         "mixture", "explosive", "detonation", "anfo", "blend",
     ),
     "Receptor Library...": ("pdb", "protein", "target", "docking"),
+    "Solution Calculator...": ("molarity", "dilution", "c1v1", "concentration", "weigh", "stock"),
     "Reaction Table...": ("stoichiometry", "yield", "limiting reagent", "equivalents", "atom economy"),
     "Run Calculators by Goal...": ("wizard", "guided", "recommended", "charge", "solubility", "shape", "drug-likeness"),
     # NOT "orca", "geometry" or "optimization": words of the label, which the palette finds directly.
@@ -2613,6 +2614,20 @@ class MainWindow(QMainWindow):
     def _on_lewis_pairing_action(self, _checked: bool = False) -> None:
         self.show_lewis_pairing()
 
+    def _on_solution_calculator_action(self, _checked: bool = False) -> None:
+        self._solution_calculator().exec()
+
+    def _solution_calculator(self) -> QDialog:
+        """The window, built and not shown."""
+        from openchem.chem.reaction_components import describe
+        from openchem.ui.dialogs.solution_dialog import SolutionDialog
+
+        return SolutionDialog(
+            describe=partial(describe, self._services.chemistry_engine),
+            molecules=self._project_component_choices(),
+            parent=self,
+        )
+
     def _on_salt_composition_action(self, _checked: bool = False) -> None:
         self.show_salt_composition()
 
@@ -3574,6 +3589,10 @@ class MainWindow(QMainWindow):
         self._document(
             tools_menu.addAction("Salt Composition...", self._on_salt_composition_action),
             "salt_composition",
+        )
+        self._document(
+            tools_menu.addAction("Solution Calculator...", self._on_solution_calculator_action),
+            "solution_calculator",
         )
         self._document(
             tools_menu.addAction("Derived Scores...", self._on_scores_action),
