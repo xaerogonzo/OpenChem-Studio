@@ -1,7 +1,7 @@
 # Save safety and recovery copies
 
-Status: F1 is fixed (with a failed Open, which was silent the same way); F2 to F6
-are not built. Written 2026-12-30.
+Status: F1 (with a failed Open, which was silent the same way) and F2 are fixed;
+F3 to F6 are not built. Written 2026-12-30.
 
 Autosave already exists as the **recovery copy** (`services/recovery_service.py`,
 `MainWindow.enable_recovery`). This page does not replace it. It lists what
@@ -64,6 +64,13 @@ failure through F1's message.
 
 **Tests.** A write that fails half way leaves the old file byte for byte and no
 temporary file behind.
+
+**Built** as `services/atomic_write.py` (`tests/test_atomic_save.py`). Two things
+a rename does differently from writing in place: it would pass over a read-only
+file on POSIX, so that is checked first; and the new file takes the folder's
+Windows permissions, so an ACL set on the project file itself is not carried over.
+A process killed between the write and the rename leaves one
+`.openchem-writing-*.tmp` file in the folder, and the project file is unharmed.
 
 ### F3: two windows share one recovery folder
 

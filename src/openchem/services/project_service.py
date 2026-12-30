@@ -14,6 +14,7 @@ from openchem.domain.score_definition_store import ScoreDefinitionStore
 from openchem.domain.synthesis_plan_store import SynthesisPlanStore
 from openchem.events.base import EventBus
 from openchem.events.events import ProjectClosed, ProjectLoaded
+from openchem.services.atomic_write import write_text_atomically
 
 logger = logging.getLogger("openchem.project")
 
@@ -76,12 +77,12 @@ class ProjectService:
         synthesis_plans: SynthesisPlanStore | None = None,
         property_executions: PropertyExecutionStore | None = None,
     ) -> None:
-        path.write_text(
+        write_text_atomically(
+            path,
             self.serialise(
                 project, results, current_fingerprints, qc_runs, recipe_runs, derived_scores, synthesis_plans,
                 property_executions,
             ),
-            encoding="utf-8",
         )
         logger.info("Saved project %s to %s", project.uuid, path)
 
