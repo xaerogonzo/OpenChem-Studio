@@ -5470,6 +5470,7 @@
   "tests/test_screening_service.py": 2,
   "tests/test_scroll_safe.py": 1,
   "tests/test_selection_presets.py": 4,
+  "tests/test_series_analysis.py": 2,
   "tests/test_service_rows.py": 3,
   "tests/test_set_multiplicity.py": 3,
   "tests/test_settings_isolation.py": 3,

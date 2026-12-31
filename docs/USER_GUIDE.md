@@ -2752,6 +2752,17 @@ The molar mass comes from a structure (SMILES, or a molecule picked from the pro
 
 **Save** keeps what you typed on the shown tab in the project, under a name and with any notes (what dissolved, at what temperature). It then appears in the project list marked **[solution]**; double-click it to open it again, and the answer is worked out afresh. Save the project to write it to disk. A version of OpenChem Studio older than this drops saved solutions if it saves the project again.
 
+<!-- help:series-analysis -->
+## Series analysis
+
+**Tools ▸ Series Analysis...** compares molecules that share a core. Tick the molecules, then press **Suggest** for the largest structure they have in common (or type a core as SMILES) and **Update table**. Each ticked molecule gets a row, with the group at each attachment point of the core drawn in its own column; **H** means the core has a hydrogen there. A position nobody uses is not a column; to always have one, mark it in the core, for example `Oc1ccccc1[*:1]`.
+
+A row that cannot be split says why and is never shown as having no groups: it does not contain the core, a salt or mixture gave no single species to use, the structure could not be read, or the toolkit cannot represent it. For a salt the organic parent compound is used and the full drawing is kept. A group that joins the core at two points is drawn once, across both columns. Molecules whose groups are identical although their structures differ (a pair of enantiomers) are named in the Notes column.
+
+Where the core has equivalent positions, which one is R1 and which R2 is the toolkit's choice, not the molecule's. The suggested core is only a starting point: if the search ran out of time it says so and may be smaller than the largest shared core. A series holds up to 200 molecules.
+
+**Save** keeps the name, notes, the accepted core and a copy of each molecule; the table is made again when you open it from the project list (marked **[series]**), so editing or deleting a molecule afterwards changes nothing in a saved series, and the Notes column says it was edited. Untick and tick a molecule to take its current structure. A version of OpenChem Studio older than this drops saved series if it saves the project again. **Copy** and **Save CSV** export the table with numbers as numbers.
+
 <!-- help:jobs -->
 ## Jobs and the console
 

@@ -245,6 +245,7 @@ _MENU_KEYWORDS: dict[str, tuple[str, ...]] = {
         "mixture", "explosive", "detonation", "anfo", "blend",
     ),
     "Receptor Library...": ("pdb", "protein", "target", "docking"),
+    "Series Analysis...": ("r-group", "scaffold", "core", "sar", "analogues", "substituents", "table"),
     "Solution Calculator...": ("molarity", "dilution", "c1v1", "concentration", "weigh", "stock"),
     "Reaction Table...": ("stoichiometry", "yield", "limiting reagent", "equivalents", "atom economy"),
     "Run Calculators by Goal...": ("wizard", "guided", "recommended", "charge", "solubility", "shape", "drug-likeness"),
@@ -538,6 +539,7 @@ class MainWindow(QMainWindow):
             on_edit_formulation=self._edit_formulation,
             on_edit_reaction=self._edit_reaction,
             on_edit_solution=self._edit_solution,
+            on_edit_series=self._edit_series,
             on_new_molecule=self._new_molecule,
         )
         self._property_panel = PropertyPanel(
@@ -2630,6 +2632,63 @@ class MainWindow(QMainWindow):
         self._undo_stack.push(SaveSolutionCommand(project, dialog.solution_record(), self._services.event_bus))
         self._project_explorer.refresh()
 
+    def _on_series_action(self, _checked: bool = False) -> None:
+        self._edit_series(None)
+
+    def _edit_series(self, series) -> None:
+        """The one route in and out of the series window, new or saved."""
+        from openchem.commands.series_commands import SaveSeriesCommand
+
+        dialog = self._series_dialog(series)
+        project = self._session.project
+        if dialog.exec() != QDialog.DialogCode.Accepted or project is None:
+            return
+        self._undo_stack.push(SaveSeriesCommand(project, dialog.series(), self._services.event_bus))
+        self._project_explorer.refresh()
+
+    def _series_dialog(self, series) -> QDialog:
+        """The window, built and not shown."""
+        from openchem.chem import series_analysis
+        from openchem.chem.identifiers import identifier_for_molblock
+        from openchem.ui.dialogs.series_dialog import SeriesDialog
+
+        project = self._session.project
+        engine = self._services.chemistry_engine
+
+        def prepare(molecule_uuid: str):
+            return series_analysis.prepare_member(engine, project.find_molecule(molecule_uuid))
+
+        def current_structure(molecule_uuid: str):
+            molecule = project.find_molecule(molecule_uuid) if project is not None else None
+            if molecule is None:
+                return None
+            try:
+                return series_analysis.prepare_member(engine, molecule).structure_smiles
+            except Exception:  # noqa: BLE001 - a molecule that cannot be read has no structure to compare
+                return ""
+
+        molecules = tuple((m.uuid, m.display_name) for m in project.molecules) if project is not None else ()
+        return SeriesDialog(
+            series,
+            molecules=molecules,
+            prepare=prepare,
+            suggest_core=series_analysis.suggest_core,
+            analyse=series_analysis.analyse,
+            group_svg=series_analysis.group_svg,
+            current_structure=current_structure,
+            ask_csv_path=self._ask_series_csv_path,
+            can_save=project is not None,
+            parent=self,
+        )
+
+    def _ask_series_csv_path(self, name: str) -> str:
+        path_str, _ = QFileDialog.getSaveFileName(
+            self, "Save Series Table", suggested_save_path(self._settings, "series", name, ".csv"), filter="CSV (*.csv)"
+        )
+        if path_str:
+            remember_chosen_path(self._settings, "series", path_str)
+        return path_str
+
     def _solution_dialog(self, solution) -> QDialog:
         """The window, built and not shown."""
         from openchem.chem.reaction_components import describe
@@ -3612,6 +3671,10 @@ class MainWindow(QMainWindow):
         self._document(
             tools_menu.addAction("Solution Calculator...", self._on_solution_calculator_action),
             "solution_calculator",
+        )
+        self._document(
+            tools_menu.addAction("Series Analysis...", self._on_series_action),
+            "series_analysis",
         )
         self._document(
             tools_menu.addAction("Derived Scores...", self._on_scores_action),

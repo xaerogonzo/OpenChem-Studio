@@ -669,6 +669,16 @@ MENU_HELP: dict[str, HelpTooltip] = {
         tier=1, help_id="tools.lewis_pairing", topic=_M,
         help_anchor="lewis-pairing",
     ),
+    "series_analysis": HelpTooltip(
+        text=(
+            "Compares molecules that share a core. Tick the molecules, accept or suggest the core they have in "
+            "common, and the table shows what sits at each attachment point of every one, drawn.\n\n"
+            "A molecule that does not contain the core, or cannot be split, keeps its row and says why. Save keeps "
+            "the core and a copy of each molecule in the project list; the table is made again when you open it."
+        ),
+        tier=1, help_id="tools.series_analysis", topic=_M,
+        help_anchor="series-analysis",
+    ),
     "solution_calculator": HelpTooltip(
         text=(
             "Works out what to weigh for a solution of a given concentration and volume, or how to dilute a "
