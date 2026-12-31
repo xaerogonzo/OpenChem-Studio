@@ -3,7 +3,7 @@ THIRD-PARTY NOTICES for the bundled Ketcher editor
 ==============================================================================
 
 GENERATED FROM tools/ketcher-host/package-lock.json
-LOCKFILE SHA256: eaba0d94a25c7ffb8bd78252ac51a08b92b466298c1d73ff43c2df2d462d0b31
+LOCKFILE SHA256: c8eccb53810854d6f5a5ee1cb0aa3d545c94c6ec9c577d967bc6f13425a4d2b2
 DO NOT EDIT -- regenerate with tools/build_ketcher_notices.py
 
 `src/openchem/resources/ketcher/dist/` is a bundle. Its build strips
