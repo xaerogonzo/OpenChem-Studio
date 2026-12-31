@@ -2742,7 +2742,9 @@ Give the reactant you are working from a quantity and tick **Basis**. Other rows
 
 **Tools ▸ Solution Calculator...** has two tabs. **Make a solution** relates mass, concentration, final volume and molar mass (mass = concentration × volume × molar mass). **Dilute a stock** relates C1 × V1 = C2 × V2. Choose the quantity to solve for and type the others; each has its own unit.
 
-The molar mass comes from a structure (SMILES, or a molecule picked from the project) or, with no structure, from what you type. The whole structure is weighed, so write a hydrate's water or a salt's counter-ion into it. A final concentration above the stock's is refused, since adding solvent cannot make it. Purity is not applied here, and nothing is saved.
+The molar mass comes from a structure (SMILES, or a molecule picked from the project) or, with no structure, from what you type. The whole structure is weighed, so write a hydrate's water or a salt's counter-ion into it. A final concentration above the stock's is refused, since adding solvent cannot make it. Purity is not applied here.
+
+**Save** keeps what you typed on the shown tab in the project, under a name and with any notes (what dissolved, at what temperature). It then appears in the project list marked **[solution]**; double-click it to open it again, and the answer is worked out afresh. Save the project to write it to disk. A version of OpenChem Studio older than this drops saved solutions if it saves the project again.
 
 <!-- help:jobs -->
 ## Jobs and the console

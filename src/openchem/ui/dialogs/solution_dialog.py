@@ -1,4 +1,4 @@
-"""The solution calculator: make a solution, or dilute a stock. Nothing is saved.
+"""The solution calculator: make a solution, or dilute a stock. Save keeps it in the project.
 
 Knows no chemistry: `describe` is handed in and turns SMILES into a molar mass.
 The quantity being solved for is chosen explicitly; its box shows the answer.
@@ -6,6 +6,7 @@ The quantity being solved for is chosen explicitly; its box shows the answer.
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import Callable
 
 from PySide6.QtCore import Qt
@@ -17,12 +18,15 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QMessageBox,
+    QPlainTextEdit,
     QTabWidget,
     QVBoxLayout,
     QWidget,
 )
 
 from openchem.domain.reaction_math import RowProperties
+from openchem.domain.solution import DILUTE, MAKE, SolutionModel
 from openchem.domain.solution_math import solve_dilution, solve_solution
 from openchem.domain.units import CONCENTRATION, MASS, VOLUME
 from openchem.ui.widgets.help_tooltip import HelpTooltip, apply_help_tooltip
@@ -59,6 +63,8 @@ _HELP = {
     "solve_for": _help("solve_for", "Which quantity to work out from the others."),
     "value": _help("value", "A known quantity. The box being solved for shows the answer."),
     "unit": _help("unit", "The unit of the number beside it; the answer is given in it too."),
+    "name": _help("name", "What this is called in the project list. Save keeps it there."),
+    "notes": _help("notes", "Anything to keep with it: what dissolved, the temperature, the batch."),
 }
 
 
@@ -107,6 +113,27 @@ class _Solver(QWidget):
         for key, edit in self.edits.items():
             edit.setReadOnly(key == self.solved())
 
+    def load(self, solve_for: str, values: dict, units: dict) -> None:
+        """Show stored numbers. A quantity or unit this build does not know is left alone."""
+        self.solve_for.setCurrentIndex(max(0, self.solve_for.findData(solve_for)))
+        for key, edit in self.edits.items():
+            if key in units:
+                self.units[key].setCurrentText(units[key])
+            if key in values:
+                edit.setText(format(values[key], ".15g"))
+
+    def record(self) -> tuple[dict, dict]:
+        """The typed numbers in their own units, and the units. Unreadable ones are left out."""
+        values = {}
+        for key, edit in self.edits.items():
+            if key == self.solved():
+                continue
+            try:
+                values[key] = float(edit.text())
+            except ValueError:
+                pass
+        return values, {key: combo.currentText() for key, combo in self.units.items()}
+
     def solved(self) -> str:
         return str(self.solve_for.currentData())
 
@@ -143,15 +170,18 @@ class SolutionDialog(QDialog):
 
     def __init__(
         self,
+        record: SolutionModel | None = None,
         *,
         describe: Callable[[str], RowProperties],
         molecules: tuple[tuple[str, str], ...] = (),
+        can_save: bool = True,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
         self.setWindowTitle("Solution Calculator")
-        self.resize(520, 360)
+        self.resize(520, 480)
         self._describe = describe
+        self._uuid = record.uuid if record is not None else str(uuid.uuid4())
 
         self.solution = _Solver(_SOLUTION_FIELDS)
         self.dilution = _Solver(_DILUTION_FIELDS)
@@ -182,10 +212,27 @@ class SolutionDialog(QDialog):
         self.tabs.addTab(self.dilution, "Dilute a stock")
         apply_help_tooltip(self.tabs.tabBar(), _HELP["tabs"])
 
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        self.name = QLineEdit(self)
+        self.name.setPlaceholderText("Name it to find it again")
+        apply_help_tooltip(self.name, _HELP["name"])
+        self.notes = QPlainTextEdit(self)
+        self.notes.setFixedHeight(70)
+        self.notes.setTabChangesFocus(True)
+        apply_help_tooltip(self.notes, _HELP["notes"])
+        kept = QFormLayout()
+        kept.addRow("Name:", self.name)
+        kept.addRow("Notes:", self.notes)
+
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Close
+        )
+        buttons.accepted.connect(self.accept)
+        # With no project there is nowhere to keep it, so Save is not offered.
+        buttons.button(QDialogButtonBox.StandardButton.Save).setVisible(can_save)
         buttons.rejected.connect(self.reject)
         layout = QVBoxLayout(self)
         layout.addWidget(self.tabs)
+        layout.addLayout(kept)
         layout.addWidget(buttons)
 
         self.molecule.activated.connect(self._on_molecule_picked)
@@ -196,7 +243,65 @@ class SolutionDialog(QDialog):
                 combo.currentIndexChanged.connect(self._recalculate)
         self.smiles.textChanged.connect(self._recalculate)
         self.molar_mass.textChanged.connect(self._recalculate)
+        if record is not None:
+            self._load(record)
         self._recalculate()
+
+    def _load(self, record: SolutionModel) -> None:
+        self.name.setText(record.display_name)
+        self.notes.setPlainText(record.notes)
+        solver = self.dilution if record.kind == DILUTE else self.solution
+        self.tabs.setCurrentWidget(solver)
+        solver.load(record.solve_for, record.values, record.units)
+        self.smiles.setText(record.smiles)
+        if record.molar_mass is not None:
+            self.molar_mass.setText(format(record.molar_mass, ".15g"))
+
+    def solution_record(self) -> SolutionModel:
+        """What the shown tab holds: typed input only, never the answer."""
+        solver = self.tabs.currentWidget()
+        values, units = solver.record()
+        make = solver is self.solution
+        smiles = self.smiles.text().strip() if make else ""
+        molar_mass = None
+        if make and not smiles:
+            try:
+                molar_mass = float(self.molar_mass.text())
+            except ValueError:
+                pass
+        return SolutionModel(
+            uuid=self._uuid,
+            display_name=self.name.text().strip() or "Untitled solution",
+            kind=MAKE if make else DILUTE,
+            solve_for=solver.solved(),
+            values=values,
+            units=units,
+            smiles=smiles,
+            molar_mass=molar_mass,
+            notes=self.notes.toPlainText(),
+        )
+
+    def _unreadable(self) -> list[str]:
+        """Typed numbers on the shown tab that Save would otherwise drop."""
+        solver = self.tabs.currentWidget()
+        problems = []
+        try:
+            solver.values()
+        except ValueError as error:
+            problems.append(str(error))
+        if solver is self.solution and not self.smiles.text().strip() and self.molar_mass.text().strip():
+            try:
+                float(self.molar_mass.text())
+            except ValueError:
+                problems.append(f"cannot read the molar mass '{self.molar_mass.text().strip()}'")
+        return problems
+
+    def accept(self) -> None:
+        problems = self._unreadable()
+        if problems:
+            QMessageBox.warning(self, "Solution Calculator", "Not saved: " + "; ".join(problems) + ".")
+            return
+        super().accept()
 
     def _on_molecule_picked(self, index: int) -> None:
         smiles = self.molecule.itemData(index)

@@ -12,6 +12,7 @@ from openchem.domain.docking import DockingResultModel
 from openchem.domain.macromolecule import MacromoleculeModel
 from openchem.domain.molecule import MoleculeModel
 from openchem.domain.reaction import ReactionModel
+from openchem.domain.solution import SolutionModel
 
 SCHEMA_VERSION = 1
 APPLICATION_VERSION = "0.1.0"
@@ -74,6 +75,8 @@ class ProjectModel:
     formulations: list[FormulationModel] = field(default_factory=list)
     #: Reaction tables: amounts and yields for equations a person typed.
     reactions: list[ReactionModel] = field(default_factory=list)
+    #: Solutions and dilutions a person saved from the calculator.
+    solutions: list[SolutionModel] = field(default_factory=list)
     docking_results: list[DockingResultModel] = field(default_factory=list)
     notes: str = ""
     tags: list[str] = field(default_factory=list)
@@ -96,6 +99,9 @@ class ProjectModel:
 
     def find_reaction(self, reaction_uuid: str) -> ReactionModel | None:
         return _find_by_uuid(self.reactions, reaction_uuid)
+
+    def find_solution(self, solution_uuid: str) -> SolutionModel | None:
+        return _find_by_uuid(self.solutions, solution_uuid)
 
     def find_crystal(self, crystal_uuid: str) -> CrystalModel | None:
         return _find_by_uuid(self.crystals, crystal_uuid)
@@ -156,6 +162,8 @@ class ProjectModel:
         # tables is the file it always was.
         if self.reactions:
             data["reactions"] = [r.to_dict() for r in self.reactions]
+        if self.solutions:
+            data["solutions"] = [s.to_dict() for s in self.solutions]
         return data
 
     @classmethod
@@ -175,6 +183,7 @@ class ProjectModel:
                 FormulationModel.from_dict(f) for f in data.get("formulations", [])
             ],
             reactions=[ReactionModel.from_dict(r) for r in data.get("reactions", [])],
+            solutions=[SolutionModel.from_dict(s) for s in data.get("solutions", [])],
             docking_results=[
                 DockingResultModel.from_dict(d) for d in data.get("docking_results", [])
             ],
