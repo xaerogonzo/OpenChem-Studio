@@ -536,6 +536,7 @@ class MainWindow(QMainWindow):
             on_check=self._show_structure_check_panel,
             on_edit_formulation=self._edit_formulation,
             on_edit_reaction=self._edit_reaction,
+            on_edit_solution=self._edit_solution,
             on_new_molecule=self._new_molecule,
         )
         self._property_panel = PropertyPanel(
@@ -2615,16 +2616,29 @@ class MainWindow(QMainWindow):
         self.show_lewis_pairing()
 
     def _on_solution_calculator_action(self, _checked: bool = False) -> None:
-        self._solution_calculator().exec()
+        self._edit_solution(None)
 
-    def _solution_calculator(self) -> QDialog:
+    def _edit_solution(self, solution) -> None:
+        """The one route in and out of the calculator, new or saved."""
+        from openchem.commands.solution_commands import SaveSolutionCommand
+
+        dialog = self._solution_dialog(solution)
+        project = self._session.project
+        if dialog.exec() != QDialog.DialogCode.Accepted or project is None:
+            return
+        self._undo_stack.push(SaveSolutionCommand(project, dialog.solution_record(), self._services.event_bus))
+        self._project_explorer.refresh()
+
+    def _solution_dialog(self, solution) -> QDialog:
         """The window, built and not shown."""
         from openchem.chem.reaction_components import describe
         from openchem.ui.dialogs.solution_dialog import SolutionDialog
 
         return SolutionDialog(
+            solution,
             describe=partial(describe, self._services.chemistry_engine),
             molecules=self._project_component_choices(),
+            can_save=self._session.project is not None,
             parent=self,
         )
 

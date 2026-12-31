@@ -60,7 +60,7 @@ predicts or balances, leaves a value blank with its reason rather than assuming 
 worked aspirin example.
 
 **A solution calculator.** Tools ▸ Solution Calculator works out what to weigh for a molar solution, or how to
-dilute a stock.
+dilute a stock, and saves it in the project with a name and notes.
 
 **63 calculators across 22 categories** — physicochemical, topological,
 geometric, surface, medicinal-chemistry, ADMET, quantum, stereochemical and
