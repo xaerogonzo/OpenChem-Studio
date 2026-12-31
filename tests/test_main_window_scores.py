@@ -219,10 +219,14 @@ def test_editing_the_structure_makes_the_score_refuse_and_say_why(window, pair, 
     _make(window)
     _drain(qapp)
     assert _report(window).facts, "a number first"
+    # The refusal is what holds BEFORE the recalculation lands, and a worker can
+    # finish before the next event is processed: ethanol's own LogP then gives a
+    # perfectly good number. So the recalculation is held back.
+    window._restore_or_compute = lambda _molecule: None
     window._services.chemistry_engine.set_structure_from_smiles(aspirin, "CCO")
     window._services.event_bus.publish(MoleculeChanged(molecule_uuid=aspirin.uuid, during_edit=False))
     window._property_panel._request_substance_perception = lambda: None
-    qapp.processEvents()
+    _drain(qapp)
     report = _report(window)
     assert report is not None and not report.facts
     assert "earlier structure" in report.error or "has not been calculated" in report.error
