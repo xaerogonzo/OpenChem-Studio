@@ -2666,6 +2666,24 @@ class MainWindow(QMainWindow):
             except Exception:  # noqa: BLE001 - a molecule that cannot be read has no structure to compare
                 return ""
 
+        def read_properties(members):
+            from openchem.services.series_properties import read_series_properties
+
+            service = self._services.result_store_service
+            if project is None or service is None:
+                return (), {}
+
+            def species_of(molecule):
+                member = series_analysis.prepare_member(engine, molecule)
+                return member.structure_smiles, member.decomposition_smiles
+
+            return read_series_properties(
+                members,
+                find_molecule=project.find_molecule,
+                species_of=species_of,
+                fresh_results=lambda molecule: service.store.fresh_results(molecule.uuid, service.fingerprints_for(molecule)),
+            )
+
         molecules = tuple((m.uuid, m.display_name) for m in project.molecules) if project is not None else ()
         return SeriesDialog(
             series,
@@ -2676,6 +2694,8 @@ class MainWindow(QMainWindow):
             group_svg=series_analysis.group_svg,
             current_structure=current_structure,
             ask_csv_path=self._ask_series_csv_path,
+            read_properties=read_properties,
+            calculate_properties=self._on_compare_calculate_requested,
             can_save=project is not None,
             parent=self,
         )

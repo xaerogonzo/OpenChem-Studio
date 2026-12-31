@@ -2755,6 +2755,12 @@ A row that cannot be split says why and is never shown as having no groups: it d
 
 Where the core has equivalent positions, which one is R1 and which R2 is the toolkit's choice, not the molecule's. The suggested core is only a starting point: if the search ran out of time it says so and may be smaller than the largest shared core. A series holds up to 200 molecules.
 
+**Matched pairs** lists every change of one group at one position, such as H to Cl at R1, with how many pairs of molecules make it. A pair is two molecules that differ at that position and nowhere else; molecules with identical groups, or that differ at two positions, are not a pair, and a group that joins the core at several points is listed apart as one change. Choose a **property** to see the change in it (To minus From, the two groups put in a fixed order by their text): how many pairs have a number on both molecules, how many do not, and the mean, lowest and highest. A pair with a missing number is counted as missing and never as zero. Molecules appear in several pairs, so the figures describe the set; they are not a statistical test.
+
+**Grid** puts one position down and another across, with a molecule in each cell as its name and number, or its name and why it has none. It shows only the molecules whose remaining positions are identical; **Others** picks which combination. A cell with two molecules lists both. A group that joins the core at a chosen position and another is not shown, and the window says so; choose all of its positions, or none.
+
+The properties offered are the stored, finished numbers of the molecules as they were when added: a molecule edited or removed since shows that. **Calculate properties** works out the basic properties of the ticked molecules that have none, **Refresh values** reads them again. Nothing is calculated otherwise.
+
 **Save** keeps the name, notes, the accepted core and a copy of each molecule; the table is made again when you open it from the project list (marked **[series]**), so editing or deleting a molecule afterwards changes nothing in a saved series, and the Notes column says it was edited. Untick and tick a molecule to take its current structure. A version of OpenChem Studio older than this drops saved series if it saves the project again. **Copy** and **Save CSV** export the table with numbers as numbers.
 
 <!-- help:jobs -->
