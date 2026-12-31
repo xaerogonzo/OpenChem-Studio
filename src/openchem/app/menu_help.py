@@ -673,7 +673,7 @@ MENU_HELP: dict[str, HelpTooltip] = {
         text=(
             "Works out what to weigh for a solution of a given concentration and volume, or how to dilute a "
             "stock. Choose which quantity to solve for and type the others.\n\n"
-            "It saves nothing and changes nothing in the project."
+            "Save keeps it, with a name and notes, in the project list; double-click it there to open it again."
         ),
         tier=1, help_id="tools.solution_calculator", topic=_M,
         help_anchor="solution-calculator",

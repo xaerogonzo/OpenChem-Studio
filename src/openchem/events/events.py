@@ -163,6 +163,20 @@ class ReactionSelected(Event):
 
 
 @dataclass(frozen=True)
+class SolutionSelected(Event):
+    """A saved solution was picked in the project tree. Never `MoleculeSelected`."""
+
+    solution_uuid: str | None
+
+
+@dataclass(frozen=True)
+class SolutionChanged(Event):
+    """A saved solution was added, edited or deleted."""
+
+    solution_uuid: str | None
+
+
+@dataclass(frozen=True)
 class ReactionChanged(Event):
     """A reaction table was added, edited or removed.
 

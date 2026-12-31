@@ -60,7 +60,7 @@ predicts or balances, leaves a value blank with its reason rather than assuming 
 worked aspirin example.
 
 **A solution calculator.** Tools ▸ Solution Calculator works out what to weigh for a molar solution, or how to
-dilute a stock.
+dilute a stock, and saves it in the project with a name and notes.
 
 **Project export.** File ▸ Export Project as SDF writes every molecule to one file, with names and, if you ask,
 the computed properties.
