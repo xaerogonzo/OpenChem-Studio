@@ -395,6 +395,11 @@
   "default": ""
  },
  {
+  "id": "series_analysis",
+  "label": "Series Analysis",
+  "default": ""
+ },
+ {
   "id": "settings",
   "label": "Settings",
   "default": "Ctrl+,"

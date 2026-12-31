@@ -219,6 +219,7 @@ MENU_SPECS: dict[str, MenuSpec] = {
                 "ORCA Geometry Optimization",
                 "Run Calculators by Goal",
                 "Salt Composition",
+                "Series Analysis",
                 "Solution Calculator",
                 "Virtual Screening",
             ),

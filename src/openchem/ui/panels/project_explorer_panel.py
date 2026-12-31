@@ -11,6 +11,7 @@ from openchem.commands.crystal_commands import DeleteCrystalCommand, RenameCryst
 from openchem.commands.formulation_commands import DeleteFormulationCommand
 from openchem.commands.molecule_commands import DeleteMoleculeCommand, RenameMoleculeCommand
 from openchem.commands.reaction_commands import DeleteReactionCommand
+from openchem.commands.series_commands import DeleteSeriesCommand
 from openchem.commands.solution_commands import DeleteSolutionCommand
 from openchem.domain.conformer import quantum_engine_of, quantum_optimized_note
 from openchem.domain.molecule import MoleculeModel
@@ -24,6 +25,8 @@ from openchem.events.events import (
     FormulationSelected,
     ReactionChanged,
     ReactionSelected,
+    SeriesChanged,
+    SeriesSelected,
     SolutionChanged,
     SolutionSelected,
     MoleculeChanged,
@@ -43,6 +46,8 @@ _FORMULATION = "formulation"
 _REACTION = "reaction"
 #: A saved solution's row.
 _SOLUTION = "solution"
+#: A saved series' row.
+_SERIES = "series"
 #: Appended to a crystal row so one flat list stays readable. Chrome,
 #: never part of the stored name -- see `_on_item_changed`.
 _CRYSTAL_SUFFIX = "  [crystal]"
@@ -56,6 +61,8 @@ _FORMULATION_SUFFIX = "  [formulation]"
 _REACTION_SUFFIX = "  [reaction]"
 #: Marks a saved solution in the one flat list.
 _SOLUTION_SUFFIX = "  [solution]"
+#: Marks a saved series in the one flat list.
+_SERIES_SUFFIX = "  [series]"
 #: Chrome on a MOLECULE row that holds a quantum-optimized geometry, the same shape as the two above: it says at a
 #: glance, in the one list every project has, which molecules have a quantum geometry, and which engine made it
 #: ("ORCA", "Psi4", or "quantum" when both did). Never part of the name; the tooltip says at what level of theory.
@@ -85,6 +92,7 @@ class ProjectExplorerPanel(QWidget):
         on_edit_formulation: Callable[[object], None] | None = None,
         on_edit_reaction: Callable[[object], None] | None = None,
         on_edit_solution: Callable[[object], None] | None = None,
+        on_edit_series: Callable[[object], None] | None = None,
         on_new_molecule: Callable[[], None] | None = None,
     ) -> None:
         super().__init__(parent)
@@ -100,6 +108,7 @@ class ProjectExplorerPanel(QWidget):
         self._on_edit_formulation = on_edit_formulation
         self._on_edit_reaction = on_edit_reaction
         self._on_edit_solution = on_edit_solution
+        self._on_edit_series = on_edit_series
         self._on_new_molecule = on_new_molecule
         self._project: ProjectModel | None = None
         # Set while `refresh()` is rebuilding `_list` -- guards `_on_item_changed`
@@ -125,6 +134,7 @@ class ProjectExplorerPanel(QWidget):
         event_bus.subscribe(FormulationChanged, self._on_molecule_changed)
         event_bus.subscribe(ReactionChanged, self._on_molecule_changed)
         event_bus.subscribe(SolutionChanged, self._on_molecule_changed)
+        event_bus.subscribe(SeriesChanged, self._on_molecule_changed)
         # Opened on double-click or Enter, not on selection: the window edits.
         self._list.itemActivated.connect(self._on_item_activated)
         event_bus.subscribe(ConformersChanged, self._on_conformers_changed)
@@ -176,6 +186,11 @@ class ProjectExplorerPanel(QWidget):
                 item.setData(Qt.ItemDataRole.UserRole, solution.uuid)
                 item.setData(_KIND_ROLE, _SOLUTION)
                 self._list.addItem(item)
+            for series in self._project.series:
+                item = QListWidgetItem(f"{series.display_name}{_SERIES_SUFFIX}")
+                item.setData(Qt.ItemDataRole.UserRole, series.uuid)
+                item.setData(_KIND_ROLE, _SERIES)
+                self._list.addItem(item)
         self._list.blockSignals(False)
         self._refreshing = False
 
@@ -202,6 +217,9 @@ class ProjectExplorerPanel(QWidget):
             return
         if current is not None and current.data(_KIND_ROLE) == _SOLUTION:
             self._event_bus.publish(SolutionSelected(solution_uuid=current.data(Qt.ItemDataRole.UserRole)))
+            return
+        if current is not None and current.data(_KIND_ROLE) == _SERIES:
+            self._event_bus.publish(SeriesSelected(series_uuid=current.data(Qt.ItemDataRole.UserRole)))
             return
         molecule_uuid = current.data(Qt.ItemDataRole.UserRole) if current is not None else None
         self._event_bus.publish(MoleculeSelected(molecule_uuid=molecule_uuid))
@@ -360,7 +378,7 @@ class ProjectExplorerPanel(QWidget):
             self._delete_item(item)
 
     def _saved_for_item(self, item: QListWidgetItem):
-        """For a reaction table or saved solution row: (record, how to open it, its delete command)."""
+        """For a reaction table, saved solution or series row: (record, how to open it, its delete command)."""
         if self._project is None:
             return None
         kind = item.data(_KIND_ROLE)
@@ -368,6 +386,8 @@ class ProjectExplorerPanel(QWidget):
             find, open_it, delete = self._project.find_reaction, self._on_edit_reaction, DeleteReactionCommand
         elif kind == _SOLUTION:
             find, open_it, delete = self._project.find_solution, self._on_edit_solution, DeleteSolutionCommand
+        elif kind == _SERIES:
+            find, open_it, delete = self._project.find_series, self._on_edit_series, DeleteSeriesCommand
         else:
             return None
         record = find(item.data(Qt.ItemDataRole.UserRole))

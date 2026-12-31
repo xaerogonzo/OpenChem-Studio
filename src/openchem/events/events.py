@@ -177,6 +177,20 @@ class SolutionChanged(Event):
 
 
 @dataclass(frozen=True)
+class SeriesSelected(Event):
+    """A saved series was picked in the project tree. Never `MoleculeSelected`."""
+
+    series_uuid: str | None
+
+
+@dataclass(frozen=True)
+class SeriesChanged(Event):
+    """A saved series was added, edited or deleted."""
+
+    series_uuid: str | None
+
+
+@dataclass(frozen=True)
 class ReactionChanged(Event):
     """A reaction table was added, edited or removed.
 
