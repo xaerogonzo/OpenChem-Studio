@@ -93,7 +93,8 @@ MENU_HELP: dict[str, HelpTooltip] = {
     "export_project_sdf": HelpTooltip(
         text=(
             "Writes every molecule in the project to one SD file, each with its name, using its computed "
-            "3D structure where it has one. Reaction tables, saved solutions and crystals are not included."
+            "3D structure where it has one, and can include the properties already computed. Reaction tables, "
+            "saved solutions and crystals are not included."
         ),
         tier=1, help_id="file.export_project_sdf", topic=_M,
         help_anchor="structure-clipboard",

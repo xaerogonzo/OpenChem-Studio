@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import io
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from rdkit import Chem
@@ -103,12 +103,15 @@ def _named(mol, name: str):
 
 
 def sdf_text(
-    engine: ChemistryEngine, molecules: Sequence[MoleculeModel]
+    engine: ChemistryEngine,
+    molecules: Sequence[MoleculeModel],
+    fields: Mapping[str, Mapping[str, str]] | None = None,
 ) -> tuple[str, int, list[tuple[str, str]]]:
     """The molecules as one SD file: the text, how many went in, and (name, why) for each left out.
 
     One molecule that cannot be written does not stop the rest, and is never
-    left out silently.
+    left out silently. `fields` gives each molecule, by uuid, the data items
+    to write under its record.
     """
     stream = io.StringIO()
     written, skipped = 0, []
@@ -123,7 +126,10 @@ def sdf_text(
                 if mol.GetNumAtoms() == 0:
                     skipped.append((model.display_name, "it has no atoms"))
                     continue
-                writer.write(_named(mol, model.display_name))
+                record = _named(mol, model.display_name)
+                for label, value in (fields or {}).get(model.uuid, {}).items():
+                    record.SetProp(label, value)
+                writer.write(record)
             except Exception as error:  # noqa: BLE001 - a refusal of one is reported, not raised
                 skipped.append((model.display_name, str(error)))
                 continue

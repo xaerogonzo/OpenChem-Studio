@@ -4916,8 +4916,13 @@ class MainWindow(QMainWindow):
         if path.suffix.lower() != ".sdf":
             path = path.with_name(path.name + ".sdf")
         remember_chosen_path(self._settings, "molecule", str(path))
+        fields = self._computed_sdf_fields(project.molecules)
+        if fields and not self._ask_include_properties(len(fields), len(project.molecules)):
+            fields = {}
         try:
-            written, skipped = self._services.export_service.export_project_sdf(list(project.molecules), path)
+            written, skipped = self._services.export_service.export_project_sdf(
+                list(project.molecules), path, fields
+            )
         except Exception as exc:  # noqa: BLE001 - surface to the user, don't crash the app
             logger.exception("Export failed")
             QMessageBox.critical(self, "Export failed", str(exc))
@@ -4931,6 +4936,32 @@ class MainWindow(QMainWindow):
             )
         else:
             self.statusBar().showMessage(f"Wrote {written} molecules to {path.name}", 8000)
+
+    def _computed_sdf_fields(self, molecules) -> dict[str, dict[str, str]]:
+        """The values already computed for each molecule's current structure. Computes nothing."""
+        from openchem.services.export_service import sdf_fields
+
+        service = self._services.result_store_service
+        if service is None:
+            return {}
+        found = {}
+        for molecule in molecules:
+            stored = service.store.fresh_results(molecule.uuid, service.fingerprints_for(molecule))
+            fields = sdf_fields(item.result for item in stored)
+            if fields:
+                found[molecule.uuid] = fields
+        return found
+
+    def _ask_include_properties(self, have: int, total: int) -> bool:
+        answer = QMessageBox.question(
+            self,
+            "Export Project as SDF",
+            f"Include computed properties as extra fields?\n\n{have} of {total} molecules have values for "
+            "their current structure. Nothing is calculated now.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.Yes,
+        )
+        return answer == QMessageBox.StandardButton.Yes
 
     def _export_molecule(self) -> None:
         molecule = self._current_molecule()

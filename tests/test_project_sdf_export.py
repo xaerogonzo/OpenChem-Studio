@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from PySide6.QtCore import QThreadPool
 from PySide6.QtWidgets import QFileDialog, QMessageBox
 from rdkit import Chem
 
@@ -11,9 +12,11 @@ from openchem.app.session import SessionManager
 from openchem.app.settings import Settings
 from openchem.bootstrap import build_service_container
 from openchem.chem.engine import ChemistryEngine
+from openchem.domain.descriptor import DescriptorValue
 from openchem.domain.molecule import MoleculeModel
 from openchem.domain.project import ProjectModel
-from openchem.services.export_service import ExportService
+from openchem.events.events import MoleculeSelected
+from openchem.services.export_service import ExportService, sdf_fields
 from openchem.services.import_service import ImportService
 
 
@@ -91,6 +94,61 @@ def test_the_menu_command_writes_the_file_and_says_what_it_left_out(window, tmp_
     said = []
     monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *a, **k: (str(tmp_path / "lib"), ""))
     monkeypatch.setattr(QMessageBox, "information", lambda _p, _t, text: said.append(text))
+    monkeypatch.setattr(QMessageBox, "question", lambda *a: QMessageBox.StandardButton.No)
     window._export_project_sdf()
     assert len(list(Chem.SDMolSupplier(str(tmp_path / "lib.sdf")))) == 2
     assert "Wrote 2 of 3" in said[0] and "blank: it has no structure" in said[0]
+
+
+def _value(name, value, **kwargs):
+    defaults = dict(descriptor_id=name, name=name, units="", category="c", provider="p", molecule_uuid="m")
+    return DescriptorValue(value=value, **{**defaults, **kwargs})
+
+
+def test_only_completed_single_values_become_fields():
+    fields = sdf_fields([
+        _value("LogP", 1.5),
+        _value("LogP", 2.5),
+        _value("TPSA", 37.3, units="Å²"),
+        _value("LogP", 9.0, provider="other"),
+        _value("Rings", 0),
+        _value("a <b>", "two\n\nlines"),
+        _value("failed", None, error="no"),
+        _value("listed", [1, 2]),
+        object(),
+    ])
+    assert fields == {"LogP": "2.5", "TPSA (Å²)": "37.3", "LogP [other]": "9", "Rings": "0", "a (b)": "two lines"}
+
+
+def test_fields_go_under_their_own_molecule_and_read_back(tmp_path):
+    engine = ChemistryEngine()
+    molecules = _molecules(engine)
+    target = tmp_path / "p.sdf"
+    ExportService(engine).export_project_sdf(molecules, target, {molecules[1].uuid: {"TPSA (Å²)": "20.23"}})
+    first, second = Chem.SDMolSupplier(str(target))
+    assert not first.HasProp("TPSA (Å²)")
+    assert second.GetProp("TPSA (Å²)") == "20.23"
+
+
+@pytest.mark.parametrize("answer, expected", [(QMessageBox.StandardButton.Yes, True), (QMessageBox.StandardButton.No, False)])
+def test_the_window_writes_computed_values_only_if_asked_to(window, tmp_path, monkeypatch, qapp, answer, expected):
+    engine = window._services.chemistry_engine
+    project = ProjectModel(name="lib")
+    project.molecules.extend(_molecules(engine)[:1])
+    window._set_project(project)
+    window._services.event_bus.publish(MoleculeSelected(molecule_uuid=project.molecules[0].uuid))
+    QThreadPool.globalInstance().waitForDone(60_000)
+    for _ in range(60):
+        qapp.processEvents()
+    asked = []
+
+    def question(_parent, _title, text, *_rest):
+        asked.append(text)
+        return answer
+
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *a, **k: (str(tmp_path / "lib.sdf"), ""))
+    monkeypatch.setattr(QMessageBox, "question", question)
+    window._export_project_sdf()
+    (record,) = Chem.SDMolSupplier(str(tmp_path / "lib.sdf"))
+    assert "1 of 1 molecules have values" in asked[0]
+    assert bool(record.GetPropNames()) is expected
