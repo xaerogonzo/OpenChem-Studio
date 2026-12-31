@@ -5311,6 +5311,7 @@
   "tests/test_project_explorer_panel.py": 0,
   "tests/test_project_property_choice.py": 0,
   "tests/test_project_run.py": 3,
+  "tests/test_project_sdf_export.py": 2,
   "tests/test_project_service.py": 3,
   "tests/test_project_table_scores.py": 6,
   "tests/test_projection_geometry.py": 3,

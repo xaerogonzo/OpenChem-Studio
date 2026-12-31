@@ -132,6 +132,12 @@ that queries it on your behalf.
 
 ---
 
+### Export a whole project
+
+**File ▸ Export Project as SDF...** writes every molecule in the project to one SD file, in project order, each under its own name and with its computed 3D structure where it has one. It then asks whether to add the computed properties as extra fields. Only single values already worked out for the molecule's current structure go in; nothing is calculated at export, so a molecule you have not looked at may have none, and reports, tables and per-atom values are left out. A molecule that cannot be written is named and the others are still exported. Reaction tables, saved solutions and crystals are not molecules and do not go in.
+
+Importing an SD file names each molecule from its record, or from the file when the record has none. The extra fields are not read back.
+
 <!-- help:centre-tabs -->
 ## The three centre tabs
 

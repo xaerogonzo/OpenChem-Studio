@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import io
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from rdkit import Chem
@@ -35,7 +37,13 @@ class RDKitImporter(Importer):
             return [self._mol_to_model(mol, path)] if mol is not None else []
         if fmt == "sdf":
             supplier = Chem.SDMolSupplier(str(path))
-            return [self._mol_to_model(mol, path) for mol in supplier if mol is not None]
+            # Each record's own title, so a file of many molecules does not
+            # come back as many copies of the file's name.
+            return [
+                self._mol_to_model(mol, path, mol.GetProp("_Name").strip() if mol.HasProp("_Name") else "")
+                for mol in supplier
+                if mol is not None
+            ]
         if fmt in ("smi", "smiles"):
             models = []
             for line in path.read_text(encoding="utf-8").splitlines():
@@ -51,8 +59,8 @@ class RDKitImporter(Importer):
             return [self._mol_to_model(mol, path)] if mol is not None else []
         raise ValueError(f"RDKitImporter cannot handle format: {fmt}")
 
-    def _mol_to_model(self, mol: Chem.Mol, path: Path) -> MoleculeModel:
-        model = MoleculeModel(display_name=path.stem, molblock=Chem.MolToMolBlock(mol))
+    def _mol_to_model(self, mol: Chem.Mol, path: Path, name: str = "") -> MoleculeModel:
+        model = MoleculeModel(display_name=name or path.stem, molblock=Chem.MolToMolBlock(mol))
         return self._engine.canonicalize(model)
 
 
@@ -87,6 +95,51 @@ def mol_for_export(engine: ChemistryEngine, model: MoleculeModel):
     return select_calculation_input(engine, model, GEOMETRY)
 
 
+def _named(mol, name: str):
+    """A copy of `mol` carrying `name` as its title line, which is one line only."""
+    mol = Chem.Mol(mol)
+    mol.SetProp("_Name", " ".join(name.split()))
+    return mol
+
+
+def sdf_text(
+    engine: ChemistryEngine,
+    molecules: Sequence[MoleculeModel],
+    fields: Mapping[str, Mapping[str, str]] | None = None,
+) -> tuple[str, int, list[tuple[str, str]]]:
+    """The molecules as one SD file: the text, how many went in, and (name, why) for each left out.
+
+    One molecule that cannot be written does not stop the rest, and is never
+    left out silently. `fields` gives each molecule, by uuid, the data items
+    to write under its record.
+    """
+    stream = io.StringIO()
+    written, skipped = 0, []
+    writer = Chem.SDWriter(stream)
+    try:
+        for model in molecules:
+            if not model.molblock and not model.conformers:
+                skipped.append((model.display_name, "it has no structure"))
+                continue
+            try:
+                mol = mol_for_export(engine, model)
+                if mol.GetNumAtoms() == 0:
+                    skipped.append((model.display_name, "it has no atoms"))
+                    continue
+                record = _named(mol, model.display_name)
+                for label, value in (fields or {}).get(model.uuid, {}).items():
+                    record.SetProp(label, value)
+                writer.write(record)
+            except Exception as error:  # noqa: BLE001 - a refusal of one is reported, not raised
+                skipped.append((model.display_name, str(error)))
+                continue
+            written += 1
+        writer.flush()
+    finally:
+        writer.close()
+    return stream.getvalue(), written, skipped
+
+
 class RDKitExporter(Exporter):
     def __init__(self, engine: ChemistryEngine) -> None:
         self._engine = engine
@@ -95,7 +148,7 @@ class RDKitExporter(Exporter):
         return set(RDKIT_EXPORT_FORMATS)
 
     def export_file(self, model: MoleculeModel, path: Path, fmt: str) -> None:
-        mol = mol_for_export(self._engine, model)
+        mol = _named(mol_for_export(self._engine, model), model.display_name)
         if fmt == "mol":
             Chem.MolToMolFile(mol, str(path))
         elif fmt == "sdf":

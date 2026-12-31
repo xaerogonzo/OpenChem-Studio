@@ -145,7 +145,8 @@ _EXPECTED_FIRST = {
     "unit cell": "Import Crystal Structure...",
     "protein": "Import Macromolecule...",
     "mmcif": "Import Macromolecule...",
-    "sdf": "Import Molecule...",
+    # A menu item now has SDF in its name, and a label match beats a keyword.
+    "sdf": "Export Project as SDF...",
     "xyz": "Import Molecule...",
     # **WAS "Periodic Table...", AND THE CHANGE IS THE RANKING WORKING** --
     # the same case the "valence" note below describes. There is now a
@@ -169,7 +170,6 @@ _EXPECTED_FIRST = {
 
 #: Queries whose keyword two menu entries share, so either may come first.
 _TIED_FOR_FIRST = {
-    "sdf": ("Import Molecule...", "Export Molecule..."),
     "xyz": ("Import Molecule...", "Export Molecule..."),
     "mmcif": ("Import Macromolecule...", "Import Crystal Structure..."),
 }
@@ -180,7 +180,7 @@ def test_a_real_word_finds_the_right_thing_first(qapp, main_window, query, expec
     ordered = rank(query, main_window._collect_commands())
 
     assert ordered, f"{query!r} finds nothing at all"
-    # **A TIE IS RANKED BY MENU ORDER, which is A-Z now**: "sdf" is a keyword of both Import and Export Molecule and
+    # **A TIE IS RANKED BY MENU ORDER, which is A-Z now**: "xyz" is a keyword of both Import and Export Molecule and
     # "mmcif" of both Import Macromolecule and Import Crystal Structure, so the other one may come first. The answer
     # must be among the commands that tie for the top score, never behind a worse match.
     ties = _TIED_FOR_FIRST.get(query, (expected,))

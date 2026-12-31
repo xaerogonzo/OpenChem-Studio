@@ -62,6 +62,9 @@ worked aspirin example.
 **A solution calculator.** Tools ▸ Solution Calculator works out what to weigh for a molar solution, or how to
 dilute a stock, and saves it in the project with a name and notes.
 
+**Project export.** File ▸ Export Project as SDF writes every molecule to one file, with names and, if you ask,
+the computed properties.
+
 **Series analysis.** Tools ▸ Series Analysis tabulates molecules around a shared core: the group at each attachment
 point, drawn, with any molecule that does not fit listed and explained. It is saved in the project.
 

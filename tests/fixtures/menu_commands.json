@@ -115,6 +115,11 @@
   "default": ""
  },
  {
+  "id": "export_project_sdf",
+  "label": "Export Project as SDF",
+  "default": ""
+ },
+ {
   "id": "external_tools",
   "label": "External Tools",
   "default": ""
