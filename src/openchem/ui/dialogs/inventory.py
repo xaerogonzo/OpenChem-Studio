@@ -114,6 +114,17 @@ def iter_dialog_fixtures() -> Iterator[DialogFixture]:
         # No chemistry: an empty table needs none, and this list has no engine.
         return ReactionDialog(calculate=lambda reaction: evaluate(reaction, [None] * len(reaction.rows)))
 
+    def series_analysis(_context: DialogContext):
+        from openchem.domain.series import SeriesAnalysis, SeriesMember
+        from openchem.ui.dialogs.series_dialog import SeriesDialog
+
+        return SeriesDialog(
+            prepare=lambda uuid: SeriesMember(uuid, "molecule"),
+            suggest_core=lambda smiles: None,
+            analyse=lambda members, core: SeriesAnalysis(core, (), ()),
+            group_svg=lambda smiles: "",
+        )
+
     def solution_calculator(_context: DialogContext):
         from openchem.domain.reaction_math import RowProperties
         from openchem.ui.dialogs.solution_dialog import SolutionDialog
@@ -463,6 +474,7 @@ def iter_dialog_fixtures() -> Iterator[DialogFixture]:
     yield DialogFixture("ConformerOptionsDialog", conformer_options)
     yield DialogFixture("FormulationDialog", formulation)
     yield DialogFixture("ReactionDialog", reaction_table)
+    yield DialogFixture("SeriesDialog", series_analysis)
     yield DialogFixture("SolutionDialog", solution_calculator)
 
     yield DialogFixture("ParticleDialog", particle)

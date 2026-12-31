@@ -211,6 +211,42 @@ def rows_to_csv_text(headers: list[str], rows: list[list[str]]) -> str:
     return buffer.getvalue()
 
 
+def rows_to_csv_typed(headers: list[str], rows: list[list[object]]) -> str:
+    """CSV in which a number stays a number and any text keeps the formula guard.
+
+    `rows_to_csv_text` protects every cell, so `-1.25` would arrive as the text `'-1.25`. Here an int or float
+    (never a bool, never NaN or infinity) is written as itself; `None` is an empty cell, not a zero; text is made
+    safe as before.
+    """
+    import io
+    import math
+
+    def cell(value: object) -> str:
+        if value is None:
+            return ""
+        if isinstance(value, bool):
+            return _safe(str(value))
+        if isinstance(value, int):
+            return str(value)
+        if isinstance(value, float):
+            return repr(value) if math.isfinite(value) else ""
+        return _safe(str(value))
+
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, lineterminator="\r\n")
+    writer.writerow([_safe(h) for h in headers])
+    for row in rows:
+        writer.writerow([cell(value) for value in row])
+    return buffer.getvalue()
+
+
+def write_rows_csv_typed(path: Path, headers: list[str], rows: list[list[object]]) -> None:
+    """`rows_to_csv_typed` to a file, UTF-8 with a BOM as `write_rows_csv` does."""
+    with path.open("w", encoding="utf-8-sig", newline="") as handle:
+        handle.write(rows_to_csv_typed(headers, rows))
+    logger.info("Exported a table (%d rows x %d columns) to %s", len(rows), len(headers), path)
+
+
 def write_rows_csv(path: Path, headers: list[str], rows: list[list[str]]) -> None:
     """`rows_to_csv_text` to a file, UTF-8 WITH A BOM for the reason `export_csv`
     gives: Excel reads a BOM-less file as the system code page and turns every

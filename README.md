@@ -62,6 +62,9 @@ worked aspirin example.
 **A solution calculator.** Tools ▸ Solution Calculator works out what to weigh for a molar solution, or how to
 dilute a stock, and saves it in the project with a name and notes.
 
+**Series analysis.** Tools ▸ Series Analysis tabulates molecules around a shared core: the group at each attachment
+point, drawn, with any molecule that does not fit listed and explained. It is saved in the project.
+
 **63 calculators across 22 categories** — physicochemical, topological,
 geometric, surface, medicinal-chemistry, ADMET, quantum, stereochemical and
 regulatory. Each is labelled `empirical` or `ab_initio` where a basis exists
