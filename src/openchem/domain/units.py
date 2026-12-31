@@ -12,3 +12,5 @@ MASS = {"g": 1.0, "mg": 1e-3, "kg": 1e3}
 AMOUNT = {"mol": 1.0, "mmol": 1e-3}
 #: unit -> litres in one of it.
 VOLUME = {"L": 1.0, "mL": 1e-3, "uL": 1e-6}
+#: unit -> mol/L in one of it.
+CONCENTRATION = {"mol/L": 1.0, "mmol/L": 1e-3, "umol/L": 1e-6}

@@ -420,6 +420,11 @@
   "default": ""
  },
  {
+  "id": "solution_calculator",
+  "label": "Solution Calculator",
+  "default": ""
+ },
+ {
   "id": "stereo_label_style_classic",
   "label": "Classic \u2014 hidden when the molecule has one group",
   "default": ""

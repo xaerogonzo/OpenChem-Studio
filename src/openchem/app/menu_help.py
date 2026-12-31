@@ -660,6 +660,15 @@ MENU_HELP: dict[str, HelpTooltip] = {
         tier=1, help_id="tools.lewis_pairing", topic=_M,
         help_anchor="lewis-pairing",
     ),
+    "solution_calculator": HelpTooltip(
+        text=(
+            "Works out what to weigh for a solution of a given concentration and volume, or how to dilute a "
+            "stock. Choose which quantity to solve for and type the others.\n\n"
+            "It saves nothing and changes nothing in the project."
+        ),
+        tier=1, help_id="tools.solution_calculator", topic=_M,
+        help_anchor="solution-calculator",
+    ),
     "salt_composition": HelpTooltip(
         text=(
             "Opens salt composition: pick one drawing or two project molecules and ask for a "

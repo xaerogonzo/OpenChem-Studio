@@ -114,6 +114,12 @@ def iter_dialog_fixtures() -> Iterator[DialogFixture]:
         # No chemistry: an empty table needs none, and this list has no engine.
         return ReactionDialog(calculate=lambda reaction: evaluate(reaction, [None] * len(reaction.rows)))
 
+    def solution_calculator(_context: DialogContext):
+        from openchem.domain.reaction_math import RowProperties
+        from openchem.ui.dialogs.solution_dialog import SolutionDialog
+
+        return SolutionDialog(describe=lambda _smiles: RowProperties(problem="no engine here"))
+
     def goal_wizard(context: DialogContext):
         from openchem.domain.calculator_goals import SCOPE_THIS
         from openchem.ui.dialogs.goal_wizard_dialog import GoalWizardDialog
@@ -457,6 +463,7 @@ def iter_dialog_fixtures() -> Iterator[DialogFixture]:
     yield DialogFixture("ConformerOptionsDialog", conformer_options)
     yield DialogFixture("FormulationDialog", formulation)
     yield DialogFixture("ReactionDialog", reaction_table)
+    yield DialogFixture("SolutionDialog", solution_calculator)
 
     yield DialogFixture("ParticleDialog", particle)
     yield DialogFixture("HelpDialog", help_window)
