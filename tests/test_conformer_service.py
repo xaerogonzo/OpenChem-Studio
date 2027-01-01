@@ -479,3 +479,25 @@ def test_the_progress_line_does_not_call_embeddings_conformers():
     assert task._on_progress(633, 1000) is True
     assert published[-1].message == "Sampling shapes 633/1000"
     assert "conformers" not in published[-1].message
+
+
+def test_an_empty_drawing_fails_the_job_without_an_error_record(qapp, caplog):
+    """Send to 3D Viewer Tab on a blank molecule used to log an ERROR with a traceback from the embedder."""
+    import logging
+
+    bus = EventBus()
+    engine = ChemistryEngine()
+    service = ConformerService(bus, engine)
+    model = MoleculeModel()
+    blank = "\n  RDKit          2D\n\n  0  0  0  0  0  0  0  0  0  0999 V2000\nM  END\n"
+    engine.set_structure_from_molblock(model, blank)
+    assert engine.mol_from_model(model, allow_hypervalent=True).GetNumAtoms() == 0
+
+    messages: list[str] = []
+    bus.subscribe(ConformerJobStateChanged, lambda e: messages.append((e.state, e.message)))
+    with caplog.at_level(logging.DEBUG):
+        service.request_conformers(model, num_conformers=2, optimize=False)
+        _drain(qapp)
+
+    assert messages[-1] == (CacheState.FAILED, "molecule has no atoms")
+    assert not [r for r in caplog.records if r.levelno >= logging.ERROR]

@@ -40,6 +40,38 @@ public static class RealInput {
 '@
 [RealInput]::SetProcessDPIAware() | Out-Null
 
+# TOUCH is the default pointer. The remote-desktop window the sandbox needs copies every guest MOUSE move onto the
+# host's cursor (measured: the host cursor jumped to guest position + the window's offset at every move, with the
+# window unfocused and at the bottom of the stack), so the person's own mouse was thrown about. Touch injection
+# does not move the cursor and produced no jump. Its limits are real: no hover, a long press stands in for a right
+# click, no wheel. Create C:\out\input-mode-mouse to use the real mouse (run it only while nobody is at the host).
+Add-Type @'
+using System; using System.Runtime.InteropServices;
+public static class TouchInput {
+  [StructLayout(LayoutKind.Sequential)] struct POINT { public int x, y; }
+  [StructLayout(LayoutKind.Sequential)] struct RECT { public int l, t, r, b; }
+  [StructLayout(LayoutKind.Sequential)] struct PTR { public uint type, id, frame, flags; public IntPtr src, hwnd; public POINT px, hm, pxRaw, hmRaw; public uint time, hist; public int input; public uint keys; public ulong perf; public int btn; }
+  [StructLayout(LayoutKind.Sequential)] struct CONTACT { public PTR p; public uint touchFlags, mask; public RECT rc, rcRaw; public uint orient, pressure; }
+  [DllImport("user32.dll", SetLastError = true)] static extern bool InitializeTouchInjection(uint n, uint mode);
+  [DllImport("user32.dll", SetLastError = true)] static extern bool InjectTouchInput(uint n, [In] CONTACT[] c);
+  static bool ready;
+  // phase: 0 down, 1 move (update), 2 up
+  public static void Point(int x, int y, int phase) {
+    if (!ready) { if (!InitializeTouchInjection(1, 1)) throw new Exception("touch injection is not available (error " + Marshal.GetLastWin32Error() + ")"); ready = true; }
+    uint[] flags = { 0x10000 | 0x2 | 0x4, 0x20000 | 0x2 | 0x4, 0x40000 };
+    CONTACT c = new CONTACT(); c.p.type = 2; c.p.id = 0; c.p.flags = flags[phase]; c.p.px.x = x; c.p.px.y = y;
+    c.mask = 2 | 4; c.orient = 90; c.pressure = 32000; c.rc.l = x - 2; c.rc.r = x + 2; c.rc.t = y - 2; c.rc.b = y + 2;
+    if (!InjectTouchInput(1, new CONTACT[] { c })) throw new Exception("the touch input was refused (error " + Marshal.GetLastWin32Error() + ")");
+  }
+}
+'@
+function Use-Touch { -not (Test-Path 'C:\out\input-mode-mouse') }
+function Touch-Tap([int]$x, [int]$y, [int]$holdMs = 70) {
+	[TouchInput]::Point($x, $y, 0)
+	try { Start-Sleep -Milliseconds $holdMs } finally { [TouchInput]::Point($x, $y, 2) }
+	Start-Sleep -Milliseconds 250
+}
+
 function Get-ScreenSize { $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; "$($b.Width)x$($b.Height)" }
 function Get-Dpi { $d = 0; try { $d = [RealInput]::GetDpiForWindow([RealInput]::GetForegroundWindow()) } catch {}; if ($d) { "$d" } else { 'unknown' } }
 
@@ -54,6 +86,7 @@ function Send-Button([string]$button, [switch]$Up) {
 }
 # Click always releases the button, even when something throws in between
 function Click([int]$x, [int]$y, [string]$button = 'left') {
+	if (Use-Touch) { if ($button -eq 'right') { Touch-Tap $x $y 1300 } else { Touch-Tap $x $y }; return }   # a long press is the touch right click
 	Move-Mouse $x $y; Start-Sleep -Milliseconds 80
 	Send-Button $button
 	try { Start-Sleep -Milliseconds 60 } finally { Send-Button $button -Up }
@@ -62,6 +95,11 @@ function Click([int]$x, [int]$y, [string]$button = 'left') {
 function Double-Click([int]$x, [int]$y) { Click $x $y; Click $x $y }
 function Right-Click([int]$x, [int]$y) { Click $x $y 'right' }
 function Drag([int]$x, [int]$y, [int]$x2, [int]$y2, [string]$button = 'left') {
+	if (Use-Touch) {
+		[TouchInput]::Point($x, $y, 0)
+		try { Start-Sleep -Milliseconds 250; foreach ($i in 1..25) { [TouchInput]::Point([int]($x + ($x2 - $x) * $i / 25), [int]($y + ($y2 - $y) * $i / 25), 1); Start-Sleep -Milliseconds 25 }; Start-Sleep -Milliseconds 200 } finally { [TouchInput]::Point($x2, $y2, 2); Start-Sleep -Milliseconds 250 }
+		return
+	}
 	Move-Mouse $x $y; Start-Sleep -Milliseconds 150
 	Send-Button $button
 	try {
@@ -109,7 +147,11 @@ function Find-Ui([string]$Name = $null, [string]$Type = $null, $Root = $null, [s
 	if (-not $p) { throw 'the application is not running' }
 	$cond = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ProcessIdProperty), $p.Id
 	$scope = if ($Root) { $Root } else { [Windows.Automation.AutomationElement]::RootElement }
-	$all = $scope.FindAll([Windows.Automation.TreeScope]::Descendants, $cond)
+	# Qt builds its accessibility tree lazily: the first query right after start-up can fail with "Unrecognized error"
+	$all = $null
+	foreach ($attempt in 1..3) {
+		try { $all = $scope.FindAll([Windows.Automation.TreeScope]::Descendants, $cond); break } catch { if ($attempt -eq 3) { throw }; Start-Sleep -Milliseconds 700 }
+	}
 	$found = @()
 	foreach ($e in $all) {
 		if ($found.Count -ge $Max) { break }

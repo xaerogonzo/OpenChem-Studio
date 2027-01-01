@@ -142,6 +142,17 @@ class _ConformerGenerationTask(QRunnable):
             # against the drawing as it is NOW. See
             # `ConformerModel.drawing_atom_ids` for why the map carries its
             # fingerprint: conformers outlive some edits that reorder atoms.
+            if mol.GetNumAtoms() == 0:
+                # An empty drawing is a state, not a fault: said once without a traceback (it used to log an ERROR
+                # from deep inside the embedder, seen by clicking Send to 3D Viewer Tab on a blank molecule).
+                logger.info("No conformer built for molecule %s: it has no atoms", self._model.uuid)
+                self._event_bus.publish(
+                    ConformerJobStateChanged(
+                        molecule_uuid=self._model.uuid, state=CacheState.FAILED, message="molecule has no atoms"
+                    )
+                )
+                self._job_manager.finish(_JOB_KIND, self._model.uuid)
+                return
             tag_drawing_atoms(mol)
             drawing_fingerprint = input_fingerprint(self._engine, self._model, DRAWING)
             # **ASKED, NOT ASSUMED.** `options` is new on the provider

@@ -35,7 +35,8 @@ while ($true) {
 		if ($h.run -ne $run -or $h.seq -ne $n) { throw "script is for run $($h.run) step $($h.seq), not run $run step $n" }
 		if ((Get-BodyHash $body) -ne $h.sha256) { throw 'script body does not match its hash' }
 		# a timeout is enforced in a job so one stuck step cannot stop the agent answering
-		$job = Start-Job -InitializationScript ([scriptblock]::Create((Get-Content C:\share\input.ps1 -Raw))) -ScriptBlock { param($b) . ([scriptblock]::Create($b)) *>&1 | Out-String -Width 300 } -ArgumentList $body
+		# The init script is a FILE reference: pasting input.ps1's text into it grew the job's command line past the 32,768-character limit ("filename or extension is too long").
+		$job = Start-Job -InitializationScript { . C:\share\input.ps1 } -ScriptBlock { param($b) . ([scriptblock]::Create($b)) *>&1 | Out-String -Width 300 } -ArgumentList $body
 		if (Wait-Job $job -Timeout ([int]$h.timeout)) {
 			$result.output = (Receive-Job $job) -join "`n"
 			$result.status = 'ok'

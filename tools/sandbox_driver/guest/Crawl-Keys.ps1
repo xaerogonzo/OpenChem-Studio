@@ -20,7 +20,7 @@ function Get-FocusInfo {
 		$f = [Windows.Automation.AutomationElement]::FocusedElement
 		$w = $f; $walker = [Windows.Automation.TreeWalker]::ControlViewWalker; $top = ''
 		while ($w) { if ($w.Current.ControlType.ProgrammaticName -eq 'ControlType.Window') { $top = $w.Current.Name; break }; $w = $walker.GetParent($w) }
-		[ordered]@{ name = $f.Current.Name; type = ($f.Current.ControlType.ProgrammaticName -replace 'ControlType\.', ''); window = $top; pid = $f.Current.ProcessId }
+		[ordered]@{ name = $f.Current.Name; type = ($f.Current.ControlType.ProgrammaticName -replace 'ControlType\.', ''); id = $f.Current.AutomationId; cls = $f.Current.ClassName; window = $top; pid = $f.Current.ProcessId }
 	} catch { [ordered]@{ name = ''; type = 'unknown'; window = ''; pid = 0 } }
 }
 
@@ -78,9 +78,9 @@ function Invoke-FocusCrawl([object[]]$Dialogs) {
 			$ev.windows = $wins
 			$ev.focus_on_open = Get-FocusInfo
 			$seq = @()
-			1..14 | ForEach-Object { Press Tab; Start-Sleep -Milliseconds 150; $f = Get-FocusInfo; $seq += "$($f.type):$($f.name)@$($f.window)" }
+			1..14 | ForEach-Object { Press Tab; Start-Sleep -Milliseconds 150; $f = Get-FocusInfo; $nm = if ($f.name) { $f.name } else { '(no name)' }; $seq += "$($f.type):$nm #$($f.id) <$($f.cls)>" }
 			$back = @()
-			1..3 | ForEach-Object { Chord 'ShiftKey', 'Tab'; Start-Sleep -Milliseconds 150; $f = Get-FocusInfo; $back += "$($f.type):$($f.name)@$($f.window)" }
+			1..3 | ForEach-Object { Chord 'ShiftKey', 'Tab'; Start-Sleep -Milliseconds 150; $f = Get-FocusInfo; $nm = if ($f.name) { $f.name } else { '(no name)' }; $back += "$($f.type):$nm #$($f.id) <$($f.cls)>" }
 			$ev.tab_sequence = $seq; $ev.shift_tab = $back
 			$ev.screenshot = Shot ('focus-{0:D2}' -f $n)
 			$left = @(Close-AppDialogs $mainTitle)
