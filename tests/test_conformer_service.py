@@ -501,3 +501,20 @@ def test_an_empty_drawing_fails_the_job_without_an_error_record(qapp, caplog):
 
     assert messages[-1] == (CacheState.FAILED, "molecule has no atoms")
     assert not [r for r in caplog.records if r.levelno >= logging.ERROR]
+
+
+def test_a_molecule_never_drawn_in_fails_the_job_without_an_error_record(qapp, caplog):
+    """File > New Molecule then Send to 3D Viewer Tab: no molblock at all (the sandbox's frozen-build check found it)."""
+    import logging
+
+    bus = EventBus()
+    service = ConformerService(bus, ChemistryEngine())
+    model = MoleculeModel()
+    assert not model.molblock
+    seen: list[tuple] = []
+    bus.subscribe(ConformerJobStateChanged, lambda e: seen.append((e.state, e.message)))
+    with caplog.at_level(logging.DEBUG):
+        service.request_conformers(model, num_conformers=2, optimize=False)
+        _drain(qapp)
+    assert seen[-1][0] == CacheState.FAILED
+    assert not [r for r in caplog.records if r.levelno >= logging.ERROR]
