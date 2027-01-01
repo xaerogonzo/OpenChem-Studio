@@ -34,7 +34,6 @@ from PySide6.QtWidgets import (
     QLabel,
     QMenu,
     QSizePolicy,
-    QStyle,
     QToolButton,
     QWidget,
 )
@@ -46,7 +45,6 @@ from openchem.ui.widgets.dock_panel_actions import (
     Slots,
 )
 from openchem.ui.widgets.help_tooltip import HelpTooltip, apply_help_tooltip
-
 
 #: THREE CONCEPTS, TWELVE RENDERINGS EACH.
 #:

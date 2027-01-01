@@ -21,6 +21,7 @@ from openchem.bootstrap import build_service_container
 from openchem.chem.pka_worker import shutdown_worker
 from openchem.paths import subdirectory
 from openchem.services.recovery_service import RecoveryService
+from openchem.ui.dialog_fit import KeepDialogsOnScreen
 
 
 def project_argument(args: list[str]) -> Path | None:
@@ -42,6 +43,9 @@ def main() -> int:
     app = QApplication(sys.argv)
     app.setOrganizationName("OpenChemStudio")
     app.setApplicationName("OpenChemStudio")
+    # A dialog that would open partly under the taskbar is pulled onto the screen (ui/dialog_fit.py).
+    _keep_dialogs_on_screen = KeepDialogsOnScreen(app)
+    app.installEventFilter(_keep_dialogs_on_screen)
     # Every window inherits this, so the taskbar and title bars match the installed icon even
     # when run from a checkout. A missing file leaves Qt's default; it is not an error.
     _icon = Path(__file__).resolve().parent / "branding" / "app_icon.png"
