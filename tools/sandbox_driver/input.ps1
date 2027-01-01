@@ -65,7 +65,7 @@ public static class TouchInput {
   }
 }
 '@
-function Use-Touch { -not (Test-Path 'C:\out\input-mode-mouse') }
+function Use-Touch { -not (Test-Path 'C:\out\input-mode-mouse') -and -not (Test-Path 'C:\out\input-mode-post') }
 function Touch-Tap([int]$x, [int]$y, [int]$holdMs = 70) {
 	[TouchInput]::Point($x, $y, 0)
 	# a contact left without updates times out (error 1460) after about a second, so a long press repeats its position
@@ -73,10 +73,60 @@ function Touch-Tap([int]$x, [int]$y, [int]$holdMs = 70) {
 	Start-Sleep -Milliseconds 250
 }
 
+# POST mode: the same clicks, drags, hovers and wheel turns sent as window messages to the window under the point.
+# Nothing moves the cursor, so the remote-desktop window has nothing to copy to the host; touch cannot hover, wheel or
+# drag a dock, and this can. It skips Windows' own input path, so a control that reads the hardware cursor would not
+# see it (create C:\out\input-mode-post to select it; C:\out\input-mode-mouse still wins for a real-mouse run).
+Add-Type @'
+using System; using System.Runtime.InteropServices;
+public static class PostInput {
+  [StructLayout(LayoutKind.Sequential)] public struct POINT { public int x, y; }
+  [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(POINT p);
+  [DllImport("user32.dll")] static extern bool ScreenToClient(IntPtr h, ref POINT p);
+  [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+  [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint f);
+  // the window that would receive a real click there, and the point in its client coordinates
+  // `target` is the window that holds the mouse capture during a press: a drag sends every move and the release to
+  // the window the button went down on, as Windows does, or Qt's dock drag never sees the release and stays "dragging".
+  public static IntPtr Send(int x, int y, uint msg, int wparam) { return SendTo(IntPtr.Zero, x, y, msg, wparam); }
+  public static IntPtr SendTo(IntPtr target, int x, int y, uint msg, int wparam) {
+    POINT p; p.x = x; p.y = y;
+    IntPtr h = target != IntPtr.Zero ? target : WindowFromPoint(p);
+    if (h == IntPtr.Zero) throw new Exception("no window at " + x + "," + y);
+    ScreenToClient(h, ref p);
+    IntPtr l = (IntPtr)(((p.y & 0xFFFF) << 16) | (p.x & 0xFFFF));
+    if (!PostMessage(h, msg, (IntPtr)wparam, l)) throw new Exception("the window message was refused (error " + Marshal.GetLastWin32Error() + ")");
+    return h;
+  }
+  public static void Wheel(int x, int y, int delta) {
+    POINT p; p.x = x; p.y = y;
+    IntPtr h = WindowFromPoint(p);
+    IntPtr l = (IntPtr)(((y & 0xFFFF) << 16) | (x & 0xFFFF));   // wheel messages carry SCREEN coordinates
+    PostMessage(h, 0x020A, (IntPtr)((delta & 0xFFFF) << 16), l);
+  }
+}
+'@
+function Use-Post { (Test-Path 'C:\out\input-mode-post') -and -not (Test-Path 'C:\out\input-mode-mouse') }
+function Post-Move([int]$x, [int]$y, [int]$keys = 0) { [void][PostInput]::Send($x, $y, 0x0200, $keys) }
+function Post-Click([int]$x, [int]$y, [string]$button = 'left') {
+	$down, $up, $mk = if ($button -eq 'right') { 0x0204, 0x0205, 2 } else { 0x0201, 0x0202, 1 }
+	Post-Move $x $y; Start-Sleep -Milliseconds 120
+	[void][PostInput]::Send($x, $y, $down, $mk); Start-Sleep -Milliseconds 80
+	[void][PostInput]::Send($x, $y, $up, 0); Start-Sleep -Milliseconds 250
+}
+function Post-Drag([int]$x, [int]$y, [int]$x2, [int]$y2) {
+	Post-Move $x $y; Start-Sleep -Milliseconds 150
+	$target = [PostInput]::Send($x, $y, 0x0201, 1); Start-Sleep -Milliseconds 200
+	try { foreach ($i in 1..25) { [void][PostInput]::SendTo($target, [int]($x + ($x2 - $x) * $i / 25), [int]($y + ($y2 - $y) * $i / 25), 0x0200, 1); Start-Sleep -Milliseconds 25 } ; Start-Sleep -Milliseconds 200 }
+	finally { [void][PostInput]::SendTo($target, $x2, $y2, 0x0202, 0); Start-Sleep -Milliseconds 250 }
+}
+
 function Get-ScreenSize { $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; "$($b.Width)x$($b.Height)" }
 function Get-Dpi { $d = 0; try { $d = [RealInput]::GetDpiForWindow([RealInput]::GetForegroundWindow()) } catch {}; if ($d) { "$d" } else { 'unknown' } }
 
 function Move-Mouse([int]$x, [int]$y) {
+	if (Use-Post) { Post-Move $x $y; return }
+	if (Use-Touch) { return }   # touch has no hover; a mouse move would leak to the host cursor
 	$b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
 	[RealInput]::Mouse(0x8001, [int][Math]::Ceiling($x * 65535 / ($b.Width - 1)), [int][Math]::Ceiling($y * 65535 / ($b.Height - 1)), 0)
 }
@@ -87,6 +137,7 @@ function Send-Button([string]$button, [switch]$Up) {
 }
 # Click always releases the button, even when something throws in between
 function Click([int]$x, [int]$y, [string]$button = 'left') {
+	if (Use-Post) { Post-Click $x $y $button; return }
 	if (Use-Touch) { if ($button -eq 'right') { Touch-Tap $x $y 1300 } else { Touch-Tap $x $y }; return }   # a long press is the touch right click
 	Move-Mouse $x $y; Start-Sleep -Milliseconds 80
 	Send-Button $button
@@ -96,6 +147,7 @@ function Click([int]$x, [int]$y, [string]$button = 'left') {
 function Double-Click([int]$x, [int]$y) { Click $x $y; Click $x $y }
 function Right-Click([int]$x, [int]$y) { Click $x $y 'right' }
 function Drag([int]$x, [int]$y, [int]$x2, [int]$y2, [string]$button = 'left') {
+	if (Use-Post) { Post-Drag $x $y $x2 $y2; return }
 	if (Use-Touch) {
 		[TouchInput]::Point($x, $y, 0)
 		try { Start-Sleep -Milliseconds 250; foreach ($i in 1..25) { [TouchInput]::Point([int]($x + ($x2 - $x) * $i / 25), [int]($y + ($y2 - $y) * $i / 25), 1); Start-Sleep -Milliseconds 25 }; Start-Sleep -Milliseconds 200 } finally { [TouchInput]::Point($x2, $y2, 2); Start-Sleep -Milliseconds 250 }
