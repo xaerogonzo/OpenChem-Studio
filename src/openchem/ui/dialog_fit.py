@@ -56,5 +56,5 @@ class KeepDialogsOnScreen(QObject):
             # After the show completes: the frame does not exist yet inside the event itself. A second pass catches a
             # dialog that grows once its pages are laid out (Settings opens 520 px tall and is 634 a moment later).
             for delay in (0, 350):
-                QTimer.singleShot(delay, lambda w=watched: fit_on_screen(w))
+                QTimer.singleShot(delay, watched, lambda w=watched: fit_on_screen(w))
         return False
