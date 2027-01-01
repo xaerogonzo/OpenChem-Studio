@@ -55,3 +55,27 @@ def test_a_maximised_window_is_not_touched(qapp):
     qapp.processEvents()
     assert fit_on_screen(dialog) is False
     dialog.close()
+
+
+def test_a_dialog_that_grows_after_it_is_shown_is_fitted_too(qapp):
+    """Settings opens 520 px tall and grows to 634 once its pages are laid out."""
+    from PySide6.QtCore import QTimer
+
+    dialog = QDialog()
+    dialog.resize(400, 200)
+    filt = KeepDialogsOnScreen()
+    qapp.installEventFilter(filt)
+    try:
+        dialog.show()
+        qapp.processEvents()
+        dialog.resize(400, 5000)          # the late growth
+        QTimer.singleShot(0, lambda: None)
+        import time
+        deadline = time.monotonic() + 1.5
+        while time.monotonic() < deadline:
+            qapp.processEvents()
+        available = dialog.screen().availableGeometry()
+        assert available.contains(dialog.frameGeometry())
+    finally:
+        qapp.removeEventFilter(filt)
+        dialog.close()
