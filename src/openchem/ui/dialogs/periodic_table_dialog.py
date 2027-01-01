@@ -519,7 +519,9 @@ class PeriodicTableDialog(QDialog):
         if screen is None:  # pragma: no cover - no display
             return CELL_LARGE
         available = screen.availableGeometry()
-        return cell_size_for(available.width(), available.height())
+        # `_DIALOG_CHROME` is the dialog's own content; the window frame (title bar and borders, about 40 px) is on top of it,
+        # and on a 775 px work area its Close button sat half under the taskbar (sandbox GUI tester).
+        return cell_size_for(available.width() - _WINDOW_FRAME, available.height() - _WINDOW_FRAME)
 
     def _build_grid(self) -> QWidget:
         container = QWidget(self)
@@ -1287,6 +1289,8 @@ CELL_SMALL = (34, 36)
 #: anything out, and a guard re-derives it so it cannot go stale.
 _GRID_ROWS = 10
 _DIALOG_CHROME = 366
+#: The window frame around a dialog (title bar and borders), not part of `_DIALOG_CHROME`.
+_WINDOW_FRAME = 40
 
 
 def cell_size_for(available_width: int, available_height: int) -> tuple[int, int]:
