@@ -67,7 +67,7 @@ the computed properties.
 
 **Series analysis.** Tools ▸ Series Analysis tabulates molecules around a shared core: the group at each attachment
 point, drawn, with any molecule that does not fit listed and explained. It also lists matched pairs and a two-position
-grid of any stored property. It is saved in the project.
+grid of any stored property. It is saved in the project and exports to CSV or SDF.
 
 **63 calculators across 22 categories** — physicochemical, topological,
 geometric, surface, medicinal-chemistry, ADMET, quantum, stereochemical and

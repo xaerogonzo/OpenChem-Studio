@@ -56,6 +56,7 @@ from openchem.domain.series import (
     SeriesMember,
     SeriesModel,
 )
+from openchem.services.atomic_write import write_text_atomically
 from openchem.services.table_export_service import rows_to_csv_typed, write_rows_csv_typed
 from openchem.ui.widgets.help_tooltip import HelpTooltip, apply_help_tooltip
 
@@ -99,6 +100,13 @@ _HELP = {
     "notes": _help("notes", "What you learned from this series. Saved with it."),
     "copy": _help("copy", "Copies the table as CSV text."),
     "csv": _help("csv", "Saves the table as a CSV file."),
+    "sdf": _help(
+        "sdf",
+        "Saves every molecule as one SD file, drawn from the structure saved in the series (so editing the molecule "
+        "afterwards changes nothing). Each record carries the series name and core, its status, and one field per "
+        "position (R_GROUP_R1 ...); a group that joins the core at several points is written once. Stored property "
+        "values are added only where they still describe that structure. Nothing is calculated.",
+    ),
     "number": _help("number", "The member's place in the series."),
     "row_name": _help("row_name", "The molecule's name when it was added."),
     "status": _help(
@@ -239,6 +247,8 @@ class SeriesDialog(QDialog):
         ask_csv_path: Callable[[str], str] | None = None,
         read_properties: Callable[[Sequence[SeriesMember]], tuple[tuple, dict]] | None = None,
         calculate_properties: Callable[[list[str]], None] | None = None,
+        ask_sdf_path: Callable[[str], str] | None = None,
+        sdf_text: Callable[..., tuple[str, int, list[tuple[str, str]]]] | None = None,
         can_save: bool = True,
         background: bool = True,
         parent: QWidget | None = None,
@@ -253,6 +263,8 @@ class SeriesDialog(QDialog):
         self._ask_csv_path = ask_csv_path
         self._read_properties = read_properties
         self._calculate = calculate_properties
+        self._ask_sdf_path = ask_sdf_path
+        self._sdf_text = sdf_text
         self._columns: tuple = ()
         self._readings: dict[int, dict] = {}
         self._background = background
@@ -351,6 +363,8 @@ class SeriesDialog(QDialog):
         self._copy_button = self._button("Copy", "copy", self._copy)
         self._csv_button = self._button("Save CSV...", "csv", self._save_csv)
         self._csv_button.setVisible(ask_csv_path is not None)
+        self._sdf_button = self._button("Save SDF...", "sdf", self._save_sdf)
+        self._sdf_button.setVisible(ask_sdf_path is not None and sdf_text is not None)
 
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
         save = buttons.button(QDialogButtonBox.StandardButton.Save)
@@ -378,6 +392,7 @@ class SeriesDialog(QDialog):
         actions.addWidget(self._refresh_button)
         actions.addWidget(self._copy_button)
         actions.addWidget(self._csv_button)
+        actions.addWidget(self._sdf_button)
         right = QVBoxLayout()
         right.addLayout(top)
         right.addLayout(actions)
@@ -856,6 +871,37 @@ class SeriesDialog(QDialog):
             write_rows_csv_typed(Path(chosen), headers, rows)
         except OSError as error:
             QMessageBox.critical(self, "CSV not saved", f"The file could not be written.\n\n{error}")
+
+    def sdf_records(self) -> tuple[str, int, list[tuple[str, str]]]:
+        """The SD file text for the molecules as they are ticked, from their saved structures."""
+        members = self._ordered_members()
+        if self._analysis is None or self._sdf_text is None:
+            return "", 0, [(m.name, "update the table first") for m in members]
+        properties = pairs_math.sdf_property_fields(self._columns, self._readings)
+        return self._sdf_text(
+            self._name_edit.text().strip() or "Untitled series", self._core_edit.text().strip(), members, self._analysis, properties
+        )
+
+    def _save_sdf(self) -> None:
+        if self._analysis is None:
+            QMessageBox.information(self, "Series SDF", "Update the table first, so each molecule has its groups.")
+            return
+        self._on_refresh()
+        chosen = self._ask_sdf_path(self._name_edit.text().strip() or "series")
+        if not chosen:
+            return
+        text, written, skipped = self.sdf_records()
+        if not written:
+            QMessageBox.information(self, "Series SDF", "No molecule has a saved structure, so no file was written.")
+            return
+        try:
+            write_text_atomically(Path(chosen), text)
+        except OSError as error:
+            QMessageBox.critical(self, "SDF not saved", f"The file could not be written.\n\n{error}")
+            return
+        if skipped:
+            left_out = "\n".join(f"{name}: {why}" for name, why in skipped)
+            QMessageBox.information(self, "Series SDF", f"Wrote {written} of {written + len(skipped)} molecules. Left out:\n\n{left_out}")
 
     # --- the result --------------------------------------------------------
 
