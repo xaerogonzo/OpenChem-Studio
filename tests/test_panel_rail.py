@@ -389,3 +389,13 @@ def test_the_primary_pair_leads_analyze_and_the_rest_run_a_to_z():
     for group in ("compute",):
         titles = [p.replace("_", " ") for p, g in BUILTIN_PANELS if g == group]
         assert titles == sorted(titles, key=str.casefold), group
+
+
+def test_the_group_sentence_is_not_drawn_in_the_palette_mid_colour(qapp):
+    """`palette(mid)` measured 1.13:1 against the dark look, so the sentence under the heading was invisible."""
+    rail = _rail(qapp)
+    try:
+        sheet = rail._description.styleSheet()
+        assert "palette(mid)" not in sheet and "palette(window-text)" in sheet
+    finally:
+        _dispose(rail)

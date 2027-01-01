@@ -305,7 +305,8 @@ class PanelRail(QWidget):
         #: The one-line "what is in this group", where the group is chosen.
         self._description = QLabel("")
         self._description.setWordWrap(True)
-        self._description.setStyleSheet("padding: 0 6px 4px 6px; color: palette(mid);")
+        # window-text, not `mid`: `mid` measured 1.13:1 against the dark look (the sentence was invisible)
+        self._description.setStyleSheet("padding: 0 6px 4px 6px; color: palette(window-text);")
 
         self._list = _RailList()
         self._list.setAlternatingRowColors(False)

@@ -68,7 +68,8 @@ public static class TouchInput {
 function Use-Touch { -not (Test-Path 'C:\out\input-mode-mouse') }
 function Touch-Tap([int]$x, [int]$y, [int]$holdMs = 70) {
 	[TouchInput]::Point($x, $y, 0)
-	try { Start-Sleep -Milliseconds $holdMs } finally { [TouchInput]::Point($x, $y, 2) }
+	# a contact left without updates times out (error 1460) after about a second, so a long press repeats its position
+	try { $t = 0; while ($t -lt $holdMs) { $step = [Math]::Min(100, $holdMs - $t); Start-Sleep -Milliseconds $step; $t += $step; if ($t -lt $holdMs) { [TouchInput]::Point($x, $y, 1) } } } finally { [TouchInput]::Point($x, $y, 2) }
 	Start-Sleep -Milliseconds 250
 }
 
