@@ -86,7 +86,7 @@ function Chord([string[]]$keys) {
 }
 function Type-Text([string]$text) { foreach ($c in $text.ToCharArray()) { [RealInput]::Unit($c); Start-Sleep -Milliseconds 15 } }
 # The guest's OWN clipboard (clipboard redirection to the host is off); paste with Chord ControlKey,V
-function Set-GuestClipboard([string]$text) { Set-Clipboard -Value $text }
+function Set-GuestClipboard([string]$text) { cmd.exe /c "echo|set /p=$text| clip" | Out-Null }   # the job is not STA, so Set-Clipboard throws; clip.exe has no such need
 
 function Shot([string]$name) {
 	$b = [Windows.Forms.Screen]::PrimaryScreen.Bounds

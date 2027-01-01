@@ -72,3 +72,7 @@ Afterwards `uv run --no-sync python tools/sandbox_driver/host/build_report.py <r
 - Anything that needs the network, which the sandbox does not have (the offline path is what is tested).
 - An effect that is not a window (a clipboard change, a toggled setting) is UNJUDGED until given its own check.
 - Mol* and the 3Dmol viewer were not judged until a run shows them.
+
+## Keyboard and flow scripts
+
+`guest/Crawl-Keys.ps1` (`Invoke-KeyCrawl`) presses every default shortcut from `tests/fixtures/menu_commands.json` and records the windows that opened and a screenshot; `guest/Flows.ps1` (`Invoke-Flows`) runs the fixed-data flows (paste a SMILES, F5, save, new, reopen, SDF export, Series Analysis, Solution Calculator and Reaction Table windows, an online command with no network). A flow is PASS only on a file it can check; a picture-only result is UNJUDGED and a person reads the screenshot. Measured traps: the agent's job is not STA, so `Set-Clipboard` throws and the clipboard is set through `clip.exe`; Export Project as SDF asks "Include computed properties?" before it writes, so the flow answers it; `Get-FocusInfo` reported empty names in the sandbox, so the focus columns of a key step are not evidence yet.
