@@ -570,3 +570,20 @@ def test_the_expand_entry_works_from_the_real_menu(roomy, qapp):
     _action(bar.layout_menu(), "dockMenu_restore").trigger()
     _settle(qapp)
     assert roomy._expand_state is None
+
+
+def test_reset_docks_a_panel_the_person_dragged_out_into_a_floating_window(window, qapp):
+    """A floating panel goes back to its own side on reset (looked like a defect in the sandbox; it was the driver's drag)."""
+    dock = next(d for d in window.findChildren(QDockWidget) if d.parent() is window and d.windowTitle() == "Project Explorer")
+    home = window.dockWidgetArea(dock)
+    dock.setFloating(True)
+    dock.move(900, 200)
+    _settle(qapp)
+    assert dock.isFloating()
+
+    window.reset_panel_layout()
+    _settle(qapp)
+
+    assert not dock.isFloating()
+    assert window.dockWidgetArea(dock) == home
+    assert not dock.isHidden()

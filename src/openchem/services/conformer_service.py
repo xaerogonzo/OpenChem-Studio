@@ -136,12 +136,34 @@ class _ConformerGenerationTask(QRunnable):
         self._event_bus.publish(
             ConformerJobStateChanged(molecule_uuid=self._model.uuid, state=CacheState.RUNNING)
         )
+        if not self._model.molblock:
+            # A molecule nothing has been drawn in yet has no molblock at all (File > New Molecule, then Send to 3D
+            # Viewer Tab): a state, not a fault, so no ERROR and no traceback.
+            logger.info("No conformer built for molecule %s: it has no structure", self._model.uuid)
+            self._event_bus.publish(
+                ConformerJobStateChanged(
+                    molecule_uuid=self._model.uuid, state=CacheState.FAILED, message="molecule has no atoms"
+                )
+            )
+            self._job_manager.finish(_JOB_KIND, self._model.uuid)
+            return
         try:
             mol = self._engine.mol_from_model(self._model, allow_hypervalent=True)
             # WHICH DRAWING ATOM EACH CONFORMER ATOM IS, recorded at creation
             # against the drawing as it is NOW. See
             # `ConformerModel.drawing_atom_ids` for why the map carries its
             # fingerprint: conformers outlive some edits that reorder atoms.
+            if mol.GetNumAtoms() == 0:
+                # An empty drawing is a state, not a fault: said once without a traceback (it used to log an ERROR
+                # from deep inside the embedder, seen by clicking Send to 3D Viewer Tab on a blank molecule).
+                logger.info("No conformer built for molecule %s: it has no atoms", self._model.uuid)
+                self._event_bus.publish(
+                    ConformerJobStateChanged(
+                        molecule_uuid=self._model.uuid, state=CacheState.FAILED, message="molecule has no atoms"
+                    )
+                )
+                self._job_manager.finish(_JOB_KIND, self._model.uuid)
+                return
             tag_drawing_atoms(mol)
             drawing_fingerprint = input_fingerprint(self._engine, self._model, DRAWING)
             # **ASKED, NOT ASSUMED.** `options` is new on the provider

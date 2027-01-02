@@ -355,3 +355,10 @@ class TestAPluginPanelsHelp:
             assert key in titles, f"{dock} opens {key!r}, which is not a topic"
             assert dock.replace("_", " ").lower() in titles[key].lower(), f"{dock} opens {titles[key]!r}"
         assert not set(HELP_TOPIC_BY_PLUGIN_DOCK) & set(HELP_TOPIC_BY_DOCK), "a dock is in one map or the other"
+
+
+def test_the_close_button_is_text_so_it_follows_a_dark_palette(dock):
+    """The standard title-bar close icon is near-black whatever the palette: 1.2:1 on the dark look, invisible."""
+    _dock, bar = dock
+    close = _named(bar, "dockCloseButton")
+    assert close.text() == "\u00d7" and close.icon().isNull()

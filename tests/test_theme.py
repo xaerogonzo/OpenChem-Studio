@@ -256,7 +256,7 @@ _DIRECT_ALLOWED = {
     ("ui/widgets/fact_view.py", '"font-weight: bold;"'),
     ("ui/widgets/fact_view.py", '"padding: 2px 0;"'),
     ("ui/widgets/panel_rail.py", '"font-weight: bold; padding: 4px 6px 0 6px;"'),
-    ("ui/widgets/panel_rail.py", '"padding: 0 6px 4px 6px; color: palette(mid);"'),
+    ("ui/widgets/panel_rail.py", '"padding: 0 6px 4px 6px; color: palette(window-text);"'),
     ("ui/widgets/results_view.py", '"font-weight: bold;"'),
     ("ui/widgets/tautomer_overlay_controls.py", '"font-weight: bold;"'),
 }

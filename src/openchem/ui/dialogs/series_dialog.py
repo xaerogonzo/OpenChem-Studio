@@ -345,6 +345,9 @@ class SeriesDialog(QDialog):
 
         self._notes = QPlainTextEdit(series.notes if series else "", self)
         self._notes.setPlaceholderText("Notes on this series")
+        # Tab must leave the box (as in the Solution window): otherwise it types a tab character and the
+        # Save and Cancel buttons cannot be reached from the keyboard (measured in the sandbox, 5 Tabs stayed here).
+        self._notes.setTabChangesFocus(True)
         self._notes.setMaximumHeight(70)
         apply_help_tooltip(self._notes, _HELP["notes"])
 

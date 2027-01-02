@@ -34,7 +34,6 @@ from PySide6.QtWidgets import (
     QLabel,
     QMenu,
     QSizePolicy,
-    QStyle,
     QToolButton,
     QWidget,
 )
@@ -46,7 +45,6 @@ from openchem.ui.widgets.dock_panel_actions import (
     Slots,
 )
 from openchem.ui.widgets.help_tooltip import HelpTooltip, apply_help_tooltip
-
 
 #: THREE CONCEPTS, TWELVE RENDERINGS EACH.
 #:
@@ -165,7 +163,6 @@ class DockTitleBar(QWidget):
         self._layout = layout
         self._controls_end = 1
 
-        style = self.style()
         # A TEXT ellipsis, not a standard icon. `SP_TitleBarMenuButton` is the WINDOW's own icon on Windows -- in the
         # real window it drew the Qt logo, which no offscreen test could have shown -- and text follows the palette
         # in a light or a dark window without painting anything.
@@ -194,11 +191,12 @@ class DockTitleBar(QWidget):
             )
             layout.addWidget(self._help_button)
 
+        # TEXT, not `SP_TitleBarCloseButton`: that icon is drawn near-black whatever the palette, which was a 1.2:1
+        # contrast (invisible) on the dark look, measured in the sandbox. Text follows the palette.
         self._close_button = self._make_button(
-            "",
+            "\u00d7",
             _HELP["close"],
             dock.close,
-            icon=style.standardIcon(QStyle.StandardPixmap.SP_TitleBarCloseButton),
             name="dockCloseButton",
             accessible="Close this panel",
         )

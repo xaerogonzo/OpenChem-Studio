@@ -162,3 +162,9 @@ def test_copy_follows_the_tab_and_keeps_numbers_numeric_with_a_blank_never_a_zer
     assert {r[2] for r in grid_rows} == {name for name, _s, _v in SET}
     dialog._tabs.setCurrentIndex(0)
     assert dialog.export_rows()[0][:3] == ["#", "Name", "Status"]
+
+
+def test_tab_leaves_the_notes_box_so_save_and_cancel_can_be_reached(qapp, engine):
+    """In the sandbox five Tabs stayed in the notes box (it typed tab characters) and never reached Save."""
+    dialog, _ = build(engine, qapp)
+    assert dialog._notes.tabChangesFocus()
