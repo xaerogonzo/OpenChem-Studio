@@ -5475,6 +5475,7 @@
   "tests/test_series_analysis.py": 2,
   "tests/test_series_pairs.py": 5,
   "tests/test_series_pairs_dialog.py": 6,
+  "tests/test_series_sdf.py": 6,
   "tests/test_series_properties.py": 0,
   "tests/test_service_rows.py": 3,
   "tests/test_set_multiplicity.py": 3,

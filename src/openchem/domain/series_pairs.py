@@ -328,3 +328,23 @@ def build_grid(
         row_position, column_position, _label_order(row_labels), _label_order(column_labels),
         {k: GridCell(tuple(v)) for k, v in cells.items()}, tuple(stuck), elsewhere,
     )
+
+
+def sdf_property_fields(columns: Sequence[PropertyColumn], readings: dict[int, dict[str, MemberReading]]) -> dict[int, dict[str, str]]:
+    """Data items for a series SD file: for each member, label -> number, only where the number is usable.
+
+    A member whose structure changed, whose molecule was removed or that was never calculated gets no field for
+    that property, so a file never carries a number that no longer describes its record.
+    """
+    labels: dict[str, str] = {}
+    for column in columns:
+        label = " ".join(column.label.replace("<", "(").replace(">", ")").split())
+        if label in labels.values():
+            label = f"{label} [{column.key.split('|')[0]}]"
+        labels[column.key] = label
+    out: dict[int, dict[str, str]] = {}
+    for index, found in readings.items():
+        fields = {labels[key]: format(reading.value, ".10g") for key, reading in found.items() if key in labels and reading.usable}
+        if fields:
+            out[index] = fields
+    return out

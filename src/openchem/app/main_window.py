@@ -2697,6 +2697,8 @@ class MainWindow(QMainWindow):
             ask_csv_path=self._ask_series_csv_path,
             read_properties=read_properties,
             calculate_properties=self._on_compare_calculate_requested,
+            ask_sdf_path=self._ask_series_sdf_path,
+            sdf_text=series_analysis.sdf_text,
             can_save=project is not None,
             parent=self,
         )
@@ -2706,6 +2708,16 @@ class MainWindow(QMainWindow):
             self, "Save Series Table", suggested_save_path(self._settings, "series", name, ".csv"), filter="CSV (*.csv)"
         )
         if path_str:
+            remember_chosen_path(self._settings, "series", path_str)
+        return path_str
+
+    def _ask_series_sdf_path(self, name: str) -> str:
+        path_str, _ = QFileDialog.getSaveFileName(
+            self, "Save Series as SDF", suggested_save_path(self._settings, "series", name, ".sdf"), filter="SDF (*.sdf)"
+        )
+        if path_str:
+            if not path_str.lower().endswith(".sdf"):
+                path_str += ".sdf"
             remember_chosen_path(self._settings, "series", path_str)
         return path_str
 

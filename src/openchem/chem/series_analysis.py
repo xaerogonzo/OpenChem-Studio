@@ -267,3 +267,86 @@ def group_svg(smiles: str, width: int = 120, height: int = 80) -> str:
     drawer.DrawMolecule(mol)
     drawer.FinishDrawing()
     return drawer.GetDrawingText()
+
+
+#: The series' name, in every record of its SD file. Field names are namespaced so they never collide with a property's label.
+SDF_SERIES_NAME = "SERIES_NAME"
+#: The accepted core, in every record.
+SDF_SERIES_CORE = "SERIES_CORE"
+#: The member's status (`decomposed`, `does_not_contain_core` ...), so a record that was not split says so.
+SDF_SERIES_STATUS = "SERIES_STATUS"
+#: The component note and the reason a member was not split, when there is one.
+SDF_SERIES_NOTE = "SERIES_NOTE"
+#: A group that joins the core at several points, written once as `R1+R2=<group>`, never as separate values.
+SDF_LINKED_GROUPS = "SERIES_LINKED_GROUPS"
+#: Prefix of the per-position field: `R_GROUP_R1` holds what sits at position 1.
+SDF_GROUP_PREFIX = "R_GROUP_R"
+
+
+def _one_line(text: str) -> str:
+    """A data item is one line: a blank line would end it."""
+    return " ".join(str(text).split())
+
+
+def sdf_text(
+    series_name: str,
+    core_smiles: str,
+    members: Sequence[SeriesMember],
+    analysis: SeriesAnalysis,
+    properties: dict[int, dict[str, str]] | None = None,
+) -> tuple[str, int, list[tuple[str, str]]]:
+    """The saved series as one SD file: the text, how many records, and (name, why) for each left out.
+
+    Each record is drawn from the member's SAVED structure, never from the live molecule, so editing or deleting
+    the molecule afterwards changes nothing here. A member that is not split around the core still has its record
+    and says why in `SERIES_STATUS`; it carries no group fields, so nothing reads it as having only hydrogen.
+    A group that joins the core at several points is written once, under `SERIES_LINKED_GROUPS`, and not as
+    several independent values. `properties` gives each member (by its place in `members`) data items to add:
+    the caller passes only numbers that still describe the structure.
+    """
+    from io import StringIO
+
+    from rdkit.Chem import rdDepictor
+
+    rows = {row.member_index: row for row in analysis.rows}
+    stream = StringIO()
+    written, skipped = 0, []
+    writer = Chem.SDWriter(stream)
+    try:
+        for index, member in enumerate(members):
+            mol = Chem.MolFromSmiles(member.structure_smiles) if member.structure_smiles else None
+            if mol is None or mol.GetNumAtoms() == 0:
+                skipped.append((member.name, member.problem or "it has no saved structure"))
+                continue
+            rdDepictor.Compute2DCoords(mol)
+            mol.SetProp("_Name", _one_line(member.name))
+            row = rows.get(index)
+            mol.SetProp(SDF_SERIES_NAME, _one_line(series_name))
+            mol.SetProp(SDF_SERIES_CORE, _one_line(core_smiles))
+            status = row.status if row is not None else "not_analysed"
+            mol.SetProp(SDF_SERIES_STATUS, status)
+            note = _one_line(" ".join(part for part in (member.component_note, row.message if row is not None else "") if part))
+            if note:
+                mol.SetProp(SDF_SERIES_NOTE, note)
+            if row is not None and row.status == DECOMPOSED:
+                linked = []
+                for position in analysis.positions:
+                    assignment = row.at(position)
+                    if assignment is None or assignment.linked:
+                        continue
+                    mol.SetProp(f"{SDF_GROUP_PREFIX}{position}", "H" if assignment.empty else assignment.smiles)
+                seen = set()
+                for assignment in row.assignments:
+                    if assignment.linked and assignment.anchors not in seen:
+                        seen.add(assignment.anchors)
+                        linked.append("R" + "+R".join(str(a) for a in assignment.anchors) + "=" + assignment.smiles)
+                if linked:
+                    mol.SetProp(SDF_LINKED_GROUPS, "; ".join(linked))
+            for label, value in (properties or {}).get(index, {}).items():
+                mol.SetProp(label, _one_line(value))
+            writer.write(mol)
+            written += 1
+        writer.flush()
+    finally:
+        writer.close()
+    return stream.getvalue(), written, skipped
